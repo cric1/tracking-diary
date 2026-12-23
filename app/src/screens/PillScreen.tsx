@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Icon } from '../components/Icons';
 import { addDays, diffDays, formatDateFr } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
@@ -43,6 +44,7 @@ export function PillScreen({
   theme: PastelTheme;
   onUpdatePill: (patch: Partial<PillConfig>) => void;
 }) {
+  const [confirmResetPack, setConfirmResetPack] = useState(false);
   const takenToday = pill.takenDates.includes(todayIso);
   const totalPack = pill.activePills + pill.placeboPills;
   const rawIndex = Math.max(0, diffDays(pill.packStartDate, todayIso));
@@ -54,7 +56,7 @@ export function PillScreen({
   const toggleToday = () => {
     const nextDates = takenToday
       ? pill.takenDates.filter((d) => d !== todayIso)
-      : [...pill.takenDates, todayIso];
+      : Array.from(new Set([...pill.takenDates, todayIso]));
     onUpdatePill({ takenDates: nextDates });
   };
 
@@ -63,7 +65,7 @@ export function PillScreen({
     const isTaken = pill.takenDates.includes(dateForDay);
     const nextDates = isTaken
       ? pill.takenDates.filter((d) => d !== dateForDay)
-      : [...pill.takenDates, dateForDay];
+      : Array.from(new Set([...pill.takenDates, dateForDay]));
     onUpdatePill({ takenDates: nextDates });
   };
 
@@ -179,12 +181,31 @@ export function PillScreen({
             >
               −
             </button>
-            <div style={{ textAlign: 'center' }}>
+            <label style={{ textAlign: 'center', position: 'relative', cursor: 'pointer' }}>
               <div className="font-display" style={{ fontSize: 28, lineHeight: 1, color: COLORS.brun }}>
                 {timeStr}
               </div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: COLORS.jauneDark, marginTop: 2 }}>Chaque jour</div>
-            </div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: COLORS.jauneDark, marginTop: 2 }}>
+                Toucher pour choisir l’heure exacte
+              </div>
+              <input
+                type="time"
+                aria-label="Choisir l’heure exacte du rappel"
+                value={`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`}
+                onChange={(e) => {
+                  const [hh, mm] = e.target.value.split(':').map(Number);
+                  if (!Number.isNaN(hh) && !Number.isNaN(mm)) {
+                    onUpdatePill({ reminderMinutes: hh * 60 + mm });
+                  }
+                }}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  opacity: 0,
+                  cursor: 'pointer'
+                }}
+              />
+            </label>
             <button
               type="button"
               aria-label="15 minutes plus tard"
@@ -202,6 +223,38 @@ export function PillScreen({
             >
               +
             </button>
+          </div>
+
+          {/* Heures rapides en 1 tap */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+            {[
+              { label: '8 h 00', mins: 8 * 60 },
+              { label: '12 h 00', mins: 12 * 60 },
+              { label: '20 h 00', mins: 20 * 60 },
+              { label: '21 h 00', mins: 21 * 60 },
+              { label: '22 h 00', mins: 22 * 60 }
+            ].map((p) => {
+              const on = pill.reminderMinutes === p.mins;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => onUpdatePill({ reminderMinutes: p.mins })}
+                  style={{
+                    height: 28,
+                    padding: '0 10px',
+                    borderRadius: 99,
+                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    background: on ? theme.accentSoft : COLORS.bg,
+                    color: on ? theme.accentDark : COLORS.brun2,
+                    fontSize: 11.5,
+                    fontWeight: 700
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
 
           <Toggle
@@ -327,18 +380,25 @@ export function PillScreen({
             </div>
             <button
               type="button"
-              onClick={() => onUpdatePill({ packStartDate: todayIso, takenDates: [] })}
+              onClick={() => {
+                if (!confirmResetPack) {
+                  setConfirmResetPack(true);
+                } else {
+                  setConfirmResetPack(false);
+                  onUpdatePill({ packStartDate: todayIso, takenDates: [] });
+                }
+              }}
               style={{
-                border: `1px solid ${COLORS.border}`,
+                border: `1px solid ${confirmResetPack ? COLORS.fonce : COLORS.border}`,
                 borderRadius: 10,
-                background: COLORS.bg,
+                background: confirmResetPack ? COLORS.rose : COLORS.bg,
                 padding: '4px 9px',
                 fontSize: 11,
                 fontWeight: 700,
-                color: COLORS.brun2
+                color: confirmResetPack ? COLORS.fonceDark : COLORS.brun2
               }}
             >
-              Nouvelle plaquette
+              {confirmResetPack ? 'Confirmer?' : 'Nouvelle plaquette'}
             </button>
           </div>
         </section>

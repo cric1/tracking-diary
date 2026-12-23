@@ -67,6 +67,11 @@ export function CycleHistoryModal({
             Vos derniers cycles
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {bars.length === 0 && (
+              <p style={{ margin: 0, fontSize: 13, color: COLORS.brun2 }}>
+                Aucun cycle enregistré pour le moment.
+              </p>
+            )}
             {bars.map((b) => {
               const totalPct = Math.min(100, Math.round((b.cycleLength / maxLen) * 100));
               const periodPct = Math.min(100, Math.round((b.periodLength / Math.max(1, b.cycleLength)) * 100));

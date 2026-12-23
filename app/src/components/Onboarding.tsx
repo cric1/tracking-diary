@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PastelSlider } from './PastelSlider';
 import { addDays, toIsoDate } from '../engine/cycleEngine';
 import { COLORS, THEMES } from '../theme/themes';
 import type { ThemeId } from '../types/cycle';
@@ -63,11 +64,41 @@ export function Onboarding({
             <h1 className="font-display" style={{ margin: '0 0 6px', fontSize: 22 }}>
               Quand ont commencé vos dernières règles?
             </h1>
-            <p style={{ margin: '0 0 16px', fontSize: 13.5, color: COLORS.brun2 }}>
+            <p style={{ margin: '0 0 14px', fontSize: 13.5, color: COLORS.brun2 }}>
               Vous pourrez toujours ajouter ou corriger vos anciens cycles dans le calendrier.
             </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+              {[
+                { label: 'Aujourd’hui', delta: 0 },
+                { label: 'Il y a 1 sem.', delta: -7 },
+                { label: 'Il y a 2 sem.', delta: -14 },
+                { label: 'Il y a 3 sem.', delta: -21 }
+              ].map((preset) => {
+                const d = addDays(today, preset.delta);
+                const active = lastPeriodStart === d;
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setLastPeriodStart(d)}
+                    style={{
+                      height: 32,
+                      padding: '0 11px',
+                      borderRadius: 99,
+                      border: `1.5px solid ${active ? theme.accent : COLORS.border}`,
+                      background: active ? theme.accentSoft : COLORS.bg,
+                      color: active ? theme.accentDark : COLORS.brun,
+                      fontSize: 12,
+                      fontWeight: 700
+                    }}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
             <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>
-              Date de début
+              Ou choisissez une date exacte
             </label>
             <input
               type="date"
@@ -99,39 +130,31 @@ export function Onboarding({
               </p>
             </div>
 
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontWeight: 700 }}>Durée habituelle du cycle</span>
-                <span className="font-display" style={{ color: theme.accent, fontSize: 16 }}>
-                  {cycleLength} jours
-                </span>
-              </div>
-              <input
-                type="range"
-                min={21}
-                max={40}
-                value={cycleLength}
-                onChange={(e) => setCycleLength(Number(e.target.value))}
-                style={{ width: '100%', accentColor: theme.accent }}
-              />
-            </div>
+            <PastelSlider
+              id="onb-cycle"
+              label="Durée habituelle du cycle"
+              value={cycleLength}
+              min={21}
+              max={40}
+              unit=" j"
+              accent={theme.accent}
+              trackSoft={theme.accentSoft}
+              ticks={['21 j', '28 j', '35 j', '40 j']}
+              onChange={setCycleLength}
+            />
 
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontWeight: 700 }}>Durée habituelle des règles</span>
-                <span className="font-display" style={{ color: theme.accent, fontSize: 16 }}>
-                  {periodLength} jours
-                </span>
-              </div>
-              <input
-                type="range"
-                min={2}
-                max={8}
-                value={periodLength}
-                onChange={(e) => setPeriodLength(Number(e.target.value))}
-                style={{ width: '100%', accentColor: theme.accent }}
-              />
-            </div>
+            <PastelSlider
+              id="onb-period"
+              label="Durée habituelle des règles"
+              value={periodLength}
+              min={2}
+              max={8}
+              unit=" j"
+              accent={theme.accent}
+              trackSoft={theme.accentSoft}
+              ticks={['2 j', '5 j', '8 j']}
+              onChange={setPeriodLength}
+            />
           </div>
         )}
 

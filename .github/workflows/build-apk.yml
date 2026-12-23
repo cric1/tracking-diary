@@ -37,6 +37,19 @@ jobs:
       - name: Build web assets & sync Capacitor
         run: npm run build && npx cap sync android
 
+      - name: Package OTA bundle (zip + latest.json)
+        run: |
+          mkdir -p ota-out
+          (cd dist && zip -r ../ota-out/ota-bundle.zip .)
+          VERSION="1.0.${{ github.run_number }}"
+          cat > ota-out/latest.json <<EOF
+          {
+            "version": "$VERSION",
+            "url": "https://cric1.github.io/tracking-diary/ota/ota-bundle.zip",
+            "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+
       - name: Build Debug APK (installable sur Android)
         run: |
           cd android
@@ -48,4 +61,11 @@ jobs:
         with:
           name: tracking-diary-android-apk
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Upload OTA bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracking-diary-ota-bundle
+          path: app/ota-out/
           retention-days: 30

@@ -13,6 +13,9 @@ const config: CapacitorConfig = {
       smallIcon: 'ic_stat_notification',
       iconColor: '#C84B78',
       sound: 'default'
+    },
+    CapacitorUpdater: {
+      autoUpdate: false
     }
   }
 };

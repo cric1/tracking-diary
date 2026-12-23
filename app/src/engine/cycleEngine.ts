@@ -377,6 +377,47 @@ const SIGN_LABELS: Record<SignId, string> = {
   energie: 'Regain d’énergie'
 };
 
+/**
+ * Démarre les règles aujourd'hui de façon idempotente (résiste au spam de clics).
+ * Réouvre une période terminée aujourd'hui ou hier au lieu de créer un doublon.
+ */
+export function startPeriodToday(periods: PeriodRecord[], todayIso: string): PeriodRecord[] {
+  const sorted = sortPeriods(periods);
+  // Si déjà en cours aujourd'hui, ne rien dupliquer
+  const active = sorted.find(
+    (p) => !p.endDate && diffDays(p.startDate, todayIso) >= 0 && diffDays(p.startDate, todayIso) <= 8
+  );
+  if (active) return sorted;
+
+  // Si une période s'est terminée aujourd'hui ou hier, la réouvrir proprement
+  const yesterday = addDays(todayIso, -1);
+  const recentEnded = sorted.find(
+    (p) => p.startDate === todayIso || p.endDate === todayIso || p.endDate === yesterday
+  );
+  if (recentEnded) {
+    return sorted.map((p) => (p.id === recentEnded.id ? { ...p, endDate: undefined } : p));
+  }
+
+  const uid =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  return sortPeriods([...sorted, { id: `p-${uid}`, startDate: todayIso }]);
+}
+
+/**
+ * Termine les règles en cours de façon idempotente.
+ */
+export function endActivePeriodToday(periods: PeriodRecord[], todayIso: string): PeriodRecord[] {
+  const sorted = sortPeriods(periods);
+  const active = [...sorted]
+    .reverse()
+    .find((p) => !p.endDate && diffDays(p.startDate, todayIso) >= 0 && diffDays(p.startDate, todayIso) <= 8);
+  if (!active) return sorted;
+  return sorted.map((p) => (p.id === active.id ? { ...p, endDate: todayIso } : p));
+}
+
 export interface CycleHistoryBar {
   id: string;
   startDate: string;
@@ -396,6 +437,11 @@ export function toggleSinglePeriodDay(
   todayIso: string,
   defaultPeriodLength: number
 ): PeriodRecord[] {
+  // Repérer si une période en cours (sans endDate) existait avant l'édition
+  const ongoingBefore = periods.find(
+    (p) => !p.endDate && diffDays(p.startDate, todayIso) >= 0 && diffDays(p.startDate, todayIso) <= 7
+  );
+
   // Déplier toutes les périodes en un ensemble de dates individuelles
   const daySet = new Set<string>();
   for (const p of periods) {
@@ -432,8 +478,14 @@ export function toggleSinglePeriodDay(
     }
   }
 
-  // Si la dernière période se termine exactement aujourd'hui et a commencé il y a <= 7 jours,
-  // la garder sans endDate si elle était en cours, ou laisser endDate si l'utilisateur a ajusté manuellement.
+  // Préserver l'état « en cours » si on n'a pas retiré aujourd'hui
+  if (ongoingBefore && iso !== todayIso) {
+    const stillActive = rebuilt.find((p) => p.endDate === todayIso && diffDays(p.startDate, todayIso) <= 7);
+    if (stillActive) {
+      stillActive.endDate = undefined;
+    }
+  }
+
   return sortPeriods(rebuilt);
 }
 

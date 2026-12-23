@@ -51,6 +51,7 @@ export interface AppSettings {
   appLockEnabled: boolean;
   appLockPin?: string;
   customSignTags?: string[];
+  otaManifestUrl?: string;
 }
 
 export interface AppData {

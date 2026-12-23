@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icons';
+import { PastelSlider } from '../components/PastelSlider';
 import { addDays, formatDateFr, parseIsoDate, toIsoDate } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
@@ -380,33 +381,32 @@ export function JournalScreen({
               );
             })}
           </div>
-          <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${COLORS.border}` }}>
-            <label
-              htmlFor="intensite"
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: 12.5,
-                fontWeight: 600,
-                color: COLORS.brun2,
-                marginBottom: 4
-              }}
-            >
-              <span>Intensité</span>
-              <span style={{ color: theme.accent, fontWeight: 700 }}>{painIntensity} / 10</span>
-            </label>
-            <input
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${COLORS.border}` }}>
+            <PastelSlider
               id="intensite"
-              type="range"
+              label="Intensité"
+              value={painIntensity}
               min={0}
               max={10}
-              value={painIntensity}
-              onChange={(e) => {
-                const v = Number(e.target.value);
+              unit=" / 10"
+              valueBadge={
+                painIntensity === 0
+                  ? 'Aucune'
+                  : painIntensity <= 3
+                    ? 'Légère'
+                    : painIntensity <= 6
+                      ? 'Modérée'
+                      : painIntensity <= 8
+                        ? 'Forte'
+                        : 'Intense'
+              }
+              accent={theme.accent}
+              trackSoft={theme.accentSoft}
+              ticks={['0', 'Légère', 'Modérée', 'Forte', '10']}
+              onChange={(v) => {
                 setPainIntensity(v);
                 commitAuto({ painIntensity: v });
               }}
-              style={{ width: '100%', height: 26, margin: 0, accentColor: theme.accent }}
             />
           </div>
         </section>

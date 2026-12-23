@@ -3,9 +3,11 @@ import {
   buildPhases,
   computeCycleStats,
   computePersonalTrends,
+  endActivePeriodToday,
   getCalendarDayKind,
   getCycleHistoryBars,
   getCycleSnapshot,
+  startPeriodToday,
   toggleSinglePeriodDay
 } from './cycleEngine';
 import type { AppData } from '../types/cycle';
@@ -143,6 +145,37 @@ describe('cycleEngine', () => {
     expect(bars.length).toBe(4);
     expect(bars[0].isOngoing).toBe(true);
     expect(bars[1].cycleLength).toBe(27);
+  });
+
+  it('handles spamming start/end/start period on the same day without duplicates', () => {
+    let periods = makeData().periods;
+    const countBefore = periods.length;
+
+    // Spam start 3 times
+    periods = startPeriodToday(periods, '2026-12-22');
+    periods = startPeriodToday(periods, '2026-12-22');
+    periods = startPeriodToday(periods, '2026-12-22');
+    expect(periods.length).toBe(countBefore + 1);
+    expect(getCycleSnapshot(makeData({ periods }), '2026-12-22').isPeriodActive).toBe(true);
+
+    // End today
+    periods = endActivePeriodToday(periods, '2026-12-22');
+    expect(getCycleSnapshot(makeData({ periods }), '2026-12-22').isPeriodActive).toBe(false);
+
+    // Start again on the same day -> should reopen cleanly without duplicating!
+    periods = startPeriodToday(periods, '2026-12-22');
+    expect(periods.length).toBe(countBefore + 1);
+    expect(getCycleSnapshot(makeData({ periods }), '2026-12-22').isPeriodActive).toBe(true);
+  });
+
+  it('preserves ongoing active period when editing an unrelated past day on calendar', () => {
+    const periods = [
+      { id: 'old', startDate: '2026-11-10', endDate: '2026-11-14' },
+      { id: 'now', startDate: '2026-12-21' }
+    ];
+    const updated = toggleSinglePeriodDay(periods, '2026-11-15', '2026-12-22', 5);
+    const active = updated.find((p) => p.startDate === '2026-12-21');
+    expect(active?.endDate).toBeUndefined();
   });
 
   it('detects personal pre-period symptom trends', () => {

@@ -303,6 +303,7 @@ export function CalendarScreen({
                           color: ink,
                           background: bg,
                           border,
+                          opacity: editPeriodsMode && iso > snapshot.today ? 0.35 : 1,
                           boxShadow: isToday ? `0 0 0 2px ${COLORS.brun}` : 'none'
                         }}
                       >

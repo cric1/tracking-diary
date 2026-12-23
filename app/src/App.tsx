@@ -5,13 +5,15 @@ import { Onboarding } from './components/Onboarding';
 import {
   addDays,
   computePersonalTrends,
+  endActivePeriodToday,
   getCycleHistoryBars,
   getCycleSnapshot,
-  sortPeriods,
+  startPeriodToday,
   toIsoDate,
   toggleSinglePeriodDay
 } from './engine/cycleEngine';
 import { syncAllReminders, updateAndroidWidgetSummary } from './notifications/reminders';
+import { checkAndApplyOtaUpdate, initOta } from './updater/ota';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JournalScreen } from './screens/JournalScreen';
@@ -38,11 +40,14 @@ export function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    initOta();
     loadAppData().then((loaded) => {
       setData(loaded);
       if (!loaded.settings.appLockEnabled || !loaded.settings.appLockPin) {
         setUnlocked(true);
       }
+      // Vérification silencieuse de mise à jour OTA au lancement sur Android
+      checkAndApplyOtaUpdate(loaded.settings.otaManifestUrl, true);
     });
   }, []);
 
@@ -69,13 +74,33 @@ export function App() {
     [data, todayIso]
   );
 
-  // Persister localement + synchroniser rappels Android et widget à chaque changement
+  // Persister localement (léger debounce pour éviter de saturer lors de la saisie texte)
+  useEffect(() => {
+    if (!data) return;
+    const t = window.setTimeout(() => {
+      saveAppData(data);
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [data]);
+
+  // Synchroniser rappels Android & widget uniquement quand les données pertinentes changent
+  const reminderFingerprint = data && snapshot
+    ? JSON.stringify({
+        pill: data.pill,
+        period2d: data.settings.periodReminder2Days,
+        nextPeriod: snapshot.nextPeriodDate,
+        cycleDay: snapshot.cycleDay,
+        phase: snapshot.currentPhase.id,
+        active: snapshot.isPeriodActive
+      })
+    : '';
+
   useEffect(() => {
     if (!data || !snapshot) return;
-    saveAppData(data);
     syncAllReminders(data, snapshot);
     updateAndroidWidgetSummary(snapshot);
-  }, [data, snapshot]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reminderFingerprint]);
 
   if (!data || !snapshot) {
     return null;
@@ -197,43 +222,44 @@ export function App() {
   }
 
   const handleStartPeriod = () => {
-    const prevPeriods = data.periods;
-    const newId = `p-${Date.now()}`;
+    let snapshotBefore: AppData['periods'] | null = null;
     setData((prev) => {
       if (!prev) return prev;
-      const alreadyToday = prev.periods.some((p) => p.startDate === todayIso);
-      if (alreadyToday) return prev;
-      return {
-        ...prev,
-        periods: sortPeriods([...prev.periods, { id: newId, startDate: todayIso }])
-      };
+      const nextPeriods = startPeriodToday(prev.periods, todayIso);
+      if (nextPeriods === prev.periods) return prev;
+      snapshotBefore = prev.periods;
+      return { ...prev, periods: nextPeriods };
     });
     showToast({
       message: 'Début des règles enregistré',
       undoLabel: 'Annuler',
       onUndo: () => {
-        setData((prev) => (prev ? { ...prev, periods: prevPeriods } : prev));
+        if (snapshotBefore) {
+          const restore = snapshotBefore;
+          setData((prev) => (prev ? { ...prev, periods: restore } : prev));
+        }
         setToast(null);
       }
     });
   };
 
   const handleEndPeriod = () => {
-    const prevPeriods = data.periods;
+    let snapshotBefore: AppData['periods'] | null = null;
     setData((prev) => {
-      if (!prev || !snapshot.activePeriodId) return prev;
-      return {
-        ...prev,
-        periods: prev.periods.map((p) =>
-          p.id === snapshot.activePeriodId ? { ...p, endDate: todayIso } : p
-        )
-      };
+      if (!prev) return prev;
+      const nextPeriods = endActivePeriodToday(prev.periods, todayIso);
+      if (nextPeriods === prev.periods) return prev;
+      snapshotBefore = prev.periods;
+      return { ...prev, periods: nextPeriods };
     });
     showToast({
       message: 'Fin des règles enregistrée',
       undoLabel: 'Annuler',
       onUndo: () => {
-        setData((prev) => (prev ? { ...prev, periods: prevPeriods } : prev));
+        if (snapshotBefore) {
+          const restore = snapshotBefore;
+          setData((prev) => (prev ? { ...prev, periods: restore } : prev));
+        }
         setToast(null);
       }
     });
@@ -283,16 +309,31 @@ export function App() {
     handleUpdatePill({
       takenDates: already
         ? data.pill.takenDates.filter((d) => d !== todayIso)
-        : [...data.pill.takenDates, todayIso]
+        : Array.from(new Set([...data.pill.takenDates, todayIso]))
     });
     showToast({ message: already ? 'Prise annulée' : 'Pilule cochée pour aujourd’hui ✓' });
   };
 
   const handleSaveJournal = (entry: JournalEntry, silent = false) => {
-    setData((prev) =>
-      prev ? { ...prev, journal: { ...prev.journal, [entry.date]: entry } } : prev
-    );
-    if (!silent) showToast({ message: 'Journal enregistré ✓' });
+    const isEmpty =
+      !entry.mood &&
+      entry.flow === 'aucun' &&
+      entry.pains.length === 0 &&
+      entry.signs.length === 0 &&
+      (!entry.customSigns || entry.customSigns.length === 0) &&
+      !entry.note.trim();
+
+    setData((prev) => {
+      if (!prev) return prev;
+      const nextJournal = { ...prev.journal };
+      if (isEmpty) {
+        delete nextJournal[entry.date];
+      } else {
+        nextJournal[entry.date] = entry;
+      }
+      return { ...prev, journal: nextJournal };
+    });
+    if (!silent) showToast({ message: isEmpty ? 'Journée vidée' : 'Journal enregistré ✓' });
   };
 
   const handleAddCustomTag = (tag: string) => {
@@ -387,6 +428,7 @@ export function App() {
           onClearAll={async () => {
             const fresh = await clearAppData();
             setData(fresh);
+            setUnlocked(true);
             setActiveTab('accueil');
           }}
         />

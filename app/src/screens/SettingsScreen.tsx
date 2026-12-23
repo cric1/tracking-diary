@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icons';
+import { PastelSlider } from '../components/PastelSlider';
 import type { CycleHistoryBar } from '../engine/cycleEngine';
 import { decryptBackup, encryptBackup } from '../storage/store';
+import { APP_BUNDLE_VERSION, checkAndApplyOtaUpdate, DEFAULT_OTA_MANIFEST_URL } from '../updater/ota';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS, THEMES } from '../theme/themes';
 import type { AppData, CycleSnapshot, SymptomTrend, ThemeId } from '../types/cycle';
@@ -60,6 +62,8 @@ export function SettingsScreen({
   const [passphrase, setPassphrase] = useState('');
   const [pinDraft, setPinDraft] = useState(data.settings.appLockPin ?? '');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [otaStatus, setOtaStatus] = useState<string | null>(null);
+  const [checkingOta, setCheckingOta] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const handleEncryptedExport = async () => {
@@ -175,66 +179,29 @@ export function SettingsScreen({
             <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Mon cycle</h2>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: '7px 0',
-              borderBottom: `1px solid ${COLORS.border}`
-            }}
-          >
-            <span style={{ fontSize: 13.5, fontWeight: 600 }}>Durée par défaut du cycle</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ defaultCycleLength: Math.max(21, data.settings.defaultCycleLength - 1) })}
-                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
-              >
-                −
-              </button>
-              <span style={{ fontWeight: 700, color: theme.accent, minWidth: 52, textAlign: 'center' }}>
-                {data.settings.defaultCycleLength} j
-              </span>
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ defaultCycleLength: Math.min(45, data.settings.defaultCycleLength + 1) })}
-                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: '7px 0',
-              borderBottom: `1px solid ${COLORS.border}`
-            }}
-          >
-            <span style={{ fontSize: 13.5, fontWeight: 600 }}>Durée par défaut des règles</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ defaultPeriodLength: Math.max(2, data.settings.defaultPeriodLength - 1) })}
-                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
-              >
-                −
-              </button>
-              <span style={{ fontWeight: 700, color: theme.accent, minWidth: 52, textAlign: 'center' }}>
-                {data.settings.defaultPeriodLength} j
-              </span>
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ defaultPeriodLength: Math.min(8, data.settings.defaultPeriodLength + 1) })}
-                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
-              >
-                +
-              </button>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 10, borderBottom: `1px solid ${COLORS.border}` }}>
+            <PastelSlider
+              id="set-cycle"
+              label="Durée par défaut du cycle"
+              value={data.settings.defaultCycleLength}
+              min={21}
+              max={45}
+              unit=" j"
+              accent={theme.accent}
+              trackSoft={theme.accentSoft}
+              onChange={(v) => onUpdateSettings({ defaultCycleLength: v })}
+            />
+            <PastelSlider
+              id="set-period"
+              label="Durée par défaut des règles"
+              value={data.settings.defaultPeriodLength}
+              min={2}
+              max={8}
+              unit=" j"
+              accent={theme.accent}
+              trackSoft={theme.accentSoft}
+              onChange={(v) => onUpdateSettings({ defaultPeriodLength: v })}
+            />
           </div>
 
           <ToggleRow
@@ -496,6 +463,64 @@ export function SettingsScreen({
           >
             {confirmClear ? 'Appuyez encore pour tout effacer' : 'Tout effacer'}
           </button>
+        </section>
+
+        {/* Mises à jour OTA sans réinstaller l'APK */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.rose, display: 'grid', placeItems: 'center' }}>
+                <Icon name="spark" size={13} color={COLORS.fonce} strokeWidth={2.1} />
+              </span>
+              <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Mises à jour (OTA)</h2>
+            </div>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.brun2 }}>v{APP_BUNDLE_VERSION}</span>
+          </div>
+          <p style={{ margin: '0 0 8px', fontSize: 12, color: COLORS.brun2 }}>
+            Met à jour l’app directement sans retélécharger l’APK.
+          </p>
+          <input
+            type="url"
+            value={data.settings.otaManifestUrl ?? ''}
+            onChange={(e) => onUpdateSettings({ otaManifestUrl: e.target.value })}
+            placeholder={DEFAULT_OTA_MANIFEST_URL}
+            style={{
+              width: '100%',
+              height: 36,
+              borderRadius: 11,
+              border: `1px solid ${COLORS.border}`,
+              background: COLORS.bg,
+              padding: '0 10px',
+              fontSize: 11.5,
+              marginBottom: 8
+            }}
+          />
+          <button
+            type="button"
+            disabled={checkingOta}
+            onClick={async () => {
+              setCheckingOta(true);
+              setOtaStatus('Vérification en cours...');
+              const res = await checkAndApplyOtaUpdate(data.settings.otaManifestUrl, true);
+              setOtaStatus(res.message);
+              setCheckingOta(false);
+            }}
+            style={{
+              width: '100%',
+              height: 38,
+              border: 0,
+              borderRadius: 12,
+              background: theme.accentSoft,
+              color: theme.accentDark,
+              fontSize: 12.5,
+              fontWeight: 700
+            }}
+          >
+            {checkingOta ? 'Vérification...' : 'Vérifier les mises à jour'}
+          </button>
+          {otaStatus && (
+            <div style={{ marginTop: 7, fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>{otaStatus}</div>
+          )}
         </section>
       </div>
     </div>
