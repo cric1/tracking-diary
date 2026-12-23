@@ -1,0 +1,413 @@
+import { useEffect, useState } from 'react';
+import { Icon } from '../components/Icons';
+import { addDays, formatDateFr } from '../engine/cycleEngine';
+import type { PastelTheme } from '../theme/themes';
+import { COLORS } from '../theme/themes';
+import type { FlowId, JournalEntry, MoodId, PainId, SignId } from '../types/cycle';
+
+function DropSvg({ fillPct }: { fillPct: number }) {
+  return (
+    <svg aria-hidden="true" width="22" height="26" viewBox="0 0 30 34">
+      <path
+        d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z"
+        fill="#FFFFFF"
+        stroke={COLORS.fonce}
+        strokeWidth="2"
+      />
+      {fillPct > 0 && (
+        <path
+          d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z"
+          fill={COLORS.fonce}
+          style={{ clipPath: `inset(${100 - fillPct}% 0 0 0)` }}
+        />
+      )}
+    </svg>
+  );
+}
+
+function FaceSvg({ bg, mouth, eyes = 'M12 16.5h.1M24 16.5h.1' }: { bg: string; mouth: string; eyes?: string }) {
+  return (
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 36 36" fill="none" stroke={COLORS.brun} strokeLinecap="round">
+      <circle cx="18" cy="18" r="16" fill={bg} stroke="none" />
+      <path d={eyes} strokeWidth="3" />
+      <path d={mouth} strokeWidth="2" />
+    </svg>
+  );
+}
+
+export function JournalScreen({
+  dateIso,
+  existingEntry,
+  theme,
+  onChangeDate,
+  onSave
+}: {
+  dateIso: string;
+  existingEntry?: JournalEntry;
+  theme: PastelTheme;
+  onChangeDate: (iso: string) => void;
+  onSave: (entry: JournalEntry) => void;
+}) {
+  const [mood, setMood] = useState<MoodId | undefined>(existingEntry?.mood);
+  const [flow, setFlow] = useState<FlowId>(existingEntry?.flow ?? 'aucun');
+  const [pains, setPains] = useState<PainId[]>(existingEntry?.pains ?? []);
+  const [painIntensity, setPainIntensity] = useState<number>(existingEntry?.painIntensity ?? 0);
+  const [signs, setSigns] = useState<SignId[]>(existingEntry?.signs ?? []);
+  const [note, setNote] = useState<string>(existingEntry?.note ?? '');
+  const [savedToast, setSavedToast] = useState(false);
+
+  useEffect(() => {
+    setMood(existingEntry?.mood);
+    setFlow(existingEntry?.flow ?? 'aucun');
+    setPains(existingEntry?.pains ?? []);
+    setPainIntensity(existingEntry?.painIntensity ?? 0);
+    setSigns(existingEntry?.signs ?? []);
+    setNote(existingEntry?.note ?? '');
+    setSavedToast(false);
+  }, [dateIso, existingEntry]);
+
+  const togglePain = (id: PainId) => {
+    setSavedToast(false);
+    setPains((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSign = (id: SignId) => {
+    setSavedToast(false);
+    setSigns((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handleSave = () => {
+    onSave({
+      date: dateIso,
+      mood,
+      flow,
+      pains,
+      painIntensity,
+      signs,
+      note: note.trim(),
+      updatedAt: new Date().toISOString()
+    });
+    setSavedToast(true);
+  };
+
+  const moods: { id: MoodId; label: string; bg: string; mouth: string; eyes?: string }[] = [
+    { id: 'joie', label: 'Joie', bg: COLORS.jaune, mouth: 'M11 22q7 6 14 0' },
+    { id: 'calme', label: 'Calme', bg: COLORS.sauge, mouth: 'M13 23q5 2.5 10 0', eyes: 'M10 17q2.5 1.8 5 0M21 17q2.5 1.8 5 0' },
+    { id: 'fatigue', label: 'Fatigue', bg: COLORS.bleu, mouth: 'M14 24h8', eyes: 'M10 17h5M21 17h5' },
+    { id: 'irritee', label: 'Irritée', bg: COLORS.roseMid, mouth: 'M12 24l3-2 3 2 3-2 3 2', eyes: 'M10 14l5 2.5M26 14l-5 2.5' },
+    { id: 'triste', label: 'Triste', bg: '#D2E4F2', mouth: 'M12 25q6-5 12 0' }
+  ];
+
+  const flows: { id: FlowId; label: string; pct: number }[] = [
+    { id: 'aucun', label: 'Aucun', pct: 0 },
+    { id: 'traces', label: 'Traces', pct: 22 },
+    { id: 'leger', label: 'Léger', pct: 45 },
+    { id: 'moyen', label: 'Moyen', pct: 70 },
+    { id: 'abondant', label: 'Abondant', pct: 100 }
+  ];
+
+  const painList: { id: PainId; label: string }[] = [
+    { id: 'crampes', label: 'Crampes' },
+    { id: 'dos', label: 'Dos' },
+    { id: 'tete', label: 'Tête' },
+    { id: 'seins', label: 'Seins' },
+    { id: 'ballonnements', label: 'Ballonnements' }
+  ];
+
+  const signList: { id: SignId; label: string }[] = [
+    { id: 'acne', label: 'Acné' },
+    { id: 'nausees', label: 'Nausées' },
+    { id: 'fringales', label: 'Fringales' },
+    { id: 'sommeil', label: 'Mauvais sommeil' },
+    { id: 'energie', label: 'Énergie' }
+  ];
+
+  return (
+    <div>
+      <div
+        style={{
+          background: `linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 52%, ${COLORS.bg} 100%)`,
+          padding: '18px 20px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10
+        }}
+      >
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>{formatDateFr(dateIso, true)}</div>
+          <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+            Mon journal
+          </h1>
+        </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            type="button"
+            aria-label="Jour précédent"
+            onClick={() => onChangeDate(addDays(dateIso, -1))}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: '50%',
+              border: `1px solid ${COLORS.border}`,
+              background: COLORS.card,
+              color: COLORS.brun,
+              display: 'grid',
+              placeItems: 'center'
+            }}
+          >
+            <Icon name="left" size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label="Jour suivant"
+            onClick={() => onChangeDate(addDays(dateIso, 1))}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: '50%',
+              border: `1px solid ${COLORS.border}`,
+              background: COLORS.card,
+              color: COLORS.brun,
+              display: 'grid',
+              placeItems: 'center'
+            }}
+          >
+            <Icon name="right" size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {/* Humeur */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.jaune, display: 'grid', placeItems: 'center' }}>
+              <Icon name="jour" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Comment je me sens</h2>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5 }}>
+            {moods.map((m) => {
+              const on = mood === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setSavedToast(false);
+                    setMood(on ? undefined : m.id);
+                  }}
+                  style={{
+                    minHeight: 62,
+                    padding: '6px 2px',
+                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    borderRadius: 14,
+                    background: on ? theme.accentSoft : COLORS.bg,
+                    color: COLORS.brun,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 600
+                  }}
+                >
+                  <FaceSvg bg={m.bg} mouth={m.mouth} eyes={m.eyes} />
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Flux menstruel */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.rose, display: 'grid', placeItems: 'center' }}>
+              <Icon name="drop" size={13} color={COLORS.fonce} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Flux menstruel</h2>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5 }}>
+            {flows.map((f) => {
+              const on = flow === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setSavedToast(false);
+                    setFlow(f.id);
+                  }}
+                  style={{
+                    minHeight: 62,
+                    padding: '6px 2px',
+                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    borderRadius: 14,
+                    background: on ? theme.accentSoft : COLORS.bg,
+                    color: COLORS.brun,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 600
+                  }}
+                >
+                  <DropSvg fillPct={f.pct} />
+                  <span>{f.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Douleurs */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.sauge, display: 'grid', placeItems: 'center' }}>
+              <Icon name="plus" size={13} color={COLORS.saugeDark} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Douleurs</h2>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {painList.map((p) => {
+              const on = pains.includes(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => togglePain(p.id)}
+                  style={{
+                    minHeight: 34,
+                    padding: '0 12px',
+                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    borderRadius: 99,
+                    background: on ? theme.accentSoft : COLORS.bg,
+                    color: COLORS.brun,
+                    fontSize: 12.5,
+                    fontWeight: 600
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${COLORS.border}` }}>
+            <label
+              htmlFor="intensite"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: COLORS.brun2,
+                marginBottom: 4
+              }}
+            >
+              <span>Intensité</span>
+              <span style={{ color: theme.accent, fontWeight: 700 }}>{painIntensity} / 10</span>
+            </label>
+            <input
+              id="intensite"
+              type="range"
+              min={0}
+              max={10}
+              value={painIntensity}
+              onChange={(e) => {
+                setSavedToast(false);
+                setPainIntensity(Number(e.target.value));
+              }}
+              style={{ width: '100%', height: 26, margin: 0, accentColor: theme.accent }}
+            />
+          </div>
+        </section>
+
+        {/* Autres signes */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.bleu, display: 'grid', placeItems: 'center' }}>
+              <Icon name="check" size={13} color={COLORS.bleuInk} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Autres signes</h2>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {signList.map((s) => {
+              const on = signs.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleSign(s.id)}
+                  style={{
+                    minHeight: 34,
+                    padding: '0 12px',
+                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    borderRadius: 99,
+                    background: on ? theme.accentSoft : COLORS.bg,
+                    color: COLORS.brun,
+                    fontSize: 12.5,
+                    fontWeight: 600
+                  }}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Note libre */}
+        <div className="card" style={{ padding: '11px 14px' }}>
+          <label htmlFor="note" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: COLORS.brun, marginBottom: 6 }}>
+            Note personnelle
+          </label>
+          <textarea
+            id="note"
+            value={note}
+            onChange={(e) => {
+              setSavedToast(false);
+              setNote(e.target.value);
+            }}
+            placeholder="Ajouter une note sur ma journée..."
+            style={{
+              width: '100%',
+              height: 54,
+              border: `1px solid ${COLORS.border}`,
+              borderRadius: 12,
+              background: COLORS.bg,
+              padding: '8px 10px',
+              fontSize: 13,
+              color: COLORS.brun,
+              resize: 'none'
+            }}
+          />
+        </div>
+
+        <button
+          type="button"
+          className="cta-btn"
+          onClick={handleSave}
+          style={{
+            height: 46,
+            borderRadius: 15,
+            background: savedToast
+              ? COLORS.saugeDark
+              : `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
+            boxShadow: '0 6px 18px rgba(200, 75, 120, 0.22)'
+          }}
+        >
+          {savedToast ? 'Enregistré ✓' : 'Enregistrer ma journée'}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -12,14 +12,17 @@ D'après les retours d'utilisatrices sur Flo, Clue, Stardust et Drip, ce qui fid
 - **Rappel pilule personnalisable** : heure réglable, rappel quotidien exact (`SCHEDULE_EXACT_ALARM` + `allowWhileIdle`), relance si non cochée, texte de notification discret, suivi optionnel de la plaquette (24 + 4 ou autre).
 - **Vie privée & sauvegarde en ligne chiffrée** : aucun tracker ni pub, chiffrement sur le téléphone avant l'envoi, verrouillage par empreinte/code, export et suppression complète.
 
-### Fonctionnalités « nice to have » recommandées (à choisir)
-1. **Tendances & corrélations personnelles** *(très apprécié)* : ex. « Durée moyenne : 29 jours », « Crampes fréquentes 1–2 jours avant les règles ». Simple, visuel, sans surcharge.
-2. **Rappel « Règles dans 2 jours »** : une notification discrète avant l'arrivée prévue des règles pour ne jamais être prise par surprise.
-3. **Mini-fiches sur chaque phase** : toucher une des 4 phases sur l'accueil ouvre une petite carte douce expliquant la phase (énergie, corps, conseils simples).
-4. **Export PDF pour rendez-vous médical** : résumé propre des 6 derniers cycles, durées et symptômes récurrents.
-5. **Tags personnalisés dans le journal** : possibilité d'ajouter ses propres symptômes ou notes rapides (ex. « Migraine », « Sport »).
-6. **Widget Android** : afficher le jour du cycle ou le compte à rebours directement sur l'écran d'accueil du téléphone.
-7. **Mode discret (icône / texte)** : personnaliser le texte des notifications (déjà prévu) et masquer les détails sur l'écran verrouillé.
+### Fonctionnalités retenues (confirmées)
+1. **Prédictions intelligentes (WMA)** : moyenne pondérée sur les 3–6 derniers cycles + filtrage des cycles anormaux.
+2. **Rappel « Règles dans 2 jours »** : notification discrète avant les règles prévues.
+3. **Mini-fiches sur les 4 phases** : toucher une phase sur l'accueil ouvre une fiche douce et claire.
+4. **Tendances personnelles** : durée moyenne, régularité et corrélations de symptômes (ex. crampes avant les règles).
+5. **Widget Android** : afficher le jour du cycle et la phase sur l'écran d'accueil du téléphone.
+6. **Mode « Règles en cours »** : suivi « Jour X des règles », bouton « Mes règles sont terminées » et accès 1 tap au flux.
+7. **Rattrapage rapide des anciens cycles** : saisie facile de dates passées dans le calendrier.
+8. **Rappel de renouvellement pilule** : alerte optionnelle quand il reste 3 comprimés.
+9. **Choix de l'ambiance pastel** : Rose pâle (défaut), Vert sauge, Bleu pâle ou Jaune pâle.
+10. **Démarrage express (30 secondes)** : 3 questions simples à la première ouverture.
 
 ### Ce qu'on évite volontairement
 - Les dizaines d'écrans de configuration à l'ouverture (on démarre en 2–3 questions max).

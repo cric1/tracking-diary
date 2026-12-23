@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildPhases,
+  computeCycleStats,
+  computePersonalTrends,
+  getCalendarDayKind,
+  getCycleSnapshot
+} from './cycleEngine';
+import type { AppData } from '../types/cycle';
+
+function makeData(overrides: Partial<AppData> = {}): AppData {
+  return {
+    version: 1,
+    periods: [
+      { id: '1', startDate: '2026-09-15', endDate: '2026-09-19' },
+      { id: '2', startDate: '2026-10-14', endDate: '2026-10-18' }, // 29j
+      { id: '3', startDate: '2026-11-11', endDate: '2026-11-15' }, // 28j
+      { id: '4', startDate: '2026-12-08', endDate: '2026-12-12' }  // 27j
+    ],
+    journal: {},
+    pill: {
+      enabled: true,
+      reminderMinutes: 1260,
+      dailyActive: true,
+      snooze30Min: true,
+      discreetNotification: true,
+      discreetText: 'Petit rappel du soir',
+      refillReminder: true,
+      activePills: 24,
+      placeboPills: 4,
+      packStartDate: '2026-12-11',
+      takenDates: []
+    },
+    settings: {
+      onboardingDone: true,
+      defaultCycleLength: 28,
+      defaultPeriodLength: 5,
+      theme: 'rose',
+      periodReminder2Days: true,
+      cloudBackupEnabled: false,
+      appLockEnabled: false
+    },
+    ...overrides
+  };
+}
+
+describe('cycleEngine', () => {
+  it('computes weighted moving average cycle length giving more weight to recent cycles', () => {
+    const data = makeData();
+    const stats = computeCycleStats(data.periods, 28, 5);
+    // Lengths: 29 (w1), 28 (w2), 27 (w3) => (29 + 56 + 81) / 6 = 27.67 => 28
+    expect(stats.cycleLength).toBe(28);
+    expect(stats.periodLength).toBe(5);
+    expect(stats.completedCyclesCount).toBe(3);
+    expect(stats.regularityLabel).toBe('Cycles réguliers');
+  });
+
+  it('filters out extreme outlier cycles so predictions stay stable', () => {
+    const data = makeData({
+      periods: [
+        { id: '1', startDate: '2026-06-01', endDate: '2026-06-05' },
+        { id: '2', startDate: '2026-06-30', endDate: '2026-07-04' }, // 29j
+        { id: '3', startDate: '2026-07-29', endDate: '2026-08-02' }, // 29j
+        { id: '4', startDate: '2026-09-20', endDate: '2026-09-24' }, // 53j outlier!
+        { id: '5', startDate: '2026-10-19', endDate: '2026-10-23' }, // 29j
+        { id: '6', startDate: '2026-11-17', endDate: '2026-11-21' }  // 29j
+      ]
+    });
+    const stats = computeCycleStats(data.periods, 28, 5);
+    expect(stats.cycleLength).toBe(29);
+  });
+
+  it('builds 4 contiguous phases covering day 1 to cycleLength', () => {
+    const phases = buildPhases(28, 5);
+    expect(phases).toHaveLength(4);
+    expect(phases[0].startDay).toBe(1);
+    expect(phases[0].endDay).toBe(5);
+    expect(phases[1].startDay).toBe(6);
+    expect(phases[3].endDay).toBe(28);
+  });
+
+  it('detects ovulation phase on day 15 of a 28-day cycle', () => {
+    const data = makeData();
+    const snap = getCycleSnapshot(data, '2026-12-22');
+    expect(snap.cycleDay).toBe(15);
+    expect(snap.currentPhase.id).toBe('ovulation');
+    expect(snap.isPeriodActive).toBe(false);
+    expect(snap.nextPeriodDate).toBe('2027-01-05');
+    expect(snap.daysUntilNextPeriod).toBe(14);
+  });
+
+  it('detects active period mode when period has no endDate yet', () => {
+    const data = makeData({
+      periods: [{ id: 'p1', startDate: '2026-12-21' }]
+    });
+    const snap = getCycleSnapshot(data, '2026-12-22');
+    expect(snap.isPeriodActive).toBe(true);
+    expect(snap.activePeriodDay).toBe(2);
+    expect(snap.currentPhase.id).toBe('regles');
+  });
+
+  it('classifies calendar logged vs predicted period and ovulation days', () => {
+    const data = makeData();
+    const snap = getCycleSnapshot(data, '2026-12-22');
+    expect(getCalendarDayKind('2026-12-09', data, snap)).toBe('period_logged');
+    expect(getCalendarDayKind('2027-01-06', data, snap)).toBe('period_predicted');
+    expect(getCalendarDayKind('2026-12-22', data, snap)).toBe('ovulation_predicted');
+  });
+
+  it('detects personal pre-period symptom trends', () => {
+    const data = makeData({
+      journal: {
+        '2026-11-09': {
+          date: '2026-11-09',
+          flow: 'aucun',
+          pains: ['crampes'],
+          painIntensity: 5,
+          signs: ['fringales'],
+          note: '',
+          updatedAt: '2026-11-09T20:00:00Z'
+        },
+        '2026-12-06': {
+          date: '2026-12-06',
+          flow: 'aucun',
+          pains: ['crampes', 'dos'],
+          painIntensity: 6,
+          signs: [],
+          note: '',
+          updatedAt: '2026-12-06T20:00:00Z'
+        }
+      }
+    });
+    const snap = getCycleSnapshot(data, '2026-12-22');
+    const trends = computePersonalTrends(data, snap);
+    expect(trends[0].label).toBe('Crampes');
+    expect(trends[0].detail).toContain('avant les règles');
+  });
+});

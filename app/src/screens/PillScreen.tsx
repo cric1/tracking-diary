@@ -1,0 +1,327 @@
+import { Icon } from '../components/Icons';
+import { addDays, diffDays, formatDateFr } from '../engine/cycleEngine';
+import type { PastelTheme } from '../theme/themes';
+import { COLORS } from '../theme/themes';
+import type { PillConfig } from '../types/cycle';
+
+function Toggle({
+  checked,
+  label,
+  sub,
+  accent,
+  onToggle
+}: {
+  checked: boolean;
+  label: string;
+  sub: string;
+  accent: string;
+  onToggle: () => void;
+}) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '6px 0' }}>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: COLORS.brun }}>{label}</span>
+        <span style={{ fontSize: 12, color: COLORS.brun2 }}>{sub}</span>
+      </div>
+      <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onToggle} className="toggle-btn">
+        <span className="toggle-track" style={{ background: checked ? accent : '#D5C5C1' }}>
+          <span className="toggle-thumb" style={{ left: checked ? 23 : 3 }} />
+        </span>
+      </button>
+    </div>
+  );
+}
+
+export function PillScreen({
+  pill,
+  todayIso,
+  theme,
+  onUpdatePill
+}: {
+  pill: PillConfig;
+  todayIso: string;
+  theme: PastelTheme;
+  onUpdatePill: (patch: Partial<PillConfig>) => void;
+}) {
+  const takenToday = pill.takenDates.includes(todayIso);
+  const totalPack = pill.activePills + pill.placeboPills;
+  const rawIndex = diffDays(pill.packStartDate, todayIso);
+  const currentPackDay = Math.min(totalPack, Math.max(1, (rawIndex % totalPack + totalPack) % totalPack + 1));
+  const pillsRemaining = Math.max(0, totalPack - currentPackDay + (takenToday ? 0 : 1));
+
+  const toggleToday = () => {
+    const nextDates = takenToday
+      ? pill.takenDates.filter((d) => d !== todayIso)
+      : [...pill.takenDates, todayIso];
+    onUpdatePill({ takenDates: nextDates });
+  };
+
+  const togglePackDay = (dayNum: number) => {
+    const dateForDay = addDays(pill.packStartDate, dayNum - 1);
+    const isTaken = pill.takenDates.includes(dateForDay);
+    const nextDates = isTaken
+      ? pill.takenDates.filter((d) => d !== dateForDay)
+      : [...pill.takenDates, dateForDay];
+    onUpdatePill({ takenDates: nextDates });
+  };
+
+  const h = Math.floor(pill.reminderMinutes / 60);
+  const m = pill.reminderMinutes % 60;
+  const timeStr = `${h} h ${m < 10 ? '0' + m : m}`;
+
+  return (
+    <div>
+      <div
+        style={{
+          background: `linear-gradient(180deg, #D3E9CD 0%, #ECF6E9 52%, ${COLORS.bg} 100%)`,
+          padding: '18px 20px 14px'
+        }}
+      >
+        <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>Votre routine quotidienne</div>
+        <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+          Rappel pilule
+        </h1>
+      </div>
+
+      <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
+        {/* Statut du jour */}
+        <section
+          className="pastel-card"
+          style={{
+            background: '#FDF0F4',
+            border: '1px solid #F5D5DE',
+            padding: 14,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <span
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                background: 'rgba(255,255,255,0.92)',
+                boxShadow: '0 2px 6px rgba(74,51,45,0.06)',
+                display: 'grid',
+                placeItems: 'center',
+                flex: 'none'
+              }}
+            >
+              <Icon name="pil" size={18} color={COLORS.fonce} strokeWidth={2} />
+            </span>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>
+                Aujourd’hui · {formatDateFr(todayIso)}
+              </div>
+              <div className="font-display" style={{ fontSize: 17, color: COLORS.brun, marginTop: 1 }}>
+                {takenToday ? 'Pilule prise ✓' : 'Pas encore prise'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleToday}
+            style={{
+              height: 38,
+              padding: '0 15px',
+              border: 0,
+              borderRadius: 12,
+              background: takenToday ? COLORS.sauge : theme.accent,
+              color: takenToday ? COLORS.saugeDark : '#FFFFFF',
+              fontSize: 13,
+              fontWeight: 700
+            }}
+          >
+            {takenToday ? 'Annuler' : 'Prise'}
+          </button>
+        </section>
+
+        {/* Heure et options du rappel */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.jaune, display: 'grid', placeItems: 'center' }}>
+              <Icon name="bell" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Heure et options du rappel</h2>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderRadius: 16,
+              background: COLORS.jaune,
+              border: '1px solid #F2DC96',
+              padding: '8px 10px',
+              marginBottom: 10
+            }}
+          >
+            <button
+              type="button"
+              aria-label="15 minutes plus tôt"
+              onClick={() => onUpdatePill({ reminderMinutes: (pill.reminderMinutes + 1425) % 1440 })}
+              style={{
+                width: 38,
+                height: 38,
+                border: 0,
+                borderRadius: '50%',
+                background: COLORS.card,
+                color: COLORS.brun,
+                fontSize: 20,
+                fontWeight: 700
+              }}
+            >
+              −
+            </button>
+            <div style={{ textAlign: 'center' }}>
+              <div className="font-display" style={{ fontSize: 28, lineHeight: 1, color: COLORS.brun }}>
+                {timeStr}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: COLORS.jauneDark, marginTop: 2 }}>Chaque jour</div>
+            </div>
+            <button
+              type="button"
+              aria-label="15 minutes plus tard"
+              onClick={() => onUpdatePill({ reminderMinutes: (pill.reminderMinutes + 15) % 1440 })}
+              style={{
+                width: 38,
+                height: 38,
+                border: 0,
+                borderRadius: '50%',
+                background: COLORS.card,
+                color: COLORS.brun,
+                fontSize: 20,
+                fontWeight: 700
+              }}
+            >
+              +
+            </button>
+          </div>
+
+          <Toggle
+            checked={pill.dailyActive}
+            label="Rappel quotidien activé"
+            sub="Notification chaque jour à l’heure choisie"
+            accent={theme.accent}
+            onToggle={() => onUpdatePill({ dailyActive: !pill.dailyActive })}
+          />
+          <Toggle
+            checked={pill.snooze30Min}
+            label="Relance si oubli"
+            sub="Rappelle aux 30 min tant que non cochée"
+            accent={theme.accent}
+            onToggle={() => onUpdatePill({ snooze30Min: !pill.snooze30Min })}
+          />
+          <Toggle
+            checked={pill.discreetNotification}
+            label="Notification discrète"
+            sub={`Affiche « ${pill.discreetText || 'Petit rappel du soir'} »`}
+            accent={theme.accent}
+            onToggle={() => onUpdatePill({ discreetNotification: !pill.discreetNotification })}
+          />
+          <Toggle
+            checked={pill.refillReminder}
+            label="Rappel de renouvellement"
+            sub="Alerte quand il reste 3 comprimés sur la plaquette"
+            accent={theme.accent}
+            onToggle={() => onUpdatePill({ refillReminder: !pill.refillReminder })}
+          />
+        </section>
+
+        {/* Suivi discret de la plaquette 24+4 */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.bleu, display: 'grid', placeItems: 'center' }}>
+                <Icon name="pil" size={13} color={COLORS.bleuInk} strokeWidth={2.1} />
+              </span>
+              <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>
+                Ma plaquette ({pill.activePills} + {pill.placeboPills})
+              </h2>
+            </div>
+            <span style={{ fontSize: 11.5, color: COLORS.brun2 }}>
+              {pillsRemaining} restante{pillsRemaining > 1 ? 's' : ''}
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+              gap: 6,
+              justifyItems: 'center',
+              padding: '2px 0 10px'
+            }}
+          >
+            {Array.from({ length: totalPack }, (_, i) => {
+              const n = i + 1;
+              const dateIso = addDays(pill.packStartDate, i);
+              const isTaken = pill.takenDates.includes(dateIso);
+              const isPlacebo = n > pill.activePills;
+              const isTodayPill = n === currentPackDay;
+
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => togglePackDay(n)}
+                  aria-label={`Pilule ${n}${isTaken ? ', prise' : ''}`}
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '50%',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    background: isTaken ? COLORS.sauge : isPlacebo ? COLORS.jaune : COLORS.bleu,
+                    border: isTodayPill
+                      ? `2px solid ${theme.accent}`
+                      : isTaken
+                        ? `1.5px solid ${COLORS.saugeMid}`
+                        : '1px solid rgba(74,51,45,0.08)',
+                    color: COLORS.brun
+                  }}
+                >
+                  {isTaken ? <Icon name="check" size={15} color={COLORS.saugeDark} strokeWidth={2.5} /> : n}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 12, fontSize: 11.5, fontWeight: 600, color: COLORS.brun2 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: COLORS.bleu }} />
+                {pill.activePills} actives
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: COLORS.jaune }} />
+                {pill.placeboPills} sans hormones
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onUpdatePill({ packStartDate: todayIso, takenDates: [] })}
+              style={{
+                border: `1px solid ${COLORS.border}`,
+                borderRadius: 10,
+                background: COLORS.bg,
+                padding: '4px 9px',
+                fontSize: 11,
+                fontWeight: 700,
+                color: COLORS.brun2
+              }}
+            >
+              Nouvelle plaquette
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

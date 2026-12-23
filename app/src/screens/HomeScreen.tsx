@@ -1,0 +1,468 @@
+import { useState } from 'react';
+import { Icon } from '../components/Icons';
+import { PhaseModal } from '../components/PhaseModal';
+import { formatDateFr, formatShortDateFr } from '../engine/cycleEngine';
+import type { PastelTheme } from '../theme/themes';
+import { COLORS } from '../theme/themes';
+import type { AppData, CycleSnapshot, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
+
+function arcPath(cx: number, cy: number, r: number, dStart: number, dEnd: number, total: number, gapDeg = 6) {
+  const a1 = ((dStart - 1) / total) * 360 - 90 + gapDeg / 2;
+  const a2 = (dEnd / total) * 360 - 90 - gapDeg / 2;
+  if (a2 <= a1) return '';
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const x1 = (cx + r * Math.cos(rad(a1))).toFixed(2);
+  const y1 = (cy + r * Math.sin(rad(a1))).toFixed(2);
+  const x2 = (cx + r * Math.cos(rad(a2))).toFixed(2);
+  const y2 = (cy + r * Math.sin(rad(a2))).toFixed(2);
+  const large = a2 - a1 > 180 ? 1 : 0;
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
+}
+
+function formatTime(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h} h ${m < 10 ? '0' + m : m}`;
+}
+
+export function HomeScreen({
+  data,
+  snapshot,
+  trends,
+  theme,
+  onStartPeriod,
+  onEndPeriod,
+  onNavigate
+}: {
+  data: AppData;
+  snapshot: CycleSnapshot;
+  trends: SymptomTrend[];
+  theme: PastelTheme;
+  onStartPeriod: () => void;
+  onEndPeriod: () => void;
+  onNavigate: (tab: TabId) => void;
+}) {
+  const [selectedPhase, setSelectedPhase] = useState<PhaseInfo | null>(null);
+
+  const cx = 116;
+  const cy = 116;
+  const r = 98;
+  const clampedDay = Math.min(Math.max(1, snapshot.cycleDay), snapshot.cycleLength);
+  const markerAngle = (((clampedDay - 0.5) / snapshot.cycleLength) * 360 - 90) * (Math.PI / 180);
+  const mx = (cx + r * Math.cos(markerAngle)).toFixed(1);
+  const my = (cy + r * Math.sin(markerAngle)).toFixed(1);
+
+  const nextPeriodMain =
+    snapshot.daysUntilNextPeriod > 1
+      ? `Dans ${snapshot.daysUntilNextPeriod} jours`
+      : snapshot.daysUntilNextPeriod === 1
+        ? 'Demain'
+        : snapshot.daysUntilNextPeriod === 0
+          ? 'Aujourd’hui'
+          : `Retard de ${Math.abs(snapshot.daysUntilNextPeriod)} j`;
+
+  const ovuMain =
+    snapshot.currentPhase.id === 'ovulation'
+      ? 'En cours'
+      : snapshot.daysUntilOvulation > 0
+        ? `Dans ${snapshot.daysUntilOvulation} jours`
+        : 'Passée';
+
+  const softStripeBg = `linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, ${COLORS.bg} 100%), repeating-linear-gradient(90deg, ${theme.stripeA} 0 20px, ${theme.stripeB} 20px 40px)`;
+
+  const pillTakenToday = data.pill.takenDates.includes(snapshot.today);
+
+  return (
+    <div>
+      {/* Haut rayé très pâle (v4) + anneau épuré des 4 phases */}
+      <div style={{ background: softStripeBg, padding: '18px 20px 8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2, letterSpacing: '0.02em' }}>
+              Tracking Diary
+            </div>
+            <h1 className="font-display" style={{ margin: 0, fontSize: 20, color: COLORS.brun }}>
+              {formatDateFr(snapshot.today, true)}
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('reglages')}
+            aria-label="Réglages"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              background: COLORS.card,
+              border: `1px solid ${COLORS.border}`,
+              color: COLORS.brun,
+              display: 'grid',
+              placeItems: 'center',
+              boxShadow: 'var(--shadow)'
+            }}
+          >
+            <Icon name="gear" size={19} />
+          </button>
+        </div>
+
+        {/* Anneau SVG des 4 phases */}
+        <div style={{ position: 'relative', width: 232, height: 232, margin: '14px auto 8px' }}>
+          <svg width="232" height="232" viewBox="0 0 232 232" style={{ display: 'block' }}>
+            <circle cx={cx} cy={cy} r={r} fill="none" stroke="#F4ECEA" strokeWidth="15" />
+            {snapshot.phases.map((p) => (
+              <path
+                key={p.id}
+                d={arcPath(cx, cy, r, p.startDay, p.endDay, snapshot.cycleLength)}
+                fill="none"
+                stroke={p.color}
+                strokeWidth="15"
+                strokeLinecap="round"
+              />
+            ))}
+            <circle cx={mx} cy={my} r="10" fill={COLORS.card} stroke={snapshot.currentPhase.color} strokeWidth="3.5" />
+            <circle cx={mx} cy={my} r="3.5" fill={snapshot.currentPhase.color} />
+          </svg>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 30,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle at 50% 25%, #FFFFFF 0%, #FFF8F9 100%)',
+              boxShadow: '0 6px 22px rgba(74, 51, 45, 0.06)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              gap: 2
+            }}
+          >
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: COLORS.brun2
+              }}
+            >
+              {snapshot.isPeriodActive ? 'Règles · Jour' : 'Jour du cycle'}
+            </span>
+            <span className="font-display" style={{ fontSize: 56, lineHeight: 1, color: theme.accent }}>
+              {snapshot.isPeriodActive ? snapshot.activePeriodDay : snapshot.cycleDay}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedPhase(snapshot.currentPhase)}
+              style={{
+                marginTop: 4,
+                border: 0,
+                fontSize: 12,
+                fontWeight: 700,
+                color: snapshot.currentPhase.ink,
+                background: snapshot.currentPhase.bg,
+                padding: '3px 11px',
+                borderRadius: 99
+              }}
+            >
+              {snapshot.currentPhase.nom}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Contenu principal */}
+      <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
+        {/* Bouton principal (mode normal vs règles en cours) */}
+        {snapshot.isPeriodActive ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
+            <button
+              type="button"
+              className="cta-btn"
+              onClick={onEndPeriod}
+              style={{
+                background: `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
+                boxShadow: '0 6px 18px rgba(200, 75, 120, 0.24)'
+              }}
+            >
+              <Icon name="check" size={18} color="#FFFFFF" strokeWidth={2.2} />
+              <span>Mes règles sont terminées</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('journal')}
+              style={{
+                height: 48,
+                padding: '0 14px',
+                borderRadius: 16,
+                border: `1.5px solid ${theme.accentBorder}`,
+                background: theme.accentSoft,
+                color: theme.accentDark,
+                fontWeight: 700,
+                fontSize: 13
+              }}
+            >
+              Flux
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="cta-btn"
+            onClick={onStartPeriod}
+            style={{
+              background: `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
+              boxShadow: '0 6px 18px rgba(200, 75, 120, 0.24)'
+            }}
+          >
+            <Icon name="drop" size={18} color="#FFFFFF" strokeWidth={2.1} />
+            <span>Mes règles commencent</span>
+          </button>
+        )}
+
+        {/* Les 4 phases du cycle cliquables (mini-fiches) */}
+        <section className="card" style={{ padding: '11px 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: COLORS.brun }}>Phases du cycle</span>
+            <span style={{ fontSize: 11.5, color: COLORS.brun2 }}>
+              Cycle de {snapshot.cycleLength} jours
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 5 }}>
+            {snapshot.phases.map((p) => {
+              const active = p.id === snapshot.currentPhase.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setSelectedPhase(p)}
+                  style={{
+                    borderRadius: 12,
+                    padding: '7px 4px',
+                    textAlign: 'center',
+                    background: active ? p.bg : p.softBg,
+                    border: `1.5px solid ${active ? p.color : 'transparent'}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 2
+                  }}
+                >
+                  <span style={{ width: 9, height: 9, borderRadius: '50%', background: p.color }} />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: active ? p.ink : COLORS.brun, lineHeight: 1.15 }}>
+                    {p.nom}
+                  </span>
+                  <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.brun2 }}>{p.shortRange}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Prochaines règles & Ovulation (cartes pastel douces v2.7) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+          <div
+            className="pastel-card"
+            style={{
+              background: '#FEF9E6',
+              border: '1px solid #F3E4B2',
+              padding: '12px 13px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <span
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 9,
+                  background: 'rgba(255,255,255,0.92)',
+                  boxShadow: '0 2px 6px rgba(74,51,45,0.06)',
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                <Icon name="cal" size={14} color={COLORS.jauneDark} strokeWidth={2.1} />
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.brun2 }}>Prochaines règles</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span className="font-display" style={{ fontSize: 17, color: COLORS.brun, lineHeight: 1.25 }}>
+                {nextPeriodMain}
+              </span>
+              <span style={{ fontSize: 12, color: COLORS.brun2 }}>
+                Vers le {formatShortDateFr(snapshot.nextPeriodDate)}
+              </span>
+            </div>
+          </div>
+
+          <div
+            className="pastel-card"
+            style={{
+              background: '#EFF7EC',
+              border: '1px solid #D2E4CC',
+              padding: '12px 13px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <span
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 9,
+                  background: 'rgba(255,255,255,0.92)',
+                  boxShadow: '0 2px 6px rgba(74,51,45,0.06)',
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                <Icon name="drop" size={14} color={COLORS.saugeDark} strokeWidth={2.1} />
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.brun2 }}>Ovulation</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span className="font-display" style={{ fontSize: 17, color: COLORS.brun, lineHeight: 1.25 }}>
+                {ovuMain}
+              </span>
+              <span style={{ fontSize: 12, color: COLORS.brun2 }}>
+                Fenêtre : {formatShortDateFr(snapshot.fertileStart)}–{formatShortDateFr(snapshot.fertileEnd)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Raccourci symptômes du jour */}
+        <button
+          type="button"
+          onClick={() => onNavigate('journal')}
+          className="pastel-card"
+          style={{
+            background: '#EDF5FC',
+            border: '1px solid #CFE3F3',
+            padding: '11px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            color: COLORS.brun,
+            textAlign: 'left'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <span
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 12,
+                background: 'rgba(255,255,255,0.92)',
+                boxShadow: '0 2px 6px rgba(74,51,45,0.06)',
+                display: 'grid',
+                placeItems: 'center'
+              }}
+            >
+              <Icon name="jour" size={18} color={COLORS.bleuInk} strokeWidth={2} />
+            </span>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.brun }}>Symptômes du jour</span>
+              <span style={{ fontSize: 12, color: COLORS.brun2 }}>Humeur, flux, douleurs</span>
+            </div>
+          </div>
+          <Icon name="right" size={18} color={COLORS.brun2} strokeWidth={2} />
+        </button>
+
+        {/* Tendances personnelles (quand des données existent) */}
+        {(snapshot.completedCyclesCount > 0 || trends.length > 0) && (
+          <section className="card" style={{ padding: '12px 14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 8,
+                  background: COLORS.jaune,
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                <Icon name="spark" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
+              </span>
+              <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.brun }}>Mes tendances</span>
+              <span style={{ marginLeft: 'auto', fontSize: 11.5, color: COLORS.brun2 }}>
+                {snapshot.regularityLabel}
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, color: COLORS.brun2 }}>
+              <div>
+                • Cycle moyen : <strong style={{ color: COLORS.brun }}>{snapshot.cycleLength} jours</strong> · Règles :{' '}
+                <strong style={{ color: COLORS.brun }}>{snapshot.periodLength} jours</strong>
+              </div>
+              {trends.map((t) => (
+                <div key={t.label}>
+                  • <strong style={{ color: COLORS.brun }}>{t.label}</strong> — {t.detail}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Petit rappel discret de pilule */}
+        {data.pill.enabled && (
+          <button
+            type="button"
+            onClick={() => onNavigate('pilule')}
+            className="pastel-card"
+            style={{
+              borderRadius: 18,
+              background: '#FDF0F4',
+              border: '1px solid #F5D5DE',
+              padding: '10px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              color: COLORS.brun
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, fontWeight: 600 }}>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.92)',
+                  boxShadow: '0 2px 6px rgba(74,51,45,0.05)',
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                <Icon name={pillTakenToday ? 'check' : 'bell'} size={14} color={pillTakenToday ? COLORS.saugeDark : COLORS.fonce} strokeWidth={2.1} />
+              </span>
+              <span>
+                {pillTakenToday ? (
+                  <>Pilule prise aujourd’hui</>
+                ) : (
+                  <>
+                    Rappel pilule prévu à <strong>{formatTime(data.pill.reminderMinutes)}</strong>
+                  </>
+                )}
+              </span>
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.fonce }}>Ajuster</span>
+          </button>
+        )}
+      </div>
+
+      {selectedPhase && (
+        <PhaseModal
+          phase={selectedPhase}
+          isCurrent={selectedPhase.id === snapshot.currentPhase.id}
+          onClose={() => setSelectedPhase(null)}
+        />
+      )}
+    </div>
+  );
+}

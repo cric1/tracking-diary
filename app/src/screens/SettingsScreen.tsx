@@ -1,0 +1,399 @@
+import { useState } from 'react';
+import { Icon } from '../components/Icons';
+import { decryptBackup, encryptBackup } from '../storage/store';
+import type { PastelTheme } from '../theme/themes';
+import { COLORS, THEMES } from '../theme/themes';
+import type { AppData, ThemeId } from '../types/cycle';
+
+function ToggleRow({
+  checked,
+  label,
+  sub,
+  accent,
+  onToggle
+}: {
+  checked: boolean;
+  label: string;
+  sub: string;
+  accent: string;
+  onToggle: () => void;
+}) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '6px 0' }}>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: COLORS.brun }}>{label}</span>
+        <span style={{ fontSize: 12, color: COLORS.brun2 }}>{sub}</span>
+      </div>
+      <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onToggle} className="toggle-btn">
+        <span className="toggle-track" style={{ background: checked ? accent : '#D5C5C1' }}>
+          <span className="toggle-thumb" style={{ left: checked ? 23 : 3 }} />
+        </span>
+      </button>
+    </div>
+  );
+}
+
+export function SettingsScreen({
+  data,
+  theme,
+  onUpdateSettings,
+  onTogglePillEnabled,
+  onRestoreData,
+  onClearAll
+}: {
+  data: AppData;
+  theme: PastelTheme;
+  onUpdateSettings: (patch: Partial<AppData['settings']>) => void;
+  onTogglePillEnabled: () => void;
+  onRestoreData: (restored: AppData) => void;
+  onClearAll: () => void;
+}) {
+  const [passphrase, setPassphrase] = useState('');
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const handleEncryptedExport = async () => {
+    if (passphrase.trim().length < 4) {
+      setStatusMsg('Entrez une phrase secrète (4 caractères minimum) pour chiffrer la sauvegarde.');
+      return;
+    }
+    try {
+      const encrypted = await encryptBackup(data, passphrase.trim());
+      const blob = new Blob([encrypted], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tracking-diary-sauvegarde-${new Date().toISOString().slice(0, 10)}.tdbackup`;
+      a.click();
+      URL.revokeObjectURL(url);
+      onUpdateSettings({ lastBackupAt: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) });
+      setStatusMsg('Sauvegarde chiffrée (AES-256-GCM) téléchargée.');
+    } catch {
+      setStatusMsg('Impossible de créer la sauvegarde chiffrée.');
+    }
+  };
+
+  const handleEncryptedImport = async (file: File | null) => {
+    if (!file) return;
+    if (passphrase.trim().length < 4) {
+      setStatusMsg('Entrez d’abord votre phrase secrète pour déchiffrer le fichier.');
+      return;
+    }
+    try {
+      const text = await file.text();
+      const restored = await decryptBackup(text, passphrase.trim());
+      onRestoreData(restored);
+      setStatusMsg('Données restaurées avec succès.');
+    } catch {
+      setStatusMsg('Phrase secrète incorrecte ou fichier invalide.');
+    }
+  };
+
+  const handlePlainExport = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tracking-diary-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusMsg('Export JSON téléchargé.');
+  };
+
+  return (
+    <div>
+      <div
+        style={{
+          background: `linear-gradient(180deg, #FAD8E1 0%, #FDEEF2 52%, ${COLORS.bg} 100%)`,
+          padding: '18px 20px 14px'
+        }}
+      >
+        <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>Préférences et confidentialité</div>
+        <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+          Réglages
+        </h1>
+      </div>
+
+      <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
+        {/* Mon cycle */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.rose, display: 'grid', placeItems: 'center' }}>
+              <Icon name="drop" size={13} color={COLORS.fonce} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Mon cycle</h2>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '7px 0',
+              borderBottom: `1px solid ${COLORS.border}`
+            }}
+          >
+            <span style={{ fontSize: 13.5, fontWeight: 600 }}>Durée par défaut du cycle</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ defaultCycleLength: Math.max(21, data.settings.defaultCycleLength - 1) })}
+                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
+              >
+                −
+              </button>
+              <span style={{ fontWeight: 700, color: theme.accent, minWidth: 52, textAlign: 'center' }}>
+                {data.settings.defaultCycleLength} j
+              </span>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ defaultCycleLength: Math.min(45, data.settings.defaultCycleLength + 1) })}
+                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '7px 0',
+              borderBottom: `1px solid ${COLORS.border}`
+            }}
+          >
+            <span style={{ fontSize: 13.5, fontWeight: 600 }}>Durée par défaut des règles</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ defaultPeriodLength: Math.max(2, data.settings.defaultPeriodLength - 1) })}
+                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
+              >
+                −
+              </button>
+              <span style={{ fontWeight: 700, color: theme.accent, minWidth: 52, textAlign: 'center' }}>
+                {data.settings.defaultPeriodLength} j
+              </span>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ defaultPeriodLength: Math.min(8, data.settings.defaultPeriodLength + 1) })}
+                style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${COLORS.border}`, background: COLORS.bg }}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <ToggleRow
+            checked={data.settings.periodReminder2Days}
+            label="Rappel « Règles dans 2 jours »"
+            sub="Notification discrète avant la date prévue"
+            accent={theme.accent}
+            onToggle={() => onUpdateSettings({ periodReminder2Days: !data.settings.periodReminder2Days })}
+          />
+          <ToggleRow
+            checked={data.pill.enabled}
+            label="Afficher le rappel pilule"
+            sub="Onglet dédié et petit rappel sur l’accueil"
+            accent={theme.accent}
+            onToggle={onTogglePillEnabled}
+          />
+        </section>
+
+        {/* Ambiance pastel */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.jaune, display: 'grid', placeItems: 'center' }}>
+              <Icon name="spark" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Ambiance pastel</h2>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 7 }}>
+            {(Object.keys(THEMES) as ThemeId[]).map((id) => {
+              const t = THEMES[id];
+              const on = data.settings.theme === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onUpdateSettings({ theme: id })}
+                  style={{
+                    padding: '9px 4px',
+                    borderRadius: 14,
+                    border: `1.5px solid ${on ? t.accent : COLORS.border}`,
+                    background: on ? t.accentSoft : COLORS.bg,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 5,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: COLORS.brun
+                  }}
+                >
+                  <span style={{ width: 20, height: 20, borderRadius: '50%', background: t.swatch }} />
+                  <span>{t.name.split(' ')[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Sauvegarde chiffrée */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.bleu, display: 'grid', placeItems: 'center' }}>
+              <Icon name="cloud" size={13} color={COLORS.bleuInk} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Sauvegarde chiffrée</h2>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 11,
+              alignItems: 'center',
+              padding: '8px 10px',
+              borderRadius: 14,
+              background: COLORS.bleu,
+              border: '1px solid #C2DDF0',
+              marginBottom: 10
+            }}
+          >
+            <span style={{ flex: 'none', width: 38, height: 38, borderRadius: 12, background: COLORS.card, display: 'grid', placeItems: 'center' }}>
+              <Icon name="cloud" size={20} color={COLORS.brun} />
+            </span>
+            <p style={{ margin: 0, fontSize: 12.5, color: COLORS.brun, lineHeight: 1.35 }}>
+              Vos données sont chiffrées en AES-256 sur votre téléphone avant tout envoi ou export.
+            </p>
+          </div>
+
+          <input
+            type="password"
+            value={passphrase}
+            onChange={(e) => setPassphrase(e.target.value)}
+            placeholder="Phrase secrète de chiffrement"
+            style={{
+              width: '100%',
+              height: 40,
+              borderRadius: 12,
+              border: `1px solid ${COLORS.border}`,
+              background: COLORS.bg,
+              padding: '0 12px',
+              fontSize: 13,
+              marginBottom: 8
+            }}
+          />
+
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              onClick={handleEncryptedExport}
+              style={{
+                flex: 1,
+                height: 38,
+                border: 0,
+                borderRadius: 12,
+                background: theme.accent,
+                color: '#FFFFFF',
+                fontSize: 12.5,
+                fontWeight: 700
+              }}
+            >
+              Sauvegarder (chiffré)
+            </button>
+            <label
+              style={{
+                flex: 1,
+                height: 38,
+                border: `1.5px solid ${COLORS.border}`,
+                borderRadius: 12,
+                background: COLORS.bg,
+                color: COLORS.brun,
+                fontSize: 12.5,
+                fontWeight: 700,
+                display: 'grid',
+                placeItems: 'center',
+                cursor: 'pointer'
+              }}
+            >
+              Restaurer
+              <input
+                type="file"
+                accept=".tdbackup,.json"
+                style={{ display: 'none' }}
+                onChange={(e) => handleEncryptedImport(e.target.files?.[0] ?? null)}
+              />
+            </label>
+          </div>
+
+          {statusMsg && (
+            <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: theme.accentDark }}>{statusMsg}</div>
+          )}
+        </section>
+
+        {/* Confidentialité */}
+        <section className="card" style={{ padding: '13px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.sauge, display: 'grid', placeItems: 'center' }}>
+              <Icon name="lock" size={13} color={COLORS.saugeDark} strokeWidth={2.1} />
+            </span>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Confidentialité</h2>
+          </div>
+
+          <ToggleRow
+            checked={data.settings.appLockEnabled}
+            label="Verrouiller l’app"
+            sub="Code rapide à l’ouverture"
+            accent={theme.accent}
+            onToggle={() => onUpdateSettings({ appLockEnabled: !data.settings.appLockEnabled })}
+          />
+
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button
+              type="button"
+              onClick={handlePlainExport}
+              style={{
+                flex: 1,
+                height: 40,
+                border: `1.5px solid ${COLORS.border}`,
+                borderRadius: 12,
+                background: COLORS.bg,
+                color: COLORS.brun,
+                fontSize: 13,
+                fontWeight: 700
+              }}
+            >
+              Exporter JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!confirmClear) {
+                  setConfirmClear(true);
+                } else {
+                  setConfirmClear(false);
+                  onClearAll();
+                }
+              }}
+              style={{
+                flex: 1,
+                height: 40,
+                border: '1.5px solid #F2C4D2',
+                borderRadius: 12,
+                background: confirmClear ? COLORS.fonce : COLORS.rose,
+                color: confirmClear ? '#FFFFFF' : COLORS.fonceDark,
+                fontSize: 13,
+                fontWeight: 700
+              }}
+            >
+              {confirmClear ? 'Confirmer?' : 'Tout effacer'}
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
