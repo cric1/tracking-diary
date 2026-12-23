@@ -10,16 +10,13 @@ const header = (title, sub, tint, tintMid, right = '') => `
   ${right}
 </div>`;
 
-const sectionCard = (title, inner, dotColor) => `
-<section style="${CARD}; overflow: hidden">
-  <div style="height: 3.5px; background: ${dotColor}; opacity: 0.75"></div>
-  <div style="padding: 12px 14px 13px">
-    <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
-      <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: ${dotColor}"></span>
-      <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: ${C.brun}">${title}</h2>
-    </div>
-    ${inner}
+const sectionCard = (title, inner, badgeBg, iconName, iconColor) => `
+<section style="${CARD}; padding: 13px 14px">
+  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px">
+    <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 8px; background: ${badgeBg}; color: ${iconColor}; display: grid; place-items: center; flex: none">${L.ic(iconName, 13, iconColor, 2.1)}</span>
+    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: ${C.brun}">${title}</h2>
   </div>
+  ${inner}
 </section>`;
 
 const toggleRow = (k, t, sub) => `
@@ -39,17 +36,17 @@ const swit = `const sw = (k) => ({ on: S[k], go: () => this.setState({ [k]: !S[k
 
 // 1. CALENDRIER
 const cell = `<div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div>`;
-const moisCard = (titre, k, accent) => `
-<section style="${CARD}; overflow: hidden">
-  <div style="height: 4px; background: ${accent}"></div>
-  <div style="padding: 10px 10px 8px">
-    <h2 style="margin: 0 0 6px 6px; ${D}; font-size: 16px; color: ${C.brun}">${titre}</h2>
-    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: ${C.brun2}; margin-bottom: 2px">
-      ${['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((x) => `<span>${x}</span>`).join('')}
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
-      <sc-for list="{{${k}}}" as="d" hint-placeholder-count="35">${cell}</sc-for>
-    </div>
+const moisCard = (titre, k, badgeBg, badgeInk) => `
+<section style="${CARD}; padding: 11px 10px 9px">
+  <div style="display: flex; align-items: center; gap: 8px; margin: 0 0 7px 6px">
+    <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 8px; background: ${badgeBg}; color: ${badgeInk}; display: grid; place-items: center; flex: none">${L.ic('cal', 13, badgeInk, 2.1)}</span>
+    <h2 style="margin: 0; ${D}; font-size: 16px; color: ${C.brun}">${titre}</h2>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: ${C.brun2}; margin-bottom: 2px">
+    ${['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((x) => `<span>${x}</span>`).join('')}
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+    <sc-for list="{{${k}}}" as="d" hint-placeholder-count="35">${cell}</sc-for>
   </div>
 </section>`;
 
@@ -72,8 +69,8 @@ L.doc(
   {
     html: `${header('Calendrier', 'Vue sur plusieurs mois', '#D2E7F7', '#EBF4FC', `<div style="display: flex; gap: 6px">${navBtn('left', 'Mois précédents')}${navBtn('right', 'Mois suivants')}</div>`)}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
-  ${moisCard('Décembre 2026', 'dec', C.roseMid)}
-  ${moisCard('Janvier 2027', 'jan', C.saugeMid)}
+  ${moisCard('Décembre 2026', 'dec', C.rose, C.fonce)}
+  ${moisCard('Janvier 2027', 'jan', C.sauge, C.saugeDark)}
   <ul style="list-style: none; margin: 2px 0 0; padding: 10px 12px; ${CARD}; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; font-size: 12px; font-weight: 600; color: ${C.brun}">
     ${calLeg.map(([c, t]) => `<li style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="flex: none; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; ${c}"></span>${t}</li>`).join('')}
   </ul>
@@ -142,7 +139,7 @@ L.doc(
       ['irr', 'Irritée', vis(C.roseMid, 'M12 24l3-2 3 2 3-2 3 2', 'M10 14l5 2.5M26 14l-5 2.5')],
       ['tri', 'Triste', vis('#D2E4F2', 'M12 25q6-5 12 0')]
     ]),
-    C.jauneMid
+    C.jaune, 'jour', C.jauneDark
   )}
   ${sectionCard(
     'Flux menstruel',
@@ -153,7 +150,7 @@ L.doc(
       ['moy', 'Moyen', goutte(70)],
       ['ab', 'Abondant', goutte(100)]
     ]),
-    C.fonce
+    C.rose, 'drop', C.fonce
   )}
   ${sectionCard(
     'Douleurs',
@@ -168,7 +165,7 @@ L.doc(
         <label for="intensite" style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: ${C.brun2}; margin-bottom: 4px"><span>Intensité</span><span style="color: ${C.fonce}; font-weight: 700">{{mal}} / 10</span></label>
         <input id="intensite" type="range" min="0" max="10" value="{{mal}}" onInput="{{bouge}}" style="width: 100%; height: 26px; margin: 0; accent-color: ${C.fonce}">
       </div>`,
-    C.saugeMid
+    C.sauge, 'plus', C.saugeDark
   )}
   ${sectionCard(
     'Autres signes',
@@ -179,7 +176,7 @@ L.doc(
       ['som', 'Mauvais sommeil'],
       ['ener', 'Énergie']
     ]),
-    C.bleuMid
+    C.bleu, 'check', '#3D7199'
   )}
   <div style="${CARD}; padding: 11px 14px">
     <label for="note" style="display: block; font-size: 13px; font-weight: 700; color: ${C.brun}; margin-bottom: 6px">Note personnelle</label>
@@ -243,7 +240,7 @@ L.doc(
       ${toggleRow('relance', 'Relance si oubli', 'Rappelle aux 30 min tant que non cochée')}
       ${toggleRow('discret', 'Notification discrète', 'Affiche « Petit rappel du soir »')}
     </div>`,
-    C.jauneMid
+    C.jaune, 'bell', C.jauneDark
   )}
 
   <!-- Suivi discret de la plaquette 24+4 -->
@@ -258,7 +255,7 @@ L.doc(
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: ${C.bleu}"></span>24 actives</span>
       <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: ${C.jaune}"></span>4 sans hormones</span>
     </div>`,
-    C.bleuMid
+    C.bleu, 'pil', '#3D7199'
   )}
 </div>
 ${L.nav('Pilule')}`
@@ -306,7 +303,7 @@ L.doc(
     `${valRow('Durée moyenne du cycle', '28 jours')}
     ${valRow('Durée moyenne des règles', '5 jours')}
     <div style="padding-top: 4px">${toggleRow('pilule', 'Afficher le rappel pilule', 'Onglet dédié et petit rappel sur l’accueil')}</div>`,
-    C.fonce
+    C.rose, 'drop', C.fonce
   )}
   ${sectionCard(
     'Sauvegarde en ligne',
@@ -315,7 +312,7 @@ L.doc(
       <p style="margin: 0; font-size: 12.5px; color: ${C.brun}; line-height: 1.35">Vos données sont chiffrées sur votre téléphone avant l’envoi.</p>
     </div>
     ${toggleRow('sauve', 'Sauvegarde automatique', 'Dernière copie aujourd’hui à 20 h 10')}`,
-    C.bleuMid
+    C.bleu, 'cloud', '#3D7199'
   )}
   ${sectionCard(
     'Confidentialité',
@@ -324,7 +321,7 @@ L.doc(
       <button style="flex: 1; height: 40px; border: 1.5px solid ${C.border}; border-radius: 12px; background: ${C.bg}; color: ${C.brun}; font-size: 13px; font-weight: 700">Exporter</button>
       <button style="flex: 1; height: 40px; border: 1.5px solid #F2C4D2; border-radius: 12px; background: ${C.rose}; color: ${C.fonceDark}; font-size: 13px; font-weight: 700">Tout effacer</button>
     </div>`,
-    C.saugeMid
+    C.sauge, 'gear', C.saugeDark
   )}
 </div>
 ${L.nav('')}`

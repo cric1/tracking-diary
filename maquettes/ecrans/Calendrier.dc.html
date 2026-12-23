@@ -27,29 +27,29 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B
 </div>
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   
-<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); overflow: hidden">
-  <div style="height: 4px; background: #F2B0C3"></div>
-  <div style="padding: 10px 10px 8px">
-    <h2 style="margin: 0 0 6px 6px; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 16px; color: #4A332D">Décembre 2026</h2>
-    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: #7D635C; margin-bottom: 2px">
-      <span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
-      <sc-for list="{{dec}}" as="d" hint-placeholder-count="35"><div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div></sc-for>
-    </div>
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 11px 10px 9px">
+  <div style="display: flex; align-items: center; gap: 8px; margin: 0 0 7px 6px">
+    <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 8px; background: #FCE5EB; color: #C84B78; display: grid; place-items: center; flex: none"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C84B78" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.5h17M8 3.5v3.5M16 3.5v3.5"></path></svg></span>
+    <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 16px; color: #4A332D">Décembre 2026</h2>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: #7D635C; margin-bottom: 2px">
+    <span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+    <sc-for list="{{dec}}" as="d" hint-placeholder-count="35"><div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div></sc-for>
   </div>
 </section>
   
-<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); overflow: hidden">
-  <div style="height: 4px; background: #94BC88"></div>
-  <div style="padding: 10px 10px 8px">
-    <h2 style="margin: 0 0 6px 6px; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 16px; color: #4A332D">Janvier 2027</h2>
-    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: #7D635C; margin-bottom: 2px">
-      <span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
-      <sc-for list="{{jan}}" as="d" hint-placeholder-count="35"><div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div></sc-for>
-    </div>
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 11px 10px 9px">
+  <div style="display: flex; align-items: center; gap: 8px; margin: 0 0 7px 6px">
+    <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 8px; background: #E3F0DF; color: #466B3D; display: grid; place-items: center; flex: none"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#466B3D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.5h17M8 3.5v3.5M16 3.5v3.5"></path></svg></span>
+    <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 16px; color: #4A332D">Janvier 2027</h2>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: #7D635C; margin-bottom: 2px">
+    <span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+    <sc-for list="{{jan}}" as="d" hint-placeholder-count="35"><div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div></sc-for>
   </div>
 </section>
   <ul style="list-style: none; margin: 2px 0 0; padding: 10px 12px; background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; font-size: 12px; font-weight: 600; color: #4A332D">
