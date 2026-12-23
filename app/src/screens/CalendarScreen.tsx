@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
+import { Lace } from '../components/Lace';
 import { Sheet } from '../components/Sheet';
 import {
   addDays,
   diffDays,
   formatDateFr,
   formatMonthYearFr,
+  formatShortDateFr,
+  getCycleDayOf,
   getCalendarDayKind,
   isPeriodDay,
   MIN_CYCLE_DAYS,
@@ -37,6 +40,14 @@ const KINDS: Record<CalendarDayKind, { text: string; bg: string; border: string;
   none: { text: '', bg: 'transparent', border: '0', ink: COLORS.brun, weight: 500 }
 };
 
+const FAMILY: Partial<Record<CalendarDayKind, 'logged' | 'predicted' | 'fertile'>> = {
+  period_logged: 'logged',
+  period_predicted: 'predicted',
+  ovulation_predicted: 'fertile',
+  fertile_predicted: 'fertile'
+};
+const RIBBON = { logged: COLORS.roseBorder, predicted: COLORS.rose, fertile: COLORS.fertile };
+
 export function CalendarScreen({
   data,
   snapshot,
@@ -67,7 +78,7 @@ export function CalendarScreen({
     const month = currentMonthRef.current;
     const header = headerRef.current;
     if (!month || !header) return;
-    const top = month.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 12;
+    const top = month.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 24;
     window.scrollTo({ top, behavior });
   };
   useEffect(() => {
@@ -90,6 +101,14 @@ export function CalendarScreen({
     });
   }, [today, pastMonths, futureMonths]);
 
+  const nextLabel = !snapshot.hasData
+    ? 'Notez vos règles'
+    : snapshot.isPeriodActive
+      ? `Règles, jour ${snapshot.activePeriodDay}`
+      : snapshot.isLate
+        ? `Retard de ${plural(-snapshot.daysUntilNextPeriod, 'jour')}`
+        : <><span className="wide-only">Règles </span>vers le {formatShortDateFr(snapshot.nextPeriodDate)}</>;
+
   const legend = (
     ['period_logged', 'period_predicted', 'ovulation_predicted', 'fertile_predicted'] as CalendarDayKind[]
   ).filter((k) => snapshot.showOvulation || k.startsWith('period'));
@@ -102,6 +121,7 @@ export function CalendarScreen({
 
   const kind = sheetDate ? getCalendarDayKind(sheetDate, data, snapshot) : 'none';
   const entry = sheetDate ? data.journal[sheetDate] : undefined;
+  const sheetDay = sheetDate ? getCycleDayOf(data.periods, sheetDate, sheetDate > today ? snapshot.cycleLength : 60) : null;
   const sheetIsPast = sheetDate !== null && sheetDate <= today;
   const sheetInPeriod = sheetDate !== null && isPeriodDay(data.periods, sheetDate, today);
   // « Tout le bloc » n'a de sens que loin d'autres règles déjà notées
@@ -122,14 +142,15 @@ export function CalendarScreen({
       <div
         ref={headerRef}
         className="screen-header"
-        style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--hdr-cal)', borderBottom: '1px solid var(--border)' }}
+        style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--hdr-cal)', }}
       >
+        <Lace className="lace-hem" />
         <div className="screen-header-row">
-          <div>
-            <div className="screen-sub">{snapshot.hasData ? `Cycle de ${snapshot.cycleLength} jours` : 'Notez vos règles'}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="screen-sub first-cap">{nextLabel}</div>
             <h1 className="font-display">Calendrier</h1>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ flex: 'none', display: 'flex', gap: 8 }}>
             <button
               type="button"
               className="btn"
@@ -175,7 +196,7 @@ export function CalendarScreen({
         )}
       </div>
 
-      <div style={{ padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ padding: '24px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {loadMore('Voir 3 mois plus tôt', () => setPastMonths((n) => n + 3))}
 
         {months.map(({ offset, key, label, cells }) => (
@@ -201,6 +222,11 @@ export function CalendarScreen({
                 if (!iso) return <div key={`e-${idx}`} />;
                 const k = getCalendarDayKind(iso, data, snapshot);
                 const look = KINDS[k];
+                // Les jours qui se suivent sont reliés par un ruban
+                const joined = (other: string | null | undefined) =>
+                  Boolean(FAMILY[k] && other && FAMILY[getCalendarDayKind(other, data, snapshot)] === FAMILY[k]);
+                const joinLeft = idx % 7 > 0 && joined(cells[idx - 1]);
+                const joinRight = idx % 7 < 6 && joined(cells[idx + 1]);
                 const isToday = iso === today;
                 const hasJournal = Boolean(data.journal[iso]);
                 const locked = editing && iso > today;
@@ -225,8 +251,15 @@ export function CalendarScreen({
                     }}
                     style={{ position: 'relative', height: 44, border: 0, padding: 0, background: 'transparent', display: 'grid', placeItems: 'center' }}
                   >
+                    {(joinLeft || joinRight) && (
+                      <span
+                        aria-hidden="true"
+                        style={{ position: 'absolute', top: 4, height: 36, left: joinLeft ? 0 : '50%', right: joinRight ? 0 : '50%', background: RIBBON[FAMILY[k]!] }}
+                      />
+                    )}
                     <span
                       style={{
+                        position: 'relative',
                         width: 36,
                         height: 36,
                         borderRadius: '50%',
@@ -263,7 +296,9 @@ export function CalendarScreen({
       {sheetDate && (
         <Sheet
           title={formatDateFr(sheetDate, true)}
-          subtitle={KINDS[kind].text || (sheetIsPast ? 'Aucun saignement noté' : 'Rien de prévu')}
+          subtitle={[sheetDay && `Jour ${sheetDay} du cycle`, KINDS[kind].text || (sheetIsPast ? 'Aucun saignement noté' : 'Rien de prévu')]
+            .filter(Boolean)
+            .join(' · ')}
           onClose={() => setSheetDate(null)}
           onSwipeX={(dir) => setSheetDate(addDays(sheetDate, dir))}
         >

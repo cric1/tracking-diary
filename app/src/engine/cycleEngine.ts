@@ -254,6 +254,15 @@ export function getPhaseForDay(phases: PhaseInfo[], day: number): PhaseInfo {
   return found || phases[phases.length - 1];
 }
 
+/** Jour du cycle d'une date quelconque, compté depuis le dernier début noté ; nul si inconnu. */
+export function getCycleDayOf(periods: PeriodRecord[], iso: string, maxDay: number): number | null {
+  const start = periods.reduce<string | null>((best, p) => (p.startDate <= iso && (!best || p.startDate > best) ? p.startDate : best), null);
+  if (!start) return null;
+  const day = diffDays(start, iso) + 1;
+  // Au-delà, un nouveau début n'a pas été noté ou reste à venir : ne rien affirmer
+  return day <= maxDay ? day : null;
+}
+
 export function getCycleSnapshot(data: AppData, todayIso = toIsoDate(new Date())): CycleSnapshot {
   const sorted = sortPeriods(data.periods);
   const stats = computeCycleStats(

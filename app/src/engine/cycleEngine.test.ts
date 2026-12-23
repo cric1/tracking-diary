@@ -6,6 +6,7 @@ import {
   endActivePeriodToday,
   getCalendarDayKind,
   getCycleHistoryBars,
+  getCycleDayOf,
   getCycleSnapshot,
   startPeriodToday,
   toggleSinglePeriodDay
@@ -110,6 +111,14 @@ describe('cycleEngine', () => {
     expect(getCalendarDayKind('2026-12-09', data, snap)).toBe('period_logged');
     expect(getCalendarDayKind('2027-01-06', data, snap)).toBe('period_predicted');
     expect(getCalendarDayKind('2026-12-22', data, snap)).toBe('ovulation_predicted');
+  });
+
+  it('compte le jour du cycle depuis le dernier début noté', () => {
+    const p = [{ id: 'a', startDate: '2026-11-10' }, { id: 'b', startDate: '2026-12-09' }];
+    expect(getCycleDayOf(p, '2026-12-09', 60)).toBe(1);
+    expect(getCycleDayOf(p, '2026-12-08', 60)).toBe(29);
+    expect(getCycleDayOf(p, '2026-11-01', 60)).toBeNull();
+    expect(getCycleDayOf(p, '2027-01-20', 28)).toBeNull();
   });
 
   it('garde les phases visibles sous pilule, mais pas les dates d’ovulation', () => {

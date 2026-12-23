@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import { PastelSlider } from '../components/PastelSlider';
 import { Sheet } from '../components/Sheet';
 import { CardTitle, ScreenHeader } from '../components/ui';
-import { addDays, diffDays, formatDateFr, formatShortDateFr, PAIN_LABELS, parseIsoDate, SIGN_LABELS } from '../engine/cycleEngine';
+import { addDays, diffDays, formatDateFr, formatMonthYearFr, formatShortDateFr, PAIN_LABELS, parseIsoDate, SIGN_LABELS } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { FlowId, JournalEntry, MoodId, PainId, SignId } from '../types/cycle';
 import { hapticTap } from '../utils/haptics';
-import { FLOW_LABELS, MOOD_LABELS } from '../utils/labels';
+import { FLOW_LABELS, MOOD_LABELS, plural } from '../utils/labels';
 
 const DROP = 'M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z';
 
@@ -76,42 +76,95 @@ function normalize(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-function JournalHistory({ entries, onPick, onClose }: { entries: JournalEntry[]; onPick: (iso: string) => void; onClose: () => void }) {
+/** Libellés les plus fréquents du journal, proposés comme raccourcis de recherche. */
+function frequentLabels(entries: JournalEntry[]): string[] {
+  const counts = new Map<string, number>();
+  for (const e of entries) {
+    const labels = [
+      ...(e.mood ? [MOOD_LABELS[e.mood]] : []),
+      ...e.pains.map((p) => PAIN_LABELS[p]),
+      ...e.signs.map((x) => SIGN_LABELS[x]),
+      ...(e.customSigns ?? [])
+    ];
+    for (const l of labels) counts.set(l, (counts.get(l) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([l]) => l);
+}
+
+function JournalHistory({ entries, theme, onPick, onClose }: { entries: JournalEntry[]; theme: PastelTheme; onPick: (iso: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(40);
+  const shortcuts = useMemo(() => frequentLabels(entries), [entries]);
   const results = useMemo(() => {
-    const q = normalize(query.trim());
-    return entries.filter((e) => !q || normalize(`${formatDateFr(e.date, true)} ${describe(e)} ${e.note}`).includes(q));
+    // Tous les mots doivent être présents, dans n'importe quel ordre
+    const words = normalize(query).split(/\s+/).filter(Boolean);
+    return entries.filter((e) => {
+      const text = normalize(`${formatDateFr(e.date, true)} ${e.date.slice(0, 4)} ${describe(e)} ${e.note}`);
+      return words.every((w) => text.includes(w));
+    });
   }, [entries, query]);
+  const shown = results.slice(0, limit);
 
   return (
-    <Sheet title="Tout mon journal" subtitle={`${entries.length} journée${entries.length > 1 ? 's' : ''} notée${entries.length > 1 ? 's' : ''}`} onClose={onClose}>
+    <Sheet title="Tout mon journal" subtitle={query.trim() ? `${plural(results.length, 'journée')} sur ${entries.length}` : `${plural(entries.length, 'journée')} dans le journal`} onClose={onClose}>
       <input
         type="search"
         className="field"
         aria-label="Rechercher dans le journal"
-        placeholder="Rechercher : crampes, octobre, un mot…"
+        placeholder="Crampes, octobre, un mot…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
+      {shortcuts.length > 0 && (
+        <div role="group" aria-label="Recherches rapides" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          {shortcuts.map((label) => {
+            const on = normalize(query.trim()) === normalize(label);
+            return (
+              <button
+                key={label}
+                type="button"
+                className="chip"
+                aria-pressed={on}
+                onClick={() => {
+                  hapticTap();
+                  setQuery(on ? '' : label);
+                }}
+                style={{ borderColor: on ? theme.accent : 'var(--border)', background: on ? theme.accentSoft : 'var(--bg)', color: on ? theme.accentInk : 'var(--brun)' }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {results.length === 0 ? (
         <p style={{ fontSize: 14, color: 'var(--brun2)', textAlign: 'center', margin: '24px 0' }}>
           {entries.length === 0 ? 'Votre journal est encore vide.' : 'Aucune journée ne correspond.'}
         </p>
       ) : (
         <div style={{ marginTop: 8 }}>
-          {results.slice(0, limit).map((e) => (
-            <button key={e.date} type="button" className="row-btn" onClick={() => onPick(e.date)} style={{ borderBottom: '1px solid var(--border)', padding: '12px 0' }}>
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>
-                  {formatDateFr(e.date, true)} {e.date.slice(0, 4)}
-                </span>
-                <span style={{ display: 'block', fontSize: 13, color: 'var(--brun2)' }}>{describe(e)}</span>
-                {e.note && <span style={{ display: 'block', fontSize: 13, marginTop: 2 }}>« {e.note} »</span>}
-              </span>
-              <Icon name="right" size={16} color="var(--brun2)" />
-            </button>
-          ))}
+          {shown.map((e, i) => {
+            const date = parseIsoDate(e.date);
+            const mood = MOODS.find((m) => m.id === e.mood);
+            return (
+              <Fragment key={e.date}>
+                {shown[i - 1]?.date.slice(0, 7) !== e.date.slice(0, 7) && (
+                  <h3 className="font-display" style={{ margin: '16px 0 0', fontSize: 15 }}>
+                    {formatMonthYearFr(date.getFullYear(), date.getMonth())}
+                  </h3>
+                )}
+                <button type="button" className="row-btn" onClick={() => onPick(e.date)} style={{ borderBottom: '1px solid var(--border)', padding: '12px 0', gap: 12 }}>
+                  <span style={{ flex: 'none', width: 34 }}>{mood && <FaceSvg bg={mood.bg} mouth={mood.mouth} eyes={mood.eyes} />}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{formatDateFr(e.date, true)}</span>
+                    <span style={{ display: 'block', fontSize: 13, color: 'var(--brun2)' }}>{describe(e)}</span>
+                    {e.note && <span style={{ display: 'block', fontSize: 13, marginTop: 2, overflowWrap: 'anywhere' }}>« {e.note} »</span>}
+                  </span>
+                  <Icon name="right" size={16} color="var(--brun2)" />
+                </button>
+              </Fragment>
+            );
+          })}
           {results.length > limit && (
             <button type="button" className="btn" style={{ width: '100%', marginTop: 12 }} onClick={() => setLimit((n) => n + 60)}>
               Afficher plus
@@ -438,6 +491,7 @@ export function JournalScreen({
 
       {showHistory && (
         <JournalHistory
+          theme={theme}
           entries={Object.values(allJournal).sort((a, b) => b.date.localeCompare(a.date))}
           onClose={() => setShowHistory(false)}
           onPick={(iso) => {

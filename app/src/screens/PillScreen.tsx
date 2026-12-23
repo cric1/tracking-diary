@@ -59,6 +59,7 @@ export function PillScreen({
             <div style={{ fontSize: 13, color: 'var(--brun2)' }}>
               Comprimé {pack.day} sur {pack.total}
               {pack.isPlaceboToday ? ', sans hormones' : ''}
+              <span style={{ display: 'block' }}>Reste {plural(pack.remaining, 'comprimé')}</span>
             </div>
           </div>
           <button
@@ -172,7 +173,6 @@ export function PillScreen({
                 {l.label}
               </span>
             ))}
-            <span style={{ marginLeft: 'auto' }}>Reste {plural(pack.remaining, 'comprimé')}</span>
           </div>
 
           {adherence && adherence.expected >= 7 && (
