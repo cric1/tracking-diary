@@ -78,7 +78,7 @@ export function CalendarScreen({
     const month = currentMonthRef.current;
     const header = headerRef.current;
     if (!month || !header) return;
-    const top = month.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 12;
+    const top = month.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 32;
     window.scrollTo({ top, behavior });
   };
   useEffect(() => {
@@ -141,9 +141,10 @@ export function CalendarScreen({
     <div className="screen-enter">
       <div
         ref={headerRef}
-        className="screen-header"
-        style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--hdr-cal)', borderBottom: '1px solid var(--border)' }}
+        className="screen-header cal-header"
+        style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--hdr-cal)' }}
       >
+        <Lace />
         <div className="screen-header-row">
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="screen-sub first-cap">{nextLabel}</div>
@@ -195,7 +196,7 @@ export function CalendarScreen({
         )}
       </div>
 
-      <div style={{ padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ padding: '32px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {loadMore('Voir 3 mois plus tôt', () => setPastMonths((n) => n + 3))}
 
         {months.map(({ offset, key, label, cells }) => (
@@ -205,7 +206,6 @@ export function CalendarScreen({
             className="card"
             style={{ padding: '16px 8px 8px', borderColor: offset === 0 ? theme.accentBorder : undefined }}
           >
-            <Lace />
             <h2 className="font-display" style={{ margin: '0 8px 8px', fontSize: 17 }}>
               {label}
             </h2>

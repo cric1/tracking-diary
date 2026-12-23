@@ -42,13 +42,20 @@ function buildLace(): string {
   );
 }
 
-const MASK = `url("data:image/svg+xml,${encodeURIComponent(buildLace())}")`;
+const asMask = (svg: string) => {
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return { WebkitMaskImage: url, maskImage: url };
+};
+const THREAD = asMask(buildLace());
+/** Silhouette pleine : le contenu qui défile dessous ne se voit pas à travers les mailles. */
+const CLOTH = asMask(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}'><path d='${curve(14, 25)}V0H0z'/></svg>`);
 
-/** Bande de dentelle sur fond neutre, à placer tout en haut d'une carte. */
+/** Bordure de dentelle qui prolonge un en-tête, juste sous son bord. */
 export function Lace() {
   return (
     <div aria-hidden="true" className="lace">
-      <div style={{ WebkitMaskImage: MASK, maskImage: MASK }} />
+      <div style={{ ...CLOTH, background: 'var(--lace-cloth)' }} />
+      <div style={{ ...THREAD, background: 'var(--lace)' }} />
     </div>
   );
 }

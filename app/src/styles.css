@@ -15,11 +15,11 @@
   --toggle-off: #D5C5C1;
   --pill-date-bg: rgba(255, 255, 255, 0.68);
   --hdr-home-fade: linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, var(--bg) 100%);
-  --hdr-cal: linear-gradient(180deg, #D2E7F7 0%, #EBF4FC 60%, rgba(255,251,249,0.97) 100%);
+  --hdr-cal: linear-gradient(180deg, #E3F0FA 0%, var(--lace-cloth) 100%);
   --hdr-jour: linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 58%, var(--bg) 100%);
   --hdr-pil: linear-gradient(180deg, #D3E9CD 0%, #ECF6E9 52%, var(--bg) 100%);
   --hdr-set: linear-gradient(180deg, #FAD8E1 0%, #FDEEF2 52%, var(--bg) 100%);
-  --lace: #FFFFFF; --lace-ribbon: #EAE1DB;
+  --lace: #FFFFFF; --lace-cloth: #D3E6F5;
   --rose: #FCE5EB; --rose-bd: #F5D5DE; --fonce: #C44674; --fonce-ink: #A83560;
   --bleu-soft: #EDF5FC; --bleu: #E0EFFA; --bleu-bd: #C9E0F1; --bleu-ink: #356286;
   --sauge: #E3F0DF; --sauge-bd: #CFE2C9; --sauge-ink: #426639;
@@ -50,11 +50,11 @@
   --toggle-off: #524246;
   --pill-date-bg: rgba(42, 32, 35, 0.72);
   --hdr-home-fade: linear-gradient(to bottom, rgba(29,22,24,0) 25%, rgba(29,22,24,0.6) 68%, var(--bg) 100%);
-  --hdr-cal: linear-gradient(180deg, #212D38 0%, #20252C 60%, rgba(29,22,24,0.97) 100%);
+  --hdr-cal: linear-gradient(180deg, #1F2932 0%, var(--lace-cloth) 100%);
   --hdr-jour: linear-gradient(180deg, #352D1E 0%, #29221B 58%, var(--bg) 100%);
   --hdr-pil: linear-gradient(180deg, #213023 0%, #202621 52%, var(--bg) 100%);
   --hdr-set: linear-gradient(180deg, #38222B 0%, #2A1D22 52%, var(--bg) 100%);
-  --lace: #7C6A6B; --lace-ribbon: #332829;
+  --lace: #587489; --lace-cloth: #24323E;
   --rose: #46252F; --rose-bd: #6B3A4A; --fonce: #C44674; --fonce-ink: #F7A8C2;
   --bleu-soft: #1F2B36; --bleu: #22374A; --bleu-bd: #38566F; --bleu-ink: #A6D0F0;
   --sauge: #2A3B28; --sauge-bd: #45603F; --sauge-ink: #B0D6A4;
@@ -343,17 +343,23 @@ a:focus-visible,
   .wide-only { display: none; }
 }
 
-/* Dentelle en haut des mois : fil clair sur fond neutre, discret */
+/* Texte secondaire un peu plus foncé sur le bleu de l'en-tête */
+:root:not([data-color-mode='dark']) .cal-header {
+  --brun2: #6B524B;
+}
+
+/* Dentelle sous l'en-tête du calendrier, dans la même teinte que lui */
 .lace {
-  margin: -16px -8px 8px;
-  height: 28px;
-  border-radius: 19px 19px 0 0;
-  background: linear-gradient(180deg, var(--lace-ribbon) 55%, var(--card) 100%);
-  overflow: hidden;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 25px;
+  pointer-events: none;
 }
 .lace > div {
-  height: 25px;
-  background: var(--lace);
+  position: absolute;
+  inset: 0;
   -webkit-mask-size: 30px 25px;
   mask-size: 30px 25px;
   -webkit-mask-position: center top;
