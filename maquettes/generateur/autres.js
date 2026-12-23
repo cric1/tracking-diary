@@ -213,7 +213,7 @@ L.doc(
     html: `${header('Rappel pilule', 'Votre routine quotidienne', '#DFECDA', '#F2F8F0')}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   <!-- Statut du jour -->
-  <section style="${CARD}; padding: 14px; background: linear-gradient(140deg, #FCE4EA 0%, #FFF4F6 54%, ${C.card} 100%); display: flex; align-items: center; justify-content: space-between; gap: 10px">
+  <section style="border-radius: 20px; border: 1px solid #F5D5DE; ${SHADOW}; padding: 14px; background: linear-gradient(180deg, #FFF7F9 0%, #FCE8EC 100%); display: flex; align-items: center; justify-content: space-between; gap: 10px">
     <div>
       <div style="font-size: 12px; font-weight: 600; color: ${C.brun2}">Aujourd’hui · 22 décembre</div>
       <div style="${D}; font-size: 18px; color: ${C.brun}; margin-top: 2px">{{statutTxt}}</div>

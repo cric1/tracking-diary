@@ -29,8 +29,8 @@ const arcsSvg = phases
   )
   .join('');
 
-const infoCard = (accentBg, accentSoft, accentDot, label, big, sub) =>
-  `<div style="${CARD}; padding: 12px 13px; display: flex; flex-direction: column; gap: 3px; background: linear-gradient(150deg, ${accentBg} 0%, ${accentSoft} 48%, ${C.card} 100%)">
+const infoCard = (bgTop, bgBot, borderColor, accentDot, label, big, sub) =>
+  `<div style="border-radius: 20px; border: 1px solid ${borderColor}; ${L.SHADOW}; padding: 12px 13px; display: flex; flex-direction: column; gap: 3px; background: linear-gradient(180deg, ${bgTop} 0%, ${bgBot} 100%)">
     <div style="display: flex; align-items: center; gap: 6px">
       <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: ${accentDot}"></span>
       <span style="font-size: 12px; font-weight: 600; color: ${C.brun2}">${label}</span>
@@ -91,12 +91,12 @@ const html = `
 
   <!-- Prochaines règles & Ovulation -->
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-    ${infoCard('#FDF1C6', '#FEF9E7', C.jauneMid, 'Prochaines règles', 'Dans 14 jours', 'Vers le 5 janvier')}
-    ${infoCard('#DFEDDA', '#F2F8F0', C.saugeMid, 'Ovulation', 'En cours', 'Fenêtre : 20–25 déc.')}
+    ${infoCard('#FFFBF0', '#FDF3CE', '#F2E2AD', C.jauneMid, 'Prochaines règles', 'Dans 14 jours', 'Vers le 5 janvier')}
+    ${infoCard('#F5FAF3', '#E4F0E0', '#CFE2C9', C.saugeMid, 'Ovulation', 'En cours', 'Fenêtre : 20–25 déc.')}
   </div>
 
   <!-- Raccourci symptômes du jour -->
-  <a href="Journal.dc.html" style="${CARD}; background: linear-gradient(135deg, #DCECF9 0%, #EEF6FC 54%, ${C.card} 100%); border-color: #D2E4F2; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: ${C.brun}">
+  <a href="Journal.dc.html" style="border-radius: 20px; border: 1px solid #CFE3F3; ${L.SHADOW}; background: linear-gradient(180deg, #F3F9FE 0%, #E3F0FA 100%); padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: ${C.brun}">
     <div style="display: flex; align-items: center; gap: 11px">
       <span style="width: 36px; height: 36px; border-radius: 12px; background: ${C.card}; display: grid; place-items: center; color: ${C.fonce}">${L.ic('jour', 18, C.fonce, 2)}</span>
       <div style="display: flex; flex-direction: column">
