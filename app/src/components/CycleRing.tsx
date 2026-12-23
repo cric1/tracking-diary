@@ -76,14 +76,18 @@ export function CycleRing({
 
         {hasData && (
           <>
-            {arcs.map((p, i) => {
-              const on = !showPhases || (preview === null && statusLabel !== null) || p.id === phase.id;
-              return (
-                <g key={p.id} className="ring-phase" style={{ animationDelay: `${i * 90}ms`, opacity: on ? 1 : 0.4 }}>
-                  <path d={arc(p.startDay - 1, p.endDay, total)} fill="none" stroke={p.color} strokeWidth="15" strokeLinecap="round" />
-                </g>
-              );
-            })}
+            {/* L'arc de la phase montrée est tracé en dernier, un peu plus épais */}
+            {[...arcs].sort((a, b) => Number(a.id === phase.id) - Number(b.id === phase.id)).map((p) => (
+              <path
+                key={p.id}
+                className="ring-phase"
+                d={arc(p.startDay - 1, p.endDay, total)}
+                fill="none"
+                stroke={p.color}
+                strokeWidth={p.id === phase.id && !(preview === null && statusLabel) ? 20 : 15}
+                strokeLinecap="round"
+              />
+            ))}
             {/* Toucher l'anneau montre ce jour ; seule la poignée se glisse, pour laisser défiler la page */}
             <circle
               cx={C}
@@ -132,7 +136,7 @@ export function CycleRing({
       <div className="ring-center">
         {hasData ? (
           <>
-            <span className="screen-sub">{preview !== null ? shownDate : isPeriodActive ? 'Règles, jour' : 'Jour du cycle'}</span>
+            <span className="ring-label">{preview !== null ? shownDate : isPeriodActive ? 'Règles, jour' : 'Jour du cycle'}</span>
             <span className="font-display" style={{ fontSize: 56, lineHeight: 1, color: theme.accentInk }}>
               {preview ?? (isPeriodActive ? snapshot.activePeriodDay : snapshot.cycleDay)}
             </span>

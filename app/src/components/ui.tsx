@@ -68,8 +68,8 @@ export function ScreenHeader({ title, sub, bg, left, right }: { title: string; s
       <div className="screen-header-row">
         {left}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 className="font-display">{title}</h1>
           {sub && <div className="screen-sub">{sub}</div>}
+          <h1 className="font-display">{title}</h1>
         </div>
         {right && <div style={{ display: 'flex', gap: 8 }}>{right}</div>}
       </div>

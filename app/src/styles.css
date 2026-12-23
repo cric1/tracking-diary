@@ -336,7 +336,7 @@ a:focus-visible,
 }
 
 .ring-phase {
-  transition: opacity 0.25s ease-out;
+  transition: stroke-width 0.25s ease-out;
   animation: backdropFade 0.5s ease-out backwards;
 }
 
@@ -352,6 +352,14 @@ a:focus-visible,
   justify-content: center;
   text-align: center;
   gap: 2px;
+}
+
+.ring-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brun2);
 }
 
 .ring-chip {

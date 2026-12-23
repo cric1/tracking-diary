@@ -31,6 +31,7 @@ function IconTile({ name, color, size = 28 }: { name: IconName; color: string; s
         height: size,
         borderRadius: size / 3,
         background: 'var(--card)',
+        boxShadow: '0 2px 6px rgba(74, 51, 45, 0.06)',
         display: 'grid',
         placeItems: 'center'
       }}
@@ -178,10 +179,10 @@ export function HomeScreen({
         <div style={{ position: 'relative' }}>
         <div className="screen-header-row">
           <div>
+            <div className="screen-sub">Tracking Diary</div>
             <h1 className="font-display" style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>
               {formatDateFr(snapshot.today, true)}
             </h1>
-            <div className="screen-sub">Tracking Diary</div>
           </div>
           <button
             type="button"
@@ -315,7 +316,7 @@ export function HomeScreen({
               ink={COLORS.fonceDark}
               right={<span style={{ display: 'block', padding: '8px 0', fontSize: 13, color: 'var(--brun2)' }}>Cycle de {snapshot.cycleLength} jours</span>}
             >
-              Phases
+              Phases du cycle
             </CardTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
               {snapshot.phases.map((p) => {
@@ -358,7 +359,7 @@ export function HomeScreen({
               ink={COLORS.jauneDark}
               bg="var(--ph-lut-soft)"
               border={COLORS.jauneBorder}
-              title="Règles prévues"
+              title="Prochaines règles"
               main={inDays(snapshot.daysUntilNextPeriod)}
               sub={periodRange}
             />
@@ -368,7 +369,7 @@ export function HomeScreen({
                 ink={COLORS.saugeDark}
                 bg="var(--ph-ovu-soft)"
                 border={COLORS.saugeBorder}
-                title="Ovulation prévue"
+                title="Ovulation"
                 main={
                   currentPhase.id === 'ovulation'
                     ? 'Ces jours-ci'
@@ -402,45 +403,6 @@ export function HomeScreen({
           </div>
         )}
 
-        {/* Pilule du jour : avant le reste, c'est un geste quotidien */}
-        {data.pill.enabled && (
-          <div
-            className="pastel-card"
-            style={{
-              position: 'relative',
-              background: 'var(--ph-regles-soft)',
-              border: `1px solid ${COLORS.roseBorder}`,
-              padding: '12px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12
-            }}
-          >
-            <PastelBurst triggerKey={pillBurstKey} />
-            <button
-              type="button"
-              onClick={() => onNavigate('pilule')}
-              style={{ flex: 1, minHeight: 44, border: 0, background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, fontWeight: 600, color: 'var(--brun)', textAlign: 'left' }}
-            >
-              <IconTile name={pack.takenToday ? 'check' : 'bell'} color={pack.takenToday ? COLORS.saugeDark : COLORS.fonceDark} size={36} />
-              {pack.takenToday ? 'Pilule prise aujourd’hui' : `Pilule prévue à ${formatTime(data.pill.reminderMinutes)}`}
-            </button>
-            <button
-              type="button"
-              aria-pressed={pack.takenToday}
-              className={pack.takenToday ? 'btn pop-active' : 'btn'}
-              onClick={() => {
-                hapticSuccess();
-                if (!pack.takenToday) setPillBurstKey((k) => k + 1);
-                onQuickTogglePill();
-              }}
-              style={{ flex: 'none', minHeight: 44, border: 0, background: pack.takenToday ? COLORS.sauge : theme.accent, color: pack.takenToday ? COLORS.saugeDark : '#FFFFFF' }}
-            >
-              {pack.takenToday ? 'Prise ✓' : 'Cocher'}
-            </button>
-          </div>
-        )}
-
         <button
           type="button"
           onClick={() => onNavigate('journal')}
@@ -449,7 +411,7 @@ export function HomeScreen({
         >
           <IconTile name="jour" color={COLORS.bleuInk} size={36} />
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>Mon journal du jour</span>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>Symptômes du jour</span>
             <span style={{ fontSize: 13, color: 'var(--brun2)' }}>{todaySummary}</span>
           </span>
           <Icon name="right" size={18} color="var(--brun2)" strokeWidth={2} />
@@ -493,6 +455,44 @@ export function HomeScreen({
               </button>
             )}
           </section>
+        )}
+
+        {data.pill.enabled && (
+          <div
+            className="pastel-card"
+            style={{
+              position: 'relative',
+              background: 'var(--ph-regles-soft)',
+              border: `1px solid ${COLORS.roseBorder}`,
+              padding: '12px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12
+            }}
+          >
+            <PastelBurst triggerKey={pillBurstKey} />
+            <button
+              type="button"
+              onClick={() => onNavigate('pilule')}
+              style={{ flex: 1, minHeight: 44, border: 0, background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, fontWeight: 600, color: 'var(--brun)', textAlign: 'left' }}
+            >
+              <IconTile name={pack.takenToday ? 'check' : 'bell'} color={pack.takenToday ? COLORS.saugeDark : COLORS.fonceDark} size={36} />
+              {pack.takenToday ? 'Pilule prise aujourd’hui' : `Pilule prévue à ${formatTime(data.pill.reminderMinutes)}`}
+            </button>
+            <button
+              type="button"
+              aria-pressed={pack.takenToday}
+              className={pack.takenToday ? 'btn pop-active' : 'btn'}
+              onClick={() => {
+                hapticSuccess();
+                if (!pack.takenToday) setPillBurstKey((k) => k + 1);
+                onQuickTogglePill();
+              }}
+              style={{ flex: 'none', minHeight: 44, border: 0, background: pack.takenToday ? COLORS.sauge : theme.accent, color: pack.takenToday ? COLORS.saugeDark : '#FFFFFF' }}
+            >
+              {pack.takenToday ? 'Prise ✓' : 'Cocher'}
+            </button>
+          </div>
         )}
       </div>
 

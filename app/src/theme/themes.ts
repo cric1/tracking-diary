@@ -83,7 +83,7 @@ export function getTheme(id: ThemeId, dark: boolean): PastelTheme {
   return {
     ...base,
     accentInk: base.accentDark,
-    cta: `linear-gradient(135deg, ${base.accent} 0%, ${base.accent} 45%, ${base.accentDark} 100%)`,
+    cta: `linear-gradient(135deg, ${base.accentLight} 0%, ${base.accent} 26%, ${base.accentDark} 100%)`,
     ...(dark ? DARK[id] ?? DARK.rose : {})
   };
 }

@@ -126,8 +126,8 @@ export function CalendarScreen({
       >
         <div className="screen-header-row">
           <div>
-            <h1 className="font-display">Calendrier</h1>
             <div className="screen-sub">{snapshot.hasData ? `Cycle de ${snapshot.cycleLength} jours` : 'Notez vos règles'}</div>
+            <h1 className="font-display">Calendrier</h1>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
