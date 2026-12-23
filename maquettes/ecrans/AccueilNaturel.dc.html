@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil, cycle naturel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Nunito:wght@500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#B52E62}a:hover{color:#8C1F49}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #4B2C27;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; font-family: 'Nunito', system-ui, sans-serif; font-weight: 500; font-size: 16px; line-height: 1.35; color: #4B2C27; background: #FFF3F2">
+<div style="background: repeating-linear-gradient(90deg, #FBDDE2 0 15px, #FFF0F0 15px 30px); padding: 16px 20px 6px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h1 style="margin: 0; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 25px; background: #FFFBF9; border-radius: 16px; padding: 5px 14px">Mardi 22 décembre</h1><a href="Reglages.dc.html" aria-label="Réglages" style="width: 46px; height: 46px; border-radius: 50%; background: #FFFBF9; color: #4B2C27; display: grid; place-items: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2.2"></circle><circle cx="9" cy="17" r="2.2"></circle></svg></a></div>
+<div style="position: relative; width: 316px; height: 316px; margin: 26px auto 0">
+<div aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; background: #FFFBF9"></div>
+<div aria-hidden="true" style="position: absolute; inset: 52px; border-radius: 50%; background: radial-gradient(circle, #FFFFFFB0 2.6px, transparent 3.2px) 0 0 / 18px 18px, #CDDCC4"></div>
+<sc-for list="{{jours}}" as="j" hint-placeholder-count="28"><div style="position: absolute; left: {{j.x}}px; top: {{j.y}}px; width: {{j.s}}px; height: {{j.s}}px; box-sizing: border-box; border-radius: 50%; background: {{j.bg}}; border: {{j.bd}}; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #FFFFFF">{{j.t}}</div></sc-for>
+<div style="position: absolute; inset: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center"><span style="font-size: 16px; font-weight: 800">Jour du cycle</span><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 88px; line-height: .95; color: #B52E62">{{jour}}</span><span style="font-size: 16px; font-weight: 800; line-height: 1.2; max-width: 150px">Phase ovulatoire</span></div>
+<div style="position: absolute; left: 0; right: 0; top: -30px; display: flex; justify-content: center"><svg aria-hidden="true" width="62" height="38.44" viewBox="0 0 100 62"><path d="M46 30 28 60l10-2 4 4 12-30zM54 30l18 30-10-2-4 4-12-30z" fill="#B52E62"></path><path d="M50 26C36 6 12-2 6 6s-4 32 4 38 28-2 40-14zM50 26C64 6 88-2 94 6s4 32-4 38-28-2-40-14z" fill="#E889A8"></path><path d="M44 26C34 20 22 16 14 18M44 31c-10 2-20 6-26 8M56 26c10-6 22-10 30-8M56 31c10 2 20 6 26 8" stroke="#B52E62" stroke-width="2.5" fill="none" stroke-linecap="round"></path><rect x="42" y="18" width="16" height="19" rx="7" fill="#B52E62"></rect></svg></div>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" style="position: absolute; left: 4px; top: 36px; "><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z" fill="#E9B93F"></path></svg><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="position: absolute; left: 288px; top: 46px; "><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z" fill="#B52E62"></path></svg><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" style="position: absolute; left: 292px; top: 256px; "><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z" fill="#E9B93F"></path></svg><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="position: absolute; left: 8px; top: 270px; "><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z" fill="#8FB7D3"></path></svg>
+</div></div>
+<div aria-hidden="true" style="height: 15px; background: radial-gradient(circle at 15px 0, #FBDDE2 14.5px, transparent 15px) 0 0 / 30px 15px repeat-x"></div>
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 11px">
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: 14px; font-weight: 700"><li style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #B52E62"></span>Règles</li><li style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #F4B9C6"></span>Folliculaire</li><li style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #BBD0AF"></span>Ovulatoire</li><li style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #F3D566"></span>Lutéale</li></ul>
+<button onClick="{{debut}}" style="height: 58px; border: 0; border-radius: 29px; background: radial-gradient(circle, #FFE9A8 1.1px, transparent 1.7px) 3px 5px / 23px 19px, radial-gradient(circle, #FFD3E0 1.3px, transparent 1.9px) 12px 11px / 31px 27px, radial-gradient(circle, #FFFFFF .9px, transparent 1.4px) 7px 16px / 17px 29px, #B52E62; color: #FFFFFF; font-size: 18px; font-weight: 800"><span style="background: #B52E62; border-radius: 14px; padding: 5px 14px">{{btn}}</span></button>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px"><div style="border-radius: 22px; padding: 6px; background: radial-gradient(circle, #E7BE4E 2px, transparent 2.6px) 0 0 / 12px 12px, #FBEDB0"><div style="height: 100%; box-sizing: border-box; border-radius: 17px; background: #FFFBF9; padding: 11px 13px; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 700; color: #74504A">Prochaines règles</span><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 19px; line-height: 1.2; white-space: nowrap">Dans 15 jours</span><span style="font-size: 14px">Vers le 6 janvier</span></div></div><div style="border-radius: 22px; padding: 6px; background: linear-gradient(90deg, #A9C09D66 50%, transparent 50%) 0 0 / 12px 12px, linear-gradient(#A9C09D66 50%, transparent 50%) 0 0 / 12px 12px, #CDDCC4"><div style="height: 100%; box-sizing: border-box; border-radius: 17px; background: #FFFBF9; padding: 11px 13px; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 700; color: #74504A">Ovulation</span><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 19px; line-height: 1.2; white-space: nowrap">Dans 2 jours</span><span style="font-size: 14px">Vers le 24 décembre</span></div></div></div>
+<a href="Journal.dc.html" style="border-radius: 22px; background: repeating-linear-gradient(90deg, #CFE4F2 0 9px, #DDECF6 9px 18px); padding: 10px 12px 10px 16px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: #4B2C27"><span style="display: flex; flex-direction: column"><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 19px">Comment ça va?</span><span style="font-size: 14px; font-weight: 700">Noter mes symptômes du jour</span></span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m9.5 5 7 7-7 7"></path></svg></a>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 78px; box-sizing: border-box; padding: 9px 12px; background: #FFFBF9; border-top: 2px dashed #EDB9C4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px"><a href="AccueilNaturel.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #B52E62; background: #FBDDE2"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"></path></svg><span>Accueil</span></a><a href="CalendrierNaturel.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="4" y="5.5" width="16" height="14.5" rx="3"></rect><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"></path></svg><span>Calendrier</span></a><a href="Journal.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 20S4 15.4 4 9.6A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.2C20 15.4 12 20 12 20z"></path></svg><span>Journal</span></a><a href="Pilule.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-40 12 12)"></rect><path d="m9.4 9.2 5.2 5.8"></path></svg><span>Pilule</span></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { note: false, prise: false };
+  renderVals() {
+    const n = 29, note = this.state.note, auj = note ? 1 : 15;
+    const genre = (d) => d <= 5 ? 'r' : d === 17 ? 'o' : d >= 12 && d <= 18 ? 'f' : d < 12 ? 'l' : 'u';
+    const styles = {"r":["#B52E62","0"],"l":["#F4B9C6","0"],"f":["#BBD0AF","0"],"o":["#5F8152","0"],"u":["#F3D566","0"]};
+    const jours = Array.from({ length: n }, (_, i) => {
+      const d = i + 1, a = (i / n) * 2 * Math.PI - Math.PI / 2, on = d === auj, s = on ? 34 : 21;
+      const st = styles[genre(d)];
+      const q = i % 7, r = Math.floor(i / 7), t = (22 + q * 50 + 23) / 390;
+      return { rot: ((d - auj) / n * 360).toFixed(1), c: on ? '#4B2C27' : st[0], pl: on ? 70 : 62, pt: on ? 188 : 192, tr: on ? -116 : -112, fx: 22 + q * 50, fy: (182 + r * 57 + 44 * t * (1 - t)).toFixed(1), num: d, ink: genre(d) === 'r' || on ? '#FFFFFF' : '#4B2C27', x: (158 + 132 * Math.cos(a) - s / 2).toFixed(1), y: (158 + 132 * Math.sin(a) - s / 2).toFixed(1), s, t: on ? d : '', bg: on ? '#4B2C27' : st[0], bd: on ? '3px solid #FFFFFF' : st[1] };
+    });
+    return {
+      jours, jour: auj,
+      btn: note ? 'Début noté, annuler' : 'Mes règles commencent',
+      debut: () => this.setState({ note: !note }),
+      prise: () => this.setState({ prise: !this.state.prise }),
+      priseTxt: this.state.prise ? 'Prise' : 'Je l’ai prise',
+      priseBg: this.state.prise ? '#CDDCC4' : '#4B2C27', priseInk: this.state.prise ? '#4B2C27' : '#FFFFFF'
+    };
+  }
+}
+</script>
+</body>
+</html>
