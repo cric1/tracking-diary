@@ -351,21 +351,6 @@ export function App() {
     });
   };
 
-  const handleQuickFlow = (flow: FlowId) => {
-    const cur = data.journal[todayIso];
-    handleSaveJournal({
-      date: todayIso,
-      mood: cur?.mood,
-      flow: cur?.flow === flow ? 'aucun' : flow,
-      pains: cur?.pains ?? [],
-      painIntensity: cur?.painIntensity ?? 0,
-      signs: cur?.signs ?? [],
-      customSigns: cur?.customSigns ?? [],
-      note: cur?.note ?? '',
-      updatedAt: new Date().toISOString()
-    });
-  };
-
   const daysSinceBackup = data.settings.lastBackupIso ? diffDays(data.settings.lastBackupIso, todayIso) : null;
   const backupDue =
     (daysSinceBackup === null || daysSinceBackup > 30) &&
@@ -390,7 +375,6 @@ export function App() {
           }
           onEndPeriod={() => changePeriods(endActivePeriodToday(data.periods, todayIso), 'Fin des règles notée')}
           onClosePeriod={(id, endIso) => changePeriods(closePeriod(data.periods, id, endIso), 'Fin des règles notée')}
-          onQuickFlow={handleQuickFlow}
           onQuickTogglePill={() => {
             if (data.pill.takenDates.includes(todayIso)) {
               handleUpdatePill({ takenDates: data.pill.takenDates.filter((d) => d !== todayIso) });

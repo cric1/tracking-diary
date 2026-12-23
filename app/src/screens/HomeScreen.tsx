@@ -12,7 +12,7 @@ import { addDays, formatDateFr, formatShortDateFr } from '../engine/cycleEngine'
 import { getPackInfo } from '../engine/pill';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
-import type { AppData, CycleSnapshot, FlowId, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
+import type { AppData, CycleSnapshot, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
 import { hapticMedium, hapticSuccess, hapticTap } from '../utils/haptics';
 import { FLOW_LABELS, formatTime, MOOD_LABELS, plural } from '../utils/labels';
 
@@ -93,7 +93,6 @@ export function HomeScreen({
   onStartPeriod,
   onEndPeriod,
   onClosePeriod,
-  onQuickFlow,
   onQuickTogglePill,
   onEditCalendar,
   onNavigate
@@ -109,7 +108,6 @@ export function HomeScreen({
   onStartPeriod: () => void;
   onEndPeriod: () => void;
   onClosePeriod: (id: string, endIso: string) => void;
-  onQuickFlow: (flow: FlowId) => void;
   onQuickTogglePill: () => void;
   onEditCalendar: () => void;
   onNavigate: (tab: TabId) => void;
@@ -258,48 +256,7 @@ export function HomeScreen({
             <span>{isPeriodActive ? 'Mes règles sont terminées' : 'Mes règles commencent'}</span>
           </button>
 
-          {isPeriodActive ? (
-            <div className="card" style={{ marginTop: 12, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span id="flux-label" style={{ fontSize: 13, fontWeight: 700, color: 'var(--brun2)' }}>
-                Flux
-              </span>
-              <div role="group" aria-labelledby="flux-label" style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
-                {(
-                  [
-                    ['traces', 'Traces'],
-                    ['leger', 'Léger'],
-                    ['moyen', 'Moyen'],
-                    ['abondant', 'Abondant']
-                  ] as [FlowId, string][]
-                ).map(([id, label]) => {
-                  const on = entry?.flow === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={on}
-                      className={on ? 'tile pop-active' : 'tile'}
-                      onClick={() => {
-                        hapticTap();
-                        onQuickFlow(id);
-                      }}
-                      style={{
-                        height: 44,
-                        padding: 0,
-                        borderRadius: 12,
-                        border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
-                        background: on ? theme.accentSoft : 'var(--bg)',
-                        color: on ? theme.accentInk : 'var(--brun)',
-                        fontWeight: 700
-                      }}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
+          {!isPeriodActive && (
             <div style={{ textAlign: 'center', marginBottom: -4, marginTop: 4 }}>
               <button type="button" className="link-btn" onClick={onEditCalendar}>
                 {hasData ? 'Elles ont commencé un autre jour?' : 'Noter des règles passées'}
