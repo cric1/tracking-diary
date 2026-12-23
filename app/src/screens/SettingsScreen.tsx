@@ -85,7 +85,8 @@ export function SettingsScreen({
   onUpdateSettings,
   onUpdatePill,
   onRestoreData,
-  onClearAll
+  onClearAll,
+  onInstallUpdate
 }: {
   data: AppData;
   snapshot: CycleSnapshot;
@@ -101,6 +102,7 @@ export function SettingsScreen({
   onUpdatePill: (patch: Partial<PillConfig>) => void;
   onRestoreData: (restored: AppData) => void;
   onClearAll: () => void;
+  onInstallUpdate: (bundleId: string, version: string) => Promise<void>;
 }) {
   const { settings } = data;
   const [panel, setPanel] = useState<Panel>(null);
@@ -348,7 +350,12 @@ export function SettingsScreen({
             style={{ width: '100%' }}
             onClick={async () => {
               setChecking(true);
-              setUpdateMsg((await checkForUpdate()).message);
+              const result = await checkForUpdate();
+              if (result.bundleId && result.version) {
+                setUpdateMsg(`Installation de la version ${result.version}…`);
+                await onInstallUpdate(result.bundleId, result.version);
+              }
+              setUpdateMsg(result.message);
               setChecking(false);
             }}
           >

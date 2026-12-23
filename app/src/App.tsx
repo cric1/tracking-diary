@@ -30,10 +30,12 @@ import { clearAppData, createInitialData, loadAppData, saveAppData } from './sto
 import { hashPin, saveRecoverySnapshot, verifyPin } from './storage/vault';
 import { getTheme } from './theme/themes';
 import type { AppData, FlowId, JournalEntry, PeriodRecord, PillConfig, TabId } from './types/cycle';
-import { checkForUpdate, confirmBundleWorks } from './updater/ota';
-import { closeTopmost } from './utils/backStack';
+import { alreadyApplied, canInstallNow, checkForUpdate, confirmBundleWorks, installNow, justUpdated } from './updater/ota';
+import { closeTopmost, isStackEmpty } from './utils/backStack';
 import { applySystemBars } from './utils/systemBars';
 import { useToday } from './utils/useToday';
+
+const UPDATE_CHECK_EVERY_MS = 30 * 60_000;
 
 interface ToastState {
   message: string;
@@ -69,6 +71,8 @@ export function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [covered, setCovered] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const toastRef = useRef<ToastState | null>(null);
+  toastRef.current = toast;
   const toastTimerRef = useRef<number | null>(null);
   const backgroundAtRef = useRef<number | null>(null);
   const dataRef = useRef<AppData | null>(null);
@@ -80,6 +84,8 @@ export function App() {
   );
   const hasLockRef = useRef(hasLock);
   hasLockRef.current = hasLock;
+  const unlockedRef = useRef(unlocked);
+  unlockedRef.current = unlocked;
 
   useEffect(() => {
     void (async () => {
@@ -101,8 +107,51 @@ export function App() {
     if (!ready) return;
     void confirmBundleWorks();
     void clearExports();
-    void checkForUpdate();
+    if (justUpdated()) showToast({ message: 'Mise à jour installée' });
+    void lookForUpdate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
+
+  const [update, setUpdate] = useState<{ bundleId: string; version: string } | null>(null);
+  const checkedAtRef = useRef(0);
+  const lookForUpdate = useCallback(async () => {
+    checkedAtRef.current = Date.now();
+    const { bundleId, version } = await checkForUpdate();
+    if (bundleId && version) setUpdate({ bundleId, version });
+  }, []);
+
+  /** Enregistre tout, puis recharge l'app sur la nouvelle version. */
+  const installUpdate = useCallback(async (bundleId: string, version: string) => {
+    if (dataRef.current) await saveAppData(dataRef.current);
+    await installNow(bundleId, version);
+  }, []);
+
+  // Mise à jour prête : recharger dès que l'app est au repos sur l'accueil, ou sur l'écran du code
+  useEffect(() => {
+    if (!update || alreadyApplied(update.version)) return;
+    let lastTouch = Date.now();
+    const touched = () => {
+      lastTouch = Date.now();
+    };
+    const events = ['pointerdown', 'pointermove', 'keydown', 'scroll'] as const;
+    events.forEach((e) => window.addEventListener(e, touched, { passive: true, capture: true }));
+    const timer = window.setInterval(() => {
+      const ok = canInstallNow({
+        onHome: tabRef.current === 'accueil' && Boolean(dataRef.current?.settings.onboardingDone),
+        somethingOpen: !isStackEmpty() || toastRef.current !== null,
+        visible: document.visibilityState === 'visible',
+        idleMs: Date.now() - lastTouch,
+        codeAlreadyEntered: hasLockRef.current && unlockedRef.current
+      });
+      if (!ok) return;
+      window.clearInterval(timer);
+      void installUpdate(update.bundleId, update.version);
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      events.forEach((e) => window.removeEventListener(e, touched, { capture: true }));
+    };
+  }, [update, installUpdate]);
 
   const flush = useCallback(() => {
     const current = dataRef.current;
@@ -144,11 +193,12 @@ export function App() {
       backgroundAtRef.current = null;
       if (hasLockRef.current && since !== null && Date.now() - since > LOCK_AFTER_MS) setUnlocked(false);
       setCovered(false);
+      if (Date.now() - checkedAtRef.current > UPDATE_CHECK_EVERY_MS) void lookForUpdate();
     });
     return () => {
       handle.then((h) => h.remove());
     };
-  }, [flush]);
+  }, [flush, lookForUpdate]);
 
   // Bouton Retour d'Android : feuille ouverte → accueil → quitter
   const tabRef = useRef(activeTab);
@@ -442,6 +492,7 @@ export function App() {
 
       {activeTab === 'reglages' && (
         <SettingsScreen
+          onInstallUpdate={installUpdate}
           data={data}
           snapshot={snapshot}
           trends={trends}

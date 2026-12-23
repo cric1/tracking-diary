@@ -15,6 +15,9 @@ export interface OtaManifest {
 export interface OtaResult {
   status: 'up_to_date' | 'ready' | 'web_only' | 'error';
   message: string;
+  /** Présents quand une version est téléchargée et prête. */
+  bundleId?: string;
+  version?: string;
 }
 
 /** Compare deux versions « a.b.c » : > 0 si `a` est plus récente. */
@@ -66,8 +69,8 @@ function readTries(version: string): number {
 let inFlight: Promise<OtaResult> | null = null;
 
 /**
- * Télécharge et vérifie une nouvelle version. Elle s'active au prochain passage en arrière-plan,
- * jamais pendant l'utilisation (aucune saisie interrompue).
+ * Télécharge et vérifie une nouvelle version. L'app se recharge ensuite dès qu'elle est au repos
+ * (voir `canInstallNow`) ; sinon, la version s'active au prochain passage en arrière-plan.
  */
 export function checkForUpdate(): Promise<OtaResult> {
   inFlight ??= runCheck().finally(() => {
@@ -106,9 +109,51 @@ async function runCheck(): Promise<OtaResult> {
     await CapacitorUpdater.next({ id: bundle.id });
     return {
       status: 'ready',
-      message: `Version ${manifest.version} prête : elle s’activera quand vous quitterez l’app.`
+      message: `Version ${manifest.version} prête : elle s’activera quand vous quitterez l’app.`,
+      bundleId: bundle.id,
+      version: manifest.version
     };
   } catch {
     return { status: 'error', message: 'Vérification impossible. Réessayez avec une connexion internet.' };
+  }
+}
+
+const APPLIED_KEY = 'tracking_diary_ota_appliquee';
+/** Temps sans toucher l'écran avant de recharger l'app. */
+export const IDLE_BEFORE_INSTALL_MS = 4000;
+
+/** Vrai seulement si recharger l'app n'interrompt rien et ne redemande pas un code déjà entré. */
+export function canInstallNow(s: { onHome: boolean; somethingOpen: boolean; visible: boolean; idleMs: number; codeAlreadyEntered: boolean }): boolean {
+  return s.onHome && !s.somethingOpen && s.visible && !s.codeAlreadyEntered && s.idleMs >= IDLE_BEFORE_INSTALL_MS;
+}
+
+/** Une version n'est rechargée automatiquement qu'une fois : aucun risque de rechargements en boucle. */
+export function alreadyApplied(version: string): boolean {
+  try {
+    return localStorage.getItem(APPLIED_KEY) === version;
+  } catch {
+    return true;
+  }
+}
+
+/** Active la version prête et recharge l'app. En cas d'échec, elle reste prévue pour l'arrière-plan. */
+export async function installNow(bundleId: string, version: string): Promise<void> {
+  try {
+    localStorage.setItem(APPLIED_KEY, version);
+    await CapacitorUpdater.set({ id: bundleId });
+  } catch {
+    // La version précédente continue de fonctionner
+  }
+}
+
+/** Vrai une seule fois, au premier démarrage qui suit un rechargement réussi. */
+export function justUpdated(): boolean {
+  try {
+    const key = `${APPLIED_KEY}_vue`;
+    if (localStorage.getItem(APPLIED_KEY) !== APP_VERSION || localStorage.getItem(key) === APP_VERSION) return false;
+    localStorage.setItem(key, APP_VERSION);
+    return true;
+  } catch {
+    return false;
   }
 }
