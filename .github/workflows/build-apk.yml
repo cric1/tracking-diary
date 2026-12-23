@@ -1,9 +1,18 @@
-name: Build Android APK (Tracking Diary)
+name: Build Android APK & Publish OTA (Tracking Diary)
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages-ota'
+  cancel-in-progress: false
 
 jobs:
   build-apk:
@@ -39,16 +48,22 @@ jobs:
 
       - name: Package OTA bundle (zip + latest.json)
         run: |
-          mkdir -p ota-out
-          (cd dist && zip -r ../ota-out/ota-bundle.zip .)
+          mkdir -p ota-site/ota
+          (cd dist && zip -r ../ota-site/ota/ota-bundle.zip .)
           VERSION="1.0.${{ github.run_number }}"
-          cat > ota-out/latest.json <<EOF
+          cat > ota-site/ota/latest.json <<EOF
           {
             "version": "$VERSION",
             "url": "https://cric1.github.io/tracking-diary/ota/ota-bundle.zip",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF
+          echo "Tracking Diary OTA v$VERSION" > ota-site/index.html
+
+      - name: Upload Pages artifact for OTA
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/ota-site
 
       - name: Build Debug APK (installable sur Android)
         run: |
@@ -67,5 +82,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tracking-diary-ota-bundle
-          path: app/ota-out/
+          path: app/ota-site/ota/
           retention-days: 30
+
+  deploy-ota:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy OTA bundle to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
