@@ -341,6 +341,7 @@ export function validateAndMigrateData(raw: unknown, fallbackFactory: () => AppD
     }
     if (isIsoDate(rawSettings.lastBackupIso)) settings.lastBackupIso = rawSettings.lastBackupIso;
     if (typeof rawSettings.showOvulation === 'boolean') settings.showOvulation = rawSettings.showOvulation;
+    if (typeof rawSettings.showPhases === 'boolean') settings.showPhases = rawSettings.showPhases;
     if (typeof rawSettings.journalReminderMinutes === 'number') {
       settings.journalReminderMinutes = clampInt(rawSettings.journalReminderMinutes, 0, 1439, 20 * 60);
     }

@@ -50,12 +50,14 @@ export function BottomNav({
               background: isOn ? theme.accentSoft : 'transparent'
             }}
           >
-            <Icon
-              name={t.icon}
-              size={20}
-              color={isOn ? theme.accentInk : 'var(--brun2)'}
-              strokeWidth={isOn ? 2.1 : 1.75}
-            />
+            <span className={isOn ? 'nav-hop' : undefined} style={{ display: 'grid' }}>
+              <Icon
+                name={t.icon}
+                size={20}
+                color={isOn ? theme.accentInk : 'var(--brun2)'}
+                strokeWidth={isOn ? 2.1 : 1.75}
+              />
+            </span>
             <span>{t.label}</span>
           </button>
         );

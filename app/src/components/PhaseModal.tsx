@@ -4,10 +4,12 @@ import type { PhaseInfo } from '../types/cycle';
 export function PhaseModal({
   phase,
   isCurrent,
+  onPill,
   onClose
 }: {
   phase: PhaseInfo;
   isCurrent: boolean;
+  onPill: boolean;
   onClose: () => void;
 }) {
   return (
@@ -41,6 +43,12 @@ export function PhaseModal({
             </span>
           )}
         </div>
+
+        {onPill && (
+          <div className="notice" style={{ background: 'var(--bg)', border: '1px solid var(--border)', marginBottom: 12 }}>
+            Vous prenez la pilule : l’ovulation est généralement bloquée. Ce qui suit décrit un cycle naturel, à titre de repère.
+          </div>
+        )}
 
         <p style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: 'var(--brun)' }}>
           {phase.summary}

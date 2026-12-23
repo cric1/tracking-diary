@@ -63,6 +63,8 @@ export interface AppSettings {
   journalReminderMinutes?: number;
   /** Affichage ovulation/fenêtre fertile ; absent = affiché seulement sans pilule. */
   showOvulation?: boolean;
+  /** Phases du cycle à l'accueil ; absent = affichées. */
+  showPhases?: boolean;
   cloudBackupEnabled: boolean;
   lastBackupAt?: string;
   lastBackupIso?: string;
@@ -104,6 +106,7 @@ export interface CycleSnapshot {
   /** Règles jamais clôturées, au-delà de la durée plausible : à confirmer avec la personne. */
   unclosedPeriod?: { id: string; startDate: string };
   showOvulation: boolean;
+  showPhases: boolean;
   today: string;
   cycleDay: number;
   cycleLength: number;

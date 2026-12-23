@@ -315,6 +315,7 @@ export function getCycleSnapshot(data: AppData, todayIso = toIsoDate(new Date())
     isLate: Boolean(latest) && !isPeriodActive && daysUntilNextPeriod < 0,
     unclosedPeriod,
     showOvulation: data.settings.showOvulation ?? !data.pill.enabled,
+    showPhases: data.settings.showPhases ?? true,
     today: todayIso,
     cycleDay: Math.max(1, cycleDay),
     cycleLength: stats.cycleLength,

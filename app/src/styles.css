@@ -212,17 +212,6 @@ a:focus-visible,
   }
 }
 
-@keyframes ringSweep {
-  from {
-    stroke-dashoffset: 280;
-    opacity: 0.4;
-  }
-  to {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-}
-
 @keyframes ringRipple {
   0% {
     transform: scale(0.86);
@@ -293,12 +282,6 @@ a:focus-visible,
   }
 }
 
-@keyframes dayPop {
-  0% { transform: scale(0.7); opacity: 0.3; }
-  60% { transform: scale(1.12); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
 .screen-enter {
   animation: backdropFade 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
@@ -352,9 +335,157 @@ a:focus-visible,
   padding: 12px 16px;
 }
 
-.ring-arc {
-  stroke-dasharray: 280;
-  animation: ringSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+.ring-phase {
+  transition: opacity 0.25s ease-out;
+  animation: backdropFade 0.5s ease-out backwards;
+}
+
+.ring-phase path {
+  transition: stroke-width 0.25s ease-out;
+}
+
+.ring-center {
+  position: absolute;
+  inset: 50px;
+  border-radius: 50%;
+  background: var(--ring-center);
+  box-shadow: 0 6px 22px rgba(74, 51, 45, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.ring-chip {
+  margin-top: 4px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.ring-handle:focus-visible {
+  outline: none;
+}
+
+.ring-handle:focus-visible circle:first-of-type {
+  stroke: var(--brun);
+  stroke-width: 2;
+}
+
+.phase-art {
+  overflow: visible;
+  animation: hop 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.nav-hop {
+  animation: hop 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.bubble {
+  display: block;
+  position: relative;
+  width: fit-content;
+  min-height: 44px;
+  max-width: 270px;
+  color: var(--brun);
+  font-weight: 600;
+  margin: 12px auto 0;
+  padding: 8px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: solid var(--border);
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+}
+
+.bubble-text {
+  animation: backdropFade 0.3s ease-out;
+}
+
+.sky-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sky-decor svg {
+  position: absolute;
+  opacity: 0.75;
+  animation: drift 9s ease-in-out infinite;
+}
+
+.garden {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 4px -8px -4px;
+}
+
+.garden button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--brun2);
+  font-size: 12px;
+}
+
+.garden-flower {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bloom 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) backwards, sway 4.5s ease-in-out infinite;
+}
+
+.garden-seed,
+.phase-now {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes hop {
+  30% { transform: translateY(-9px) scale(0.97, 1.04); }
+  65% { transform: translateY(0) scale(1.05, 0.94); }
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate(0, -6px) rotate(-14deg); }
+  50% { transform: translate(7px, 10px) rotate(18deg); }
+}
+
+@keyframes bloom {
+  from { transform: scale(0.2); opacity: 0; }
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes breathe {
+  50% { transform: scale(1.08); }
 }
 
 .ring-ripple {
@@ -375,10 +506,6 @@ a:focus-visible,
 
 .pop-active {
   animation: chipPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.day-pop {
-  animation: dayPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .ring-halo {
@@ -455,7 +582,9 @@ a:focus-visible,
 
 @media (prefers-reduced-motion: reduce) {
   .screen-enter, .page > *,
-  .ring-arc, .ring-ripple, .burst-particle, .pop-active, .day-pop,
+  .ring-phase, .ring-ripple, .burst-particle, .pop-active,
+  .phase-art, .nav-hop, .bubble-text, .sky-decor svg,
+  .garden-flower, .garden-seed, .phase-now,
   .ring-halo, .modal-backdrop, .modal-sheet, .toast-bar {
     animation: none !important;
   }

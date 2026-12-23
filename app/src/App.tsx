@@ -406,6 +406,10 @@ export function App() {
             if (tab === 'journal') setJournalDate(todayIso);
             setActiveTab(tab);
           }}
+          onOpenDay={(iso) => {
+            setJournalDate(iso);
+            setActiveTab('journal');
+          }}
         />
       )}
 

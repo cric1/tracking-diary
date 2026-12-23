@@ -172,7 +172,7 @@ function buildDailyGuidance(snapshot: CycleSnapshot): string {
   if (!snapshot.showOvulation) {
     return snapshot.isPeriodActive
       ? 'Saignement en cours. Noter le flux et les douleurs aide à suivre leur évolution d’un mois à l’autre.'
-      : 'Sous contraception hormonale, les phases du cycle naturel ne s’appliquent généralement pas : l’app ne les affiche pas.';
+      : 'Sous contraception hormonale, l’ovulation est généralement bloquée : les phases affichées sont seulement un repère.';
   }
   switch (snapshot.currentPhase.id) {
     case 'regles':

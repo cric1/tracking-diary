@@ -183,8 +183,15 @@ export function SettingsScreen({
             }}
           />
           <ToggleRow
+            checked={snapshot.showPhases}
+            label="Afficher les phases"
+            sub="Les quatre phases du cycle, sur l’accueil"
+            accent={theme.accent}
+            onToggle={() => onUpdateSettings({ showPhases: !snapshot.showPhases })}
+          />
+          <ToggleRow
             checked={snapshot.showOvulation}
-            label="Afficher l’ovulation et les phases"
+            label="Dates d’ovulation et de fertilité"
             sub={
               data.pill.enabled
                 ? 'La pilule bloque généralement l’ovulation : ces estimations ne s’appliquent pas'

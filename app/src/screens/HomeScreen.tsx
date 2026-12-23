@@ -1,9 +1,13 @@
 import { useState, type ReactNode } from 'react';
+import { PhaseGlyph } from '../components/PhaseArt';
 import { CycleHistoryModal } from '../components/CycleHistoryModal';
+import { CycleRing } from '../components/CycleRing';
+import { Garden } from '../components/Garden';
 import { Icon, type IconName } from '../components/Icons';
 import { InsightsModal } from '../components/InsightsModal';
 import { PastelBurst } from '../components/PastelBurst';
 import { PhaseModal } from '../components/PhaseModal';
+import { SkyDecor } from '../components/SkyDecor';
 import { CardTitle } from '../components/ui';
 import type { CycleAnalytics } from '../engine/analytics';
 import type { CycleFlag, CycleHistoryBar } from '../engine/cycleEngine';
@@ -12,22 +16,9 @@ import { getPackInfo } from '../engine/pill';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { AppData, CycleSnapshot, FlowId, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
+import { getSeason, greeting, isNight, sweetWord } from '../utils/sweetWords';
 import { hapticMedium, hapticSuccess, hapticTap } from '../utils/haptics';
 import { FLOW_LABELS, formatTime, MOOD_LABELS, plural } from '../utils/labels';
-
-const CENTER = 116;
-const RADIUS = 98;
-
-function arcPath(dStart: number, dEnd: number, total: number, gapDeg = 6) {
-  const a1 = ((dStart - 1) / total) * 360 - 90 + gapDeg / 2;
-  const a2 = (dEnd / total) * 360 - 90 - gapDeg / 2;
-  if (a2 <= a1) return '';
-  const point = (deg: number) => {
-    const rad = (deg * Math.PI) / 180;
-    return `${(CENTER + RADIUS * Math.cos(rad)).toFixed(2)} ${(CENTER + RADIUS * Math.sin(rad)).toFixed(2)}`;
-  };
-  return `M ${point(a1)} A ${RADIUS} ${RADIUS} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${point(a2)}`;
-}
 
 function inDays(n: number): string {
   if (n === 0) return 'Aujourd’hui';
@@ -108,7 +99,8 @@ export function HomeScreen({
   onQuickFlow,
   onQuickTogglePill,
   onEditCalendar,
-  onNavigate
+  onNavigate,
+  onOpenDay
 }: {
   data: AppData;
   snapshot: CycleSnapshot;
@@ -125,6 +117,7 @@ export function HomeScreen({
   onQuickTogglePill: () => void;
   onEditCalendar: () => void;
   onNavigate: (tab: TabId) => void;
+  onOpenDay: (iso: string) => void;
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseInfo | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -132,24 +125,16 @@ export function HomeScreen({
   const [burstKey, setBurstKey] = useState(0);
   const [pillBurstKey, setPillBurstKey] = useState(0);
   const [rippleKey, setRippleKey] = useState(0);
+  const [wordKey, setWordKey] = useState(0);
 
   const { hasData, isLate, isPeriodActive, showOvulation, currentPhase, unclosedPeriod } = snapshot;
 
-  const clampedDay = Math.min(Math.max(1, snapshot.cycleDay), snapshot.cycleLength);
-  const angle = (((clampedDay - 0.5) / snapshot.cycleLength) * 360 - 90) * (Math.PI / 180);
-  const mx = (CENTER + RADIUS * Math.cos(angle)).toFixed(1);
-  const my = (CENTER + RADIUS * Math.sin(angle)).toFixed(1);
-  const markerColor = showOvulation || isPeriodActive ? currentPhase.color : snapshot.phases[0].color;
-  // Sans phases (contraception hormonale), seul l'arc des règles a un sens
-  const arcs = showOvulation ? snapshot.phases : snapshot.phases.slice(0, 1);
-
-  const chip: { label: string; ink: string; bg: string; onClick: () => void } | null = !hasData
-    ? null
-    : isLate
-      ? { label: inDays(snapshot.daysUntilNextPeriod), ink: COLORS.jauneDark, bg: COLORS.jaune, onClick: onEditCalendar }
-      : showOvulation || isPeriodActive
-        ? { label: currentPhase.nom, ink: currentPhase.ink, bg: currentPhase.bg, onClick: () => setSelectedPhase(currentPhase) }
-        : null;
+  const hour = new Date().getHours();
+  const season = getSeason(snapshot.today);
+  const phaseDay = Math.min(snapshot.cycleDay, snapshot.cycleLength);
+  const phaseIndex = snapshot.phases.findIndex((p) => p.id === currentPhase.id);
+  const nextPhase = snapshot.phases[(phaseIndex + 1) % snapshot.phases.length];
+  const daysToNextPhase = currentPhase.endDay + 1 - phaseDay;
 
   // Une date unique donnerait une fausse précision : on montre l'intervalle plausible
   const margin = snapshot.predictionRangeDays;
@@ -195,15 +180,18 @@ export function HomeScreen({
       <div
         style={{
           background: `var(--hdr-home-fade), repeating-linear-gradient(90deg, ${theme.stripeA} 0 20px, ${theme.stripeB} 20px 40px)`,
-          padding: 'calc(16px + var(--sat)) 16px 8px'
+          padding: 'calc(16px + var(--sat)) 16px 12px',
+          position: 'relative'
         }}
       >
+        <SkyDecor kind={isNight(hour) ? 'nuit' : season} />
+        <div style={{ position: 'relative' }}>
         <div className="screen-header-row">
           <div>
             <h1 className="font-display" style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>
-              {formatDateFr(snapshot.today, true)}
+              {greeting(hour)}
             </h1>
-            <div className="screen-sub">Tracking Diary</div>
+            <div className="screen-sub">{formatDateFr(snapshot.today, true)}</div>
           </div>
           <button
             type="button"
@@ -221,74 +209,29 @@ export function HomeScreen({
           </button>
         </div>
 
-        <div style={{ position: 'relative', width: 232, height: 232, margin: '16px auto 8px' }}>
-          {rippleKey > 0 && <div key={rippleKey} className="ring-ripple" style={{ borderColor: theme.accent }} />}
-          <svg aria-hidden="true" width="232" height="232" viewBox="0 0 232 232" style={{ display: 'block', overflow: 'visible' }}>
-            <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="var(--ring-track)" strokeWidth="15" />
-            {hasData && (
-              <>
-                {arcs.map((p, idx) => (
-                  <path
-                    key={p.id}
-                    className="ring-arc"
-                    style={{ animationDelay: `${idx * 85}ms` }}
-                    d={arcPath(p.startDay, p.endDay, snapshot.cycleLength)}
-                    fill="none"
-                    stroke={p.color}
-                    strokeWidth="15"
-                    strokeLinecap="round"
-                  />
-                ))}
-                <circle className="ring-halo" cx={mx} cy={my} r="13" fill={markerColor} />
-                <circle cx={mx} cy={my} r="10" fill="var(--card)" stroke={markerColor} strokeWidth="3.5" />
-                <circle cx={mx} cy={my} r="3.5" fill={markerColor} />
-              </>
-            )}
-          </svg>
-          <div
-            style={{
-              position: 'absolute',
-              inset: 30,
-              borderRadius: '50%',
-              background: 'var(--ring-center)',
-              boxShadow: '0 6px 22px rgba(74, 51, 45, 0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              gap: 2
-            }}
-          >
-            {hasData ? (
-              <>
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--brun2)' }}>
-                  {isPeriodActive ? 'Règles, jour' : 'Jour du cycle'}
-                </span>
-                <span
-                  key={isPeriodActive ? `p-${snapshot.activePeriodDay}` : `c-${snapshot.cycleDay}`}
-                  className="font-display day-pop"
-                  style={{ fontSize: 56, lineHeight: 1, color: theme.accentInk }}
-                >
-                  {isPeriodActive ? snapshot.activePeriodDay : snapshot.cycleDay}
-                </span>
-                {chip && (
-                  <button
-                    type="button"
-                    className="hit"
-                    onClick={chip.onClick}
-                    style={{ marginTop: 4, border: 0, fontSize: 13, fontWeight: 700, color: chip.ink, background: chip.bg, padding: '4px 12px', borderRadius: 99 }}
-                  >
-                    {chip.label}
-                  </button>
-                )}
-              </>
-            ) : (
-              <span className="font-display" style={{ fontSize: 17, lineHeight: 1.3, maxWidth: 130 }}>
-                Notez vos dernières règles
-              </span>
-            )}
-          </div>
+        <CycleRing
+          data={data}
+          snapshot={snapshot}
+          theme={theme}
+          statusLabel={isLate ? inDays(snapshot.daysUntilNextPeriod) : null}
+          rippleKey={rippleKey}
+          onOpenPhase={setSelectedPhase}
+          onOpenStatus={onEditCalendar}
+        />
+
+        <button
+          type="button"
+          className="bubble"
+          aria-live="polite"
+          onClick={() => {
+            hapticTap();
+            setWordKey((n) => n + 1);
+          }}
+        >
+          <span key={wordKey} className="bubble-text">
+            {sweetWord(snapshot, hour, wordKey)}
+          </span>
+        </button>
         </div>
       </div>
 
@@ -479,21 +422,7 @@ export function HomeScreen({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => onNavigate('journal')}
-          className="pastel-card"
-          style={{ background: 'var(--bleu-soft)', border: `1px solid ${COLORS.bleuBorder}`, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, color: 'var(--brun)', textAlign: 'left' }}
-        >
-          <IconTile name="jour" color={COLORS.bleuInk} size={36} />
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>Mon journal du jour</span>
-            <span style={{ fontSize: 13, color: 'var(--brun2)' }}>{todaySummary}</span>
-          </span>
-          <Icon name="right" size={18} color="var(--brun2)" strokeWidth={2} />
-        </button>
-
-        {hasData && showOvulation && (
+        {hasData && snapshot.showPhases && (
           <section className="card" style={{ padding: 16 }}>
             <CardTitle
               icon="cal"
@@ -501,7 +430,7 @@ export function HomeScreen({
               ink={COLORS.fonceDark}
               right={<span style={{ display: 'block', padding: '8px 0', fontSize: 13, color: 'var(--brun2)' }}>Cycle de {snapshot.cycleLength} jours</span>}
             >
-              Phases
+              Mes phases
             </CardTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
               {snapshot.phases.map((p) => {
@@ -515,15 +444,42 @@ export function HomeScreen({
                     onClick={() => setSelectedPhase(p)}
                     style={{ borderRadius: 12, padding: '8px 2px', color: 'var(--brun)', background: active ? p.bg : p.softBg, border: `1.5px solid ${active ? p.color : 'transparent'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
                   >
-                    <span style={{ width: 9, height: 9, borderRadius: '50%', background: p.color }} />
+                    <svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34" className={active ? 'phase-now' : undefined}>
+                      <circle r="16" fill={p.color} />
+                      <PhaseGlyph id={p.id} color={p.id === 'regles' ? '#FFFFFF' : '#5A3E38'} />
+                    </svg>
                     <span style={{ fontWeight: 700, color: active ? p.ink : undefined, lineHeight: 1.2 }}>{p.nom}</span>
                     <span style={{ color: 'var(--brun2)' }}>{p.shortRange}</span>
                   </button>
                 );
               })}
             </div>
+            <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--brun2)' }}>
+              {!isLate && daysToNextPhase > 0 && (
+                <>
+                  Prochaine phase : <strong style={{ color: 'var(--brun)' }}>{nextPhase.nom.toLowerCase()}</strong>, {inDays(daysToNextPhase).toLowerCase()}.{' '}
+                </>
+              )}
+              {data.pill.enabled ? 'Sous pilule, l’ovulation est généralement bloquée : ces phases sont un simple repère.' : 'Dates estimées, à quelques jours près.'}
+            </p>
           </section>
         )}
+
+        <section className="pastel-card" style={{ background: 'var(--bleu-soft)', border: `1px solid ${COLORS.bleuBorder}`, padding: '12px 16px' }}>
+          <button
+            type="button"
+            onClick={() => onNavigate('journal')}
+            style={{ width: '100%', minHeight: 44, border: 0, background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', gap: 12, color: 'var(--brun)', textAlign: 'left' }}
+          >
+            <IconTile name="jour" color={COLORS.bleuInk} size={36} />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>Mon journal du jour</span>
+              <span style={{ fontSize: 13, color: 'var(--brun2)' }}>{todaySummary}</span>
+            </span>
+            <Icon name="right" size={18} color="var(--brun2)" strokeWidth={2} />
+          </button>
+          <Garden journal={data.journal} todayIso={snapshot.today} onOpenDay={onOpenDay} />
+        </section>
 
         {(snapshot.completedCyclesCount > 0 || trends.length > 0) && (
           <section className="card" style={{ padding: 16 }}>
@@ -567,7 +523,7 @@ export function HomeScreen({
       </div>
 
       {selectedPhase && (
-        <PhaseModal phase={selectedPhase} isCurrent={selectedPhase.id === currentPhase.id} onClose={() => setSelectedPhase(null)} />
+        <PhaseModal phase={selectedPhase} isCurrent={selectedPhase.id === currentPhase.id} onPill={data.pill.enabled} onClose={() => setSelectedPhase(null)} />
       )}
       {showHistory && (
         <CycleHistoryModal snapshot={snapshot} bars={historyBars} trends={trends} onClose={() => setShowHistory(false)} />

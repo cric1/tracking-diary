@@ -112,6 +112,17 @@ describe('cycleEngine', () => {
     expect(getCalendarDayKind('2026-12-22', data, snap)).toBe('ovulation_predicted');
   });
 
+  it('garde les phases visibles sous pilule, mais pas les dates d’ovulation', () => {
+    const data = makeData();
+    data.pill.enabled = true;
+    const snap = getCycleSnapshot(data, '2026-12-22');
+    expect(snap.showPhases).toBe(true);
+    expect(snap.showOvulation).toBe(false);
+    expect(getCalendarDayKind('2026-12-22', data, snap)).toBe('none');
+    data.settings.showPhases = false;
+    expect(getCycleSnapshot(data, '2026-12-22').showPhases).toBe(false);
+  });
+
   it('exits active period mode immediately when endDate is set to today', () => {
     const data = makeData({
       periods: [{ id: 'p1', startDate: '2026-12-20', endDate: '2026-12-22' }]
