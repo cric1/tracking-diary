@@ -11,7 +11,7 @@ for (const old of ['AccueilNaturel.dc.html', 'CalendrierNaturel.dc.html', 'Style
 const f = path.join(L.ROOT, 'canvas.json');
 const c = { boards: {}, order: [], notes: {} };
 const T = [
-  ['Main', 'Accueil', 832],
+  ['Main', 'Accueil', 852],
   ['Calendrier', 'Calendrier', 856],
   ['Journal', 'Journal du jour', 964],
   ['Pilule', 'Rappel pilule', 836],

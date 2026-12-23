@@ -213,12 +213,15 @@ L.doc(
     html: `${header('Rappel pilule', 'Votre routine quotidienne', '#DFECDA', '#F2F8F0')}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   <!-- Statut du jour -->
-  <section style="border-radius: 20px; border: 1px solid #F5D5DE; ${SHADOW}; padding: 14px; background: linear-gradient(180deg, #FFF7F9 0%, #FCE8EC 100%); display: flex; align-items: center; justify-content: space-between; gap: 10px">
-    <div>
-      <div style="font-size: 12px; font-weight: 600; color: ${C.brun2}">Aujourd’hui · 22 décembre</div>
-      <div style="${D}; font-size: 18px; color: ${C.brun}; margin-top: 2px">{{statutTxt}}</div>
+  <section style="${CARD}; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 11px">
+      <span style="width: 38px; height: 38px; border-radius: 12px; background: ${C.rose}; display: grid; place-items: center; flex: none">${L.ic('pil', 18, C.fonce, 2)}</span>
+      <div>
+        <div style="font-size: 12px; font-weight: 600; color: ${C.brun2}">Aujourd’hui · 22 décembre</div>
+        <div style="${D}; font-size: 17px; color: ${C.brun}; margin-top: 1px">{{statutTxt}}</div>
+      </div>
     </div>
-    <button onClick="{{prendre}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 13px; background: {{btnBg}}; color: {{btnInk}}; font-size: 13.5px; font-weight: 700">{{btn}}</button>
+    <button onClick="{{prendre}}" style="height: 38px; padding: 0 15px; border: 0; border-radius: 12px; background: {{btnBg}}; color: {{btnInk}}; font-size: 13px; font-weight: 700">{{btn}}</button>
   </section>
 
   <!-- Heure et réglages du rappel -->

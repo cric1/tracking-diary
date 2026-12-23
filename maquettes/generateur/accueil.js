@@ -29,14 +29,16 @@ const arcsSvg = phases
   )
   .join('');
 
-const infoCard = (bgTop, bgBot, borderColor, accentDot, label, big, sub) =>
-  `<div style="border-radius: 20px; border: 1px solid ${borderColor}; ${L.SHADOW}; padding: 12px 13px; display: flex; flex-direction: column; gap: 3px; background: linear-gradient(180deg, ${bgTop} 0%, ${bgBot} 100%)">
-    <div style="display: flex; align-items: center; gap: 6px">
-      <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: ${accentDot}"></span>
+const infoCard = (badgeBg, iconName, iconColor, label, big, sub) =>
+  `<div style="${CARD}; padding: 12px 13px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; align-items: center; gap: 7px">
+      <span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 9px; background: ${badgeBg}; color: ${iconColor}; display: grid; place-items: center; flex: none">${L.ic(iconName, 14, iconColor, 2.1)}</span>
       <span style="font-size: 12px; font-weight: 600; color: ${C.brun2}">${label}</span>
     </div>
-    <span style="${D}; font-size: 17px; color: ${C.brun}; line-height: 1.25">${big}</span>
-    <span style="font-size: 12px; color: ${C.brun2}">${sub}</span>
+    <div style="display: flex; flex-direction: column; gap: 1px">
+      <span style="${D}; font-size: 17px; color: ${C.brun}; line-height: 1.25">${big}</span>
+      <span style="font-size: 12px; color: ${C.brun2}">${sub}</span>
+    </div>
   </div>`;
 
 const html = `
@@ -91,14 +93,14 @@ const html = `
 
   <!-- Prochaines règles & Ovulation -->
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-    ${infoCard('#FFFBF0', '#FDF3CE', '#F2E2AD', C.jauneMid, 'Prochaines règles', 'Dans 14 jours', 'Vers le 5 janvier')}
-    ${infoCard('#F5FAF3', '#E4F0E0', '#CFE2C9', C.saugeMid, 'Ovulation', 'En cours', 'Fenêtre : 20–25 déc.')}
+    ${infoCard(C.jaune, 'cal', C.jauneDark, 'Prochaines règles', 'Dans 14 jours', 'Vers le 5 janvier')}
+    ${infoCard(C.sauge, 'drop', C.saugeDark, 'Ovulation', 'En cours', 'Fenêtre : 20–25 déc.')}
   </div>
 
   <!-- Raccourci symptômes du jour -->
-  <a href="Journal.dc.html" style="border-radius: 20px; border: 1px solid #CFE3F3; ${L.SHADOW}; background: linear-gradient(180deg, #F3F9FE 0%, #E3F0FA 100%); padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: ${C.brun}">
+  <a href="Journal.dc.html" style="${CARD}; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: ${C.brun}">
     <div style="display: flex; align-items: center; gap: 11px">
-      <span style="width: 36px; height: 36px; border-radius: 12px; background: ${C.card}; display: grid; place-items: center; color: ${C.fonce}">${L.ic('jour', 18, C.fonce, 2)}</span>
+      <span style="width: 36px; height: 36px; border-radius: 12px; background: ${C.bleu}; display: grid; place-items: center; color: #3D7199">${L.ic('jour', 18, '#3D7199', 2)}</span>
       <div style="display: flex; flex-direction: column">
         <span style="font-size: 14px; font-weight: 700; color: ${C.brun}">Symptômes du jour</span>
         <span style="font-size: 12px; color: ${C.brun2}">Humeur, flux, douleurs</span>
@@ -108,12 +110,12 @@ const html = `
   </a>
 
   <!-- Petit rappel discret de pilule (lien vers l'onglet Pilule) -->
-  <a href="Pilule.dc.html" style="border-radius: 14px; background: linear-gradient(135deg, #FCE4EA 0%, #FDF1F4 100%); border: 1px solid #F6D8E0; padding: 9px 13px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: ${C.brun}">
-    <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600">
-      ${L.ic('bell', 15, C.fonce, 2)}
+  <a href="Pilule.dc.html" style="${CARD}; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: ${C.brun}">
+    <div style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600">
+      <span style="width: 28px; height: 28px; border-radius: 10px; background: ${C.rose}; display: grid; place-items: center">${L.ic('bell', 14, C.fonce, 2)}</span>
       <span>Rappel pilule prévu à <strong>21 h 00</strong></span>
     </div>
-    <span style="font-size: 11.5px; font-weight: 700; color: ${C.fonce}">Ajuster</span>
+    <span style="font-size: 12px; font-weight: 700; color: ${C.fonce}">Ajuster</span>
   </a>
 </div>
 ${L.nav('Main')}`;
@@ -122,7 +124,7 @@ L.doc(
   'Main',
   'Accueil',
   390,
-  832,
+  852,
   { html },
   `  state = { note: false };
   renderVals() {
