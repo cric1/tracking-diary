@@ -4,7 +4,9 @@ import {
   computeCycleStats,
   computePersonalTrends,
   getCalendarDayKind,
-  getCycleSnapshot
+  getCycleHistoryBars,
+  getCycleSnapshot,
+  toggleSinglePeriodDay
 } from './cycleEngine';
 import type { AppData } from '../types/cycle';
 
@@ -120,6 +122,27 @@ describe('cycleEngine', () => {
     const snap = getCycleSnapshot(data, '2026-12-22');
     // 10 cycles of 28 days after 2026-12-08 = 2027-09-14
     expect(getCalendarDayKind('2027-09-14', data, snap)).toBe('period_predicted');
+  });
+
+  it('supports day-by-day calendar period editing (extend, shrink, split)', () => {
+    const base = [{ id: 'p1', startDate: '2026-12-08', endDate: '2026-12-10' }];
+    // Extend by 1 day
+    const extended = toggleSinglePeriodDay(base, '2026-12-11', '2026-12-22', 5);
+    expect(extended).toHaveLength(1);
+    expect(extended[0].startDate).toBe('2026-12-08');
+    expect(extended[0].endDate).toBe('2026-12-11');
+
+    // Shrink by removing last day
+    const shrunk = toggleSinglePeriodDay(extended, '2026-12-11', '2026-12-22', 5);
+    expect(shrunk[0].endDate).toBe('2026-12-10');
+  });
+
+  it('builds cycle history bars for visual stats', () => {
+    const data = makeData();
+    const bars = getCycleHistoryBars(data.periods, '2026-12-22', 5);
+    expect(bars.length).toBe(4);
+    expect(bars[0].isOngoing).toBe(true);
+    expect(bars[1].cycleLength).toBe(27);
   });
 
   it('detects personal pre-period symptom trends', () => {

@@ -21,6 +21,7 @@ export interface JournalEntry {
   pains: PainId[];
   painIntensity: number; // 0..10
   signs: SignId[];
+  customSigns?: string[];
   note: string;
   updatedAt: string;
 }
@@ -49,6 +50,7 @@ export interface AppSettings {
   lastBackupAt?: string;
   appLockEnabled: boolean;
   appLockPin?: string;
+  customSignTags?: string[];
 }
 
 export interface AppData {

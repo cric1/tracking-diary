@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { CycleHistoryModal } from '../components/CycleHistoryModal';
 import { Icon } from '../components/Icons';
 import { PhaseModal } from '../components/PhaseModal';
+import type { CycleHistoryBar } from '../engine/cycleEngine';
 import { formatDateFr, formatShortDateFr } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
-import type { AppData, CycleSnapshot, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
+import type { AppData, CycleSnapshot, FlowId, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
 
 function arcPath(cx: number, cy: number, r: number, dStart: number, dEnd: number, total: number, gapDeg = 6) {
   const a1 = ((dStart - 1) / total) * 360 - 90 + gapDeg / 2;
@@ -29,20 +31,27 @@ export function HomeScreen({
   data,
   snapshot,
   trends,
+  historyBars,
   theme,
   onStartPeriod,
   onEndPeriod,
+  onQuickFlow,
+  onQuickTogglePill,
   onNavigate
 }: {
   data: AppData;
   snapshot: CycleSnapshot;
   trends: SymptomTrend[];
+  historyBars: CycleHistoryBar[];
   theme: PastelTheme;
   onStartPeriod: () => void;
   onEndPeriod: () => void;
+  onQuickFlow: (flow: FlowId) => void;
+  onQuickTogglePill: () => void;
   onNavigate: (tab: TabId) => void;
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseInfo | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
 
   const cx = 116;
   const cy = 116;
@@ -73,6 +82,19 @@ export function HomeScreen({
   const softStripeBg = `linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, ${COLORS.bg} 100%), repeating-linear-gradient(90deg, ${theme.stripeA} 0 20px, ${theme.stripeB} 20px 40px)`;
 
   const pillTakenToday = data.pill.takenDates.includes(snapshot.today);
+  const todayEntry = data.journal[snapshot.today];
+  const todaySummary = todayEntry
+    ? [
+        todayEntry.mood ? todayEntry.mood.charAt(0).toUpperCase() + todayEntry.mood.slice(1) : null,
+        todayEntry.flow !== 'aucun' ? `Flux ${todayEntry.flow}` : null,
+        todayEntry.pains.length ? `Douleurs (${todayEntry.painIntensity}/10)` : null,
+        todayEntry.signs.length || todayEntry.customSigns?.length
+          ? `${todayEntry.signs.length + (todayEntry.customSigns?.length ?? 0)} signe(s)`
+          : null
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Note enregistrée'
+    : 'Humeur, flux, douleurs';
 
   return (
     <div className="screen-enter">
@@ -180,9 +202,9 @@ export function HomeScreen({
 
       {/* Contenu principal */}
       <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
-        {/* Bouton principal (mode normal vs règles en cours) */}
+        {/* Bouton principal (mode normal vs règles en cours + flux rapide 1-tap) */}
         {snapshot.isPeriodActive ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <button
               type="button"
               className="cta-btn"
@@ -195,22 +217,41 @@ export function HomeScreen({
               <Icon name="check" size={18} color="#FFFFFF" strokeWidth={2.2} />
               <span>Mes règles sont terminées</span>
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('journal')}
-              style={{
-                height: 48,
-                padding: '0 14px',
-                borderRadius: 16,
-                border: `1.5px solid ${theme.accentBorder}`,
-                background: theme.accentSoft,
-                color: theme.accentDark,
-                fontWeight: 700,
-                fontSize: 13
-              }}
-            >
-              Flux
-            </button>
+            {/* Flux rapide en 1 tap sans ouvrir le journal */}
+            <div className="card" style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.brun2 }}>Flux :</span>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {(
+                  [
+                    ['traces', 'Traces'],
+                    ['leger', 'Léger'],
+                    ['moyen', 'Moyen'],
+                    ['abondant', 'Abondant']
+                  ] as [FlowId, string][]
+                ).map(([fid, label]) => {
+                  const on = todayEntry?.flow === fid;
+                  return (
+                    <button
+                      key={fid}
+                      type="button"
+                      onClick={() => onQuickFlow(fid)}
+                      style={{
+                        height: 28,
+                        padding: '0 9px',
+                        borderRadius: 99,
+                        border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                        background: on ? theme.accentSoft : COLORS.bg,
+                        color: on ? theme.accentDark : COLORS.brun,
+                        fontSize: 11,
+                        fontWeight: 700
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         ) : (
           <button
@@ -376,7 +417,7 @@ export function HomeScreen({
             </span>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.brun }}>Symptômes du jour</span>
-              <span style={{ fontSize: 12, color: COLORS.brun2 }}>Humeur, flux, douleurs</span>
+              <span style={{ fontSize: 12, color: COLORS.brun2 }}>{todaySummary}</span>
             </div>
           </div>
           <Icon name="right" size={18} color={COLORS.brun2} strokeWidth={2} />
@@ -399,9 +440,22 @@ export function HomeScreen({
                 <Icon name="spark" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
               </span>
               <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.brun }}>Mes tendances</span>
-              <span style={{ marginLeft: 'auto', fontSize: 11.5, color: COLORS.brun2 }}>
-                {snapshot.regularityLabel}
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowHistory(true)}
+                style={{
+                  marginLeft: 'auto',
+                  border: 0,
+                  borderRadius: 99,
+                  background: theme.accentSoft,
+                  color: theme.accentDark,
+                  padding: '3px 10px',
+                  fontSize: 11.5,
+                  fontWeight: 700
+                }}
+              >
+                Historique →
+              </button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, color: COLORS.brun2 }}>
               <div>
@@ -417,24 +471,39 @@ export function HomeScreen({
           </section>
         )}
 
-        {/* Petit rappel discret de pilule */}
+        {/* Petit rappel discret de pilule avec coche rapide 1-tap */}
         {data.pill.enabled && (
-          <button
-            type="button"
-            onClick={() => onNavigate('pilule')}
+          <div
             className="pastel-card"
             style={{
               borderRadius: 18,
               background: '#FDF0F4',
               border: '1px solid #F5D5DE',
-              padding: '10px 14px',
+              padding: '8px 10px 8px 12px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 8,
               color: COLORS.brun
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5, fontWeight: 600 }}>
+            <button
+              type="button"
+              onClick={() => onNavigate('pilule')}
+              style={{
+                border: 0,
+                background: 'transparent',
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 9,
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: COLORS.brun,
+                textAlign: 'left',
+                flex: 1
+              }}
+            >
               <span
                 style={{
                   width: 28,
@@ -443,7 +512,8 @@ export function HomeScreen({
                   background: 'rgba(255,255,255,0.92)',
                   boxShadow: '0 2px 6px rgba(74,51,45,0.05)',
                   display: 'grid',
-                  placeItems: 'center'
+                  placeItems: 'center',
+                  flex: 'none'
                 }}
               >
                 <Icon name={pillTakenToday ? 'check' : 'bell'} size={14} color={pillTakenToday ? COLORS.saugeDark : COLORS.fonce} strokeWidth={2.1} />
@@ -453,13 +523,29 @@ export function HomeScreen({
                   <>Pilule prise aujourd’hui</>
                 ) : (
                   <>
-                    Rappel pilule prévu à <strong>{formatTime(data.pill.reminderMinutes)}</strong>
+                    Pilule prévue à <strong>{formatTime(data.pill.reminderMinutes)}</strong>
                   </>
                 )}
               </span>
-            </div>
-            <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.fonce }}>Ajuster</span>
-          </button>
+            </button>
+            <button
+              type="button"
+              onClick={onQuickTogglePill}
+              style={{
+                flex: 'none',
+                height: 30,
+                padding: '0 11px',
+                borderRadius: 10,
+                border: 0,
+                background: pillTakenToday ? COLORS.sauge : theme.accent,
+                color: pillTakenToday ? COLORS.saugeDark : '#FFFFFF',
+                fontSize: 11.5,
+                fontWeight: 700
+              }}
+            >
+              {pillTakenToday ? 'Prise ✓' : 'Cocher'}
+            </button>
+          </div>
         )}
       </div>
 
@@ -468,6 +554,15 @@ export function HomeScreen({
           phase={selectedPhase}
           isCurrent={selectedPhase.id === snapshot.currentPhase.id}
           onClose={() => setSelectedPhase(null)}
+        />
+      )}
+
+      {showHistory && (
+        <CycleHistoryModal
+          snapshot={snapshot}
+          bars={historyBars}
+          trends={trends}
+          onClose={() => setShowHistory(false)}
         />
       )}
     </div>

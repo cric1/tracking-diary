@@ -377,6 +377,107 @@ const SIGN_LABELS: Record<SignId, string> = {
   energie: 'Regain d’énergie'
 };
 
+export interface CycleHistoryBar {
+  id: string;
+  startDate: string;
+  monthLabel: string;
+  cycleLength: number;
+  periodLength: number;
+  isOngoing: boolean;
+}
+
+/**
+ * Édition souple jour par jour des règles sur le calendrier :
+ * ajoute, étend, fusionne ou raccourcit proprement les périodes sans détruire tout le bloc.
+ */
+export function toggleSinglePeriodDay(
+  periods: PeriodRecord[],
+  iso: string,
+  todayIso: string,
+  defaultPeriodLength: number
+): PeriodRecord[] {
+  // Déplier toutes les périodes en un ensemble de dates individuelles
+  const daySet = new Set<string>();
+  for (const p of periods) {
+    const end = p.endDate
+      ? p.endDate
+      : todayIso < addDays(p.startDate, defaultPeriodLength - 1)
+        ? todayIso
+        : addDays(p.startDate, defaultPeriodLength - 1);
+    const span = Math.max(0, Math.min(14, diffDays(p.startDate, end)));
+    for (let i = 0; i <= span; i++) {
+      daySet.add(addDays(p.startDate, i));
+    }
+  }
+
+  if (daySet.has(iso)) {
+    daySet.delete(iso);
+  } else {
+    daySet.add(iso);
+  }
+
+  // Reconstruire les périodes contiguës
+  const sortedDays = Array.from(daySet).sort();
+  const rebuilt: PeriodRecord[] = [];
+  for (const d of sortedDays) {
+    const prev = rebuilt[rebuilt.length - 1];
+    if (prev && diffDays(prev.endDate || prev.startDate, d) === 1) {
+      prev.endDate = d;
+    } else {
+      rebuilt.push({
+        id: `p-${d}`,
+        startDate: d,
+        endDate: d
+      });
+    }
+  }
+
+  // Si la dernière période se termine exactement aujourd'hui et a commencé il y a <= 7 jours,
+  // la garder sans endDate si elle était en cours, ou laisser endDate si l'utilisateur a ajusté manuellement.
+  return sortPeriods(rebuilt);
+}
+
+/**
+ * Construit les barres d'historique des derniers cycles pour le graphique visuel.
+ */
+export function getCycleHistoryBars(
+  periods: PeriodRecord[],
+  todayIso: string,
+  defaultPeriodLength: number
+): CycleHistoryBar[] {
+  const sorted = sortPeriods(periods);
+  const bars: CycleHistoryBar[] = [];
+
+  for (let i = 0; i < sorted.length; i++) {
+    const cur = sorted[i];
+    const next = sorted[i + 1];
+    const isOngoing = !next;
+    const cycleLength = next
+      ? Math.max(15, Math.min(60, diffDays(cur.startDate, next.startDate)))
+      : Math.max(1, diffDays(cur.startDate, todayIso) + 1);
+    const periodLength = cur.endDate
+      ? Math.max(1, Math.min(12, diffDays(cur.startDate, cur.endDate) + 1))
+      : isOngoing
+        ? Math.max(1, Math.min(defaultPeriodLength, diffDays(cur.startDate, todayIso) + 1))
+        : defaultPeriodLength;
+
+    const dt = parseIsoDate(cur.startDate);
+    const m = new Intl.DateTimeFormat('fr-CA', { month: 'short' }).format(dt);
+    const monthLabel = `${m.charAt(0).toUpperCase() + m.slice(1)} ${dt.getDate()}`;
+
+    bars.push({
+      id: cur.id,
+      startDate: cur.startDate,
+      monthLabel,
+      cycleLength,
+      periodLength,
+      isOngoing
+    });
+  }
+
+  return bars.slice(-8).reverse();
+}
+
 /**
  * Calcule les tendances personnelles à partir du journal et de l'historique des cycles.
  */

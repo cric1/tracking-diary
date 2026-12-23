@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import {
+  addDays,
   formatDateFr,
   formatMonthYearFr,
   getCalendarDayKind,
@@ -154,7 +155,7 @@ export function CalendarScreen({
               color: COLORS.fonceDark
             }}
           >
-            Touchez une date passée pour ajouter ou retirer des règles.
+            Touchez n’importe quel jour passé pour l’ajouter ou le retirer individuellement.
           </div>
         )}
       </div>
@@ -350,32 +351,49 @@ export function CalendarScreen({
         <div className="modal-backdrop" onClick={() => setSheetDate(null)} role="dialog" aria-modal="true">
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-              <div>
-                <h3 className="font-display" style={{ margin: 0, fontSize: 18, color: COLORS.brun }}>
-                  {formatDateFr(sheetDate, true)}
-                </h3>
-                <span
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <button
+                  type="button"
+                  aria-label="Jour précédent"
+                  onClick={() => setSheetDate(addDays(sheetDate, -1))}
                   style={{
-                    display: 'inline-block',
-                    marginTop: 5,
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    color: KIND_LABELS[sheetKind].ink,
-                    background: KIND_LABELS[sheetKind].bg,
-                    padding: '3px 10px',
-                    borderRadius: 99
+                    width: 30,
+                    height: 30,
+                    borderRadius: '50%',
+                    border: `1px solid ${COLORS.border}`,
+                    background: COLORS.bg,
+                    color: COLORS.brun,
+                    display: 'grid',
+                    placeItems: 'center'
                   }}
                 >
-                  {KIND_LABELS[sheetKind].text}
-                </span>
+                  <Icon name="left" size={14} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Jour suivant"
+                  onClick={() => setSheetDate(addDays(sheetDate, 1))}
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: '50%',
+                    border: `1px solid ${COLORS.border}`,
+                    background: COLORS.bg,
+                    color: COLORS.brun,
+                    display: 'grid',
+                    placeItems: 'center'
+                  }}
+                >
+                  <Icon name="right" size={14} />
+                </button>
               </div>
               <button
                 type="button"
                 aria-label="Fermer"
                 onClick={() => setSheetDate(null)}
                 style={{
-                  width: 34,
-                  height: 34,
+                  width: 32,
+                  height: 32,
                   borderRadius: '50%',
                   border: `1px solid ${COLORS.border}`,
                   background: COLORS.bg,
@@ -384,8 +402,27 @@ export function CalendarScreen({
                   placeItems: 'center'
                 }}
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={15} />
               </button>
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 18, color: COLORS.brun }}>
+                {formatDateFr(sheetDate, true)}
+              </h3>
+              <span
+                style={{
+                  display: 'inline-block',
+                  marginTop: 5,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: KIND_LABELS[sheetKind].ink,
+                  background: KIND_LABELS[sheetKind].bg,
+                  padding: '3px 10px',
+                  borderRadius: 99
+                }}
+              >
+                {KIND_LABELS[sheetKind].text}
+              </span>
             </div>
 
             {sheetEntry ? (
@@ -457,8 +494,8 @@ export function CalendarScreen({
                   }}
                 >
                   {sheetKind === 'period_logged'
-                    ? 'Retirer ces règles'
-                    : 'Marquer un début de règles ici'}
+                    ? 'Retirer ce jour de règles'
+                    : 'Marquer ce jour comme règles'}
                 </button>
               )}
             </div>

@@ -41,16 +41,20 @@ export function JournalScreen({
   dateIso,
   allJournal,
   existingEntry,
+  customTags,
   theme,
   onChangeDate,
+  onAddCustomTag,
   onSave
 }: {
   dateIso: string;
   allJournal: Record<string, JournalEntry>;
   existingEntry?: JournalEntry;
+  customTags: string[];
   theme: PastelTheme;
   onChangeDate: (iso: string) => void;
-  onSave: (entry: JournalEntry) => void;
+  onAddCustomTag: (tag: string) => void;
+  onSave: (entry: JournalEntry, silent?: boolean) => void;
 }) {
   const todayIso = toIsoDate(new Date());
   const [mood, setMood] = useState<MoodId | undefined>(existingEntry?.mood);
@@ -58,8 +62,10 @@ export function JournalScreen({
   const [pains, setPains] = useState<PainId[]>(existingEntry?.pains ?? []);
   const [painIntensity, setPainIntensity] = useState<number>(existingEntry?.painIntensity ?? 0);
   const [signs, setSigns] = useState<SignId[]>(existingEntry?.signs ?? []);
+  const [customSigns, setCustomSigns] = useState<string[]>(existingEntry?.customSigns ?? []);
+  const [newTagInput, setNewTagInput] = useState('');
   const [note, setNote] = useState<string>(existingEntry?.note ?? '');
-  const [savedToast, setSavedToast] = useState(false);
+  const [autoSavedLabel, setAutoSavedLabel] = useState(false);
 
   useEffect(() => {
     setMood(existingEntry?.mood);
@@ -67,40 +73,77 @@ export function JournalScreen({
     setPains(existingEntry?.pains ?? []);
     setPainIntensity(existingEntry?.painIntensity ?? 0);
     setSigns(existingEntry?.signs ?? []);
+    setCustomSigns(existingEntry?.customSigns ?? []);
     setNote(existingEntry?.note ?? '');
-    setSavedToast(false);
+    setAutoSavedLabel(Boolean(existingEntry));
   }, [dateIso, existingEntry]);
 
-  // Bandeau rapide de 7 jours autour de la date sélectionnée
-  const weekStrip = Array.from({ length: 7 }, (_, i) => addDays(dateIso, i - 3));
-
-  const togglePain = (id: PainId) => {
-    setSavedToast(false);
-    setPains((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      if (next.length > 0 && painIntensity === 0) setPainIntensity(3);
-      if (next.length === 0) setPainIntensity(0);
-      return next;
-    });
-  };
-
-  const toggleSign = (id: SignId) => {
-    setSavedToast(false);
-    setSigns((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
-
-  const handleSave = () => {
-    onSave({
+  const commitAuto = (patch: Partial<JournalEntry>) => {
+    const nextEntry: JournalEntry = {
       date: dateIso,
       mood,
       flow,
       pains,
       painIntensity,
       signs,
+      customSigns,
       note: note.trim(),
+      ...patch,
       updatedAt: new Date().toISOString()
-    });
-    setSavedToast(true);
+    };
+    onSave(nextEntry, true);
+    setAutoSavedLabel(true);
+  };
+
+  // Bandeau rapide de 7 jours autour de la date sélectionnée
+  const weekStrip = Array.from({ length: 7 }, (_, i) => addDays(dateIso, i - 3));
+
+  const togglePain = (id: PainId) => {
+    const next = pains.includes(id) ? pains.filter((x) => x !== id) : [...pains, id];
+    const nextInt = next.length === 0 ? 0 : painIntensity === 0 ? 3 : painIntensity;
+    setPains(next);
+    setPainIntensity(nextInt);
+    commitAuto({ pains: next, painIntensity: nextInt });
+  };
+
+  const toggleSign = (id: SignId) => {
+    const next = signs.includes(id) ? signs.filter((x) => x !== id) : [...signs, id];
+    setSigns(next);
+    commitAuto({ signs: next });
+  };
+
+  const toggleCustomSign = (tag: string) => {
+    const next = customSigns.includes(tag) ? customSigns.filter((x) => x !== tag) : [...customSigns, tag];
+    setCustomSigns(next);
+    commitAuto({ customSigns: next });
+  };
+
+  const handleAddTag = () => {
+    const clean = newTagInput.trim();
+    if (!clean) return;
+    onAddCustomTag(clean);
+    const next = customSigns.includes(clean) ? customSigns : [...customSigns, clean];
+    setCustomSigns(next);
+    setNewTagInput('');
+    commitAuto({ customSigns: next });
+  };
+
+  const handleSave = () => {
+    onSave(
+      {
+        date: dateIso,
+        mood,
+        flow,
+        pains,
+        painIntensity,
+        signs,
+        customSigns,
+        note: note.trim(),
+        updatedAt: new Date().toISOString()
+      },
+      false
+    );
+    setAutoSavedLabel(true);
   };
 
   const moods: { id: MoodId; label: string; bg: string; mouth: string; eyes?: string }[] = [
@@ -232,8 +275,9 @@ export function JournalScreen({
                   type="button"
                   aria-pressed={on}
                   onClick={() => {
-                    setSavedToast(false);
-                    setMood(on ? undefined : m.id);
+                    const nextMood = on ? undefined : m.id;
+                    setMood(nextMood);
+                    commitAuto({ mood: nextMood });
                   }}
                   style={{
                     minHeight: 62,
@@ -276,8 +320,8 @@ export function JournalScreen({
                   type="button"
                   aria-pressed={on}
                   onClick={() => {
-                    setSavedToast(false);
                     setFlow(f.id);
+                    commitAuto({ flow: f.id });
                   }}
                   style={{
                     minHeight: 62,
@@ -358,8 +402,9 @@ export function JournalScreen({
               max={10}
               value={painIntensity}
               onChange={(e) => {
-                setSavedToast(false);
-                setPainIntensity(Number(e.target.value));
+                const v = Number(e.target.value);
+                setPainIntensity(v);
+                commitAuto({ painIntensity: v });
               }}
               style={{ width: '100%', height: 26, margin: 0, accentColor: theme.accent }}
             />
@@ -398,6 +443,68 @@ export function JournalScreen({
                 </button>
               );
             })}
+            {customTags.map((tag) => {
+              const on = customSigns.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleCustomSign(tag)}
+                  style={{
+                    minHeight: 34,
+                    padding: '0 12px',
+                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    borderRadius: 99,
+                    background: on ? theme.accentSoft : COLORS.bg,
+                    color: COLORS.brun,
+                    fontSize: 12.5,
+                    fontWeight: 600
+                  }}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 9 }}>
+            <input
+              type="text"
+              value={newTagInput}
+              onChange={(e) => setNewTagInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddTag();
+                }
+              }}
+              placeholder="Ajouter un signe perso (ex. Migraine)"
+              style={{
+                flex: 1,
+                height: 34,
+                borderRadius: 11,
+                border: `1px solid ${COLORS.border}`,
+                background: COLORS.bg,
+                padding: '0 10px',
+                fontSize: 12
+              }}
+            />
+            <button
+              type="button"
+              onClick={handleAddTag}
+              style={{
+                height: 34,
+                padding: '0 12px',
+                borderRadius: 11,
+                border: 0,
+                background: theme.accentSoft,
+                color: theme.accentDark,
+                fontSize: 12,
+                fontWeight: 700
+              }}
+            >
+              + Ajouter
+            </button>
           </div>
         </section>
 
@@ -410,8 +517,8 @@ export function JournalScreen({
             id="note"
             value={note}
             onChange={(e) => {
-              setSavedToast(false);
               setNote(e.target.value);
+              commitAuto({ note: e.target.value.trim() });
             }}
             placeholder="Ajouter une note sur ma journée..."
             style={{
@@ -435,13 +542,13 @@ export function JournalScreen({
           style={{
             height: 46,
             borderRadius: 15,
-            background: savedToast
+            background: autoSavedLabel
               ? COLORS.saugeDark
               : `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
             boxShadow: '0 6px 18px rgba(200, 75, 120, 0.22)'
           }}
         >
-          {savedToast ? 'Enregistré ✓' : 'Enregistrer ma journée'}
+          {autoSavedLabel ? 'Enregistré automatiquement ✓' : 'Enregistrer ma journée'}
         </button>
       </div>
     </div>

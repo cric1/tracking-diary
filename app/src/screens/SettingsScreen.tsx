@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icons';
+import type { CycleHistoryBar } from '../engine/cycleEngine';
 import { decryptBackup, encryptBackup } from '../storage/store';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS, THEMES } from '../theme/themes';
-import type { AppData, ThemeId } from '../types/cycle';
+import type { AppData, CycleSnapshot, SymptomTrend, ThemeId } from '../types/cycle';
 
 function ToggleRow({
   checked,
@@ -35,6 +36,9 @@ function ToggleRow({
 
 export function SettingsScreen({
   data,
+  snapshot,
+  historyBars,
+  trends,
   theme,
   onBack,
   onUpdateSettings,
@@ -43,6 +47,9 @@ export function SettingsScreen({
   onClearAll
 }: {
   data: AppData;
+  snapshot: CycleSnapshot;
+  historyBars: CycleHistoryBar[];
+  trends: SymptomTrend[];
   theme: PastelTheme;
   onBack: () => void;
   onUpdateSettings: (patch: Partial<AppData['settings']>) => void;
@@ -90,6 +97,24 @@ export function SettingsScreen({
     } catch {
       setStatusMsg('Phrase secrète incorrecte ou fichier invalide.');
     }
+  };
+
+  const handleMedicalReport = () => {
+    const rows = historyBars
+      .map(
+        (b) =>
+          `<tr><td>${b.startDate}</td><td>${b.isOngoing ? `En cours (J${b.cycleLength})` : `${b.cycleLength} jours`}</td><td>${b.periodLength} jours</td></tr>`
+      )
+      .join('');
+    const trendList =
+      trends.length > 0
+        ? `<ul>${trends.map((t) => `<li><strong>${t.label}</strong> — ${t.detail}</li>`).join('')}</ul>`
+        : '<p>Aucun symptôme récurrent noté.</p>';
+    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Tracking Diary — Résumé médical</title><style>body{font-family:system-ui,sans-serif;max-width:680px;margin:32px auto;color:#4A332D;line-height:1.5}h1{color:#C84B78}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #E5D5D2;padding:8px 10px;text-align:left}th{background:#FCE5EB}</style></head><body><h1>Tracking Diary — Résumé du cycle</h1><p>Généré le ${snapshot.today} · Cycle moyen : <strong>${snapshot.cycleLength} jours</strong> · Règles : <strong>${snapshot.periodLength} jours</strong> (${snapshot.regularityLabel})</p><h2>Derniers cycles</h2><table><thead><tr><th>Début</th><th>Durée du cycle</th><th>Durée des règles</th></tr></thead><tbody>${rows}</tbody></table><h2>Symptômes fréquents</h2>${trendList}</body></html>`;
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setStatusMsg('Résumé médical ouvert (imprimable en PDF).');
   };
 
   const handlePlainExport = () => {
@@ -416,6 +441,22 @@ export function SettingsScreen({
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button
               type="button"
+              onClick={handleMedicalReport}
+              style={{
+                flex: 1,
+                height: 40,
+                border: `1.5px solid ${COLORS.border}`,
+                borderRadius: 12,
+                background: COLORS.jaune,
+                color: COLORS.brun,
+                fontSize: 12.5,
+                fontWeight: 700
+              }}
+            >
+              Résumé médical
+            </button>
+            <button
+              type="button"
               onClick={handlePlainExport}
               style={{
                 flex: 1,
@@ -424,36 +465,37 @@ export function SettingsScreen({
                 borderRadius: 12,
                 background: COLORS.bg,
                 color: COLORS.brun,
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: 700
               }}
             >
               Exporter JSON
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!confirmClear) {
-                  setConfirmClear(true);
-                } else {
-                  setConfirmClear(false);
-                  onClearAll();
-                }
-              }}
-              style={{
-                flex: 1,
-                height: 40,
-                border: '1.5px solid #F2C4D2',
-                borderRadius: 12,
-                background: confirmClear ? COLORS.fonce : COLORS.rose,
-                color: confirmClear ? '#FFFFFF' : COLORS.fonceDark,
-                fontSize: 13,
-                fontWeight: 700
-              }}
-            >
-              {confirmClear ? 'Confirmer?' : 'Tout effacer'}
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirmClear) {
+                setConfirmClear(true);
+              } else {
+                setConfirmClear(false);
+                onClearAll();
+              }
+            }}
+            style={{
+              width: '100%',
+              marginTop: 8,
+              height: 40,
+              border: '1.5px solid #F2C4D2',
+              borderRadius: 12,
+              background: confirmClear ? COLORS.fonce : COLORS.rose,
+              color: confirmClear ? '#FFFFFF' : COLORS.fonceDark,
+              fontSize: 13,
+              fontWeight: 700
+            }}
+          >
+            {confirmClear ? 'Appuyez encore pour tout effacer' : 'Tout effacer'}
+          </button>
         </section>
       </div>
     </div>

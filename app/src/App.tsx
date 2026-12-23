@@ -5,9 +5,11 @@ import { Onboarding } from './components/Onboarding';
 import {
   addDays,
   computePersonalTrends,
+  getCycleHistoryBars,
   getCycleSnapshot,
   sortPeriods,
-  toIsoDate
+  toIsoDate,
+  toggleSinglePeriodDay
 } from './engine/cycleEngine';
 import { syncAllReminders, updateAndroidWidgetSummary } from './notifications/reminders';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -17,7 +19,7 @@ import { PillScreen } from './screens/PillScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { clearAppData, createInitialData, loadAppData, saveAppData } from './storage/store';
 import { COLORS, THEMES } from './theme/themes';
-import type { AppData, JournalEntry, PillConfig, TabId } from './types/cycle';
+import type { AppData, FlowId, JournalEntry, PillConfig, TabId } from './types/cycle';
 
 interface ToastState {
   message: string;
@@ -58,6 +60,13 @@ export function App() {
   const trends = useMemo(
     () => (data && snapshot ? computePersonalTrends(data, snapshot) : []),
     [data, snapshot]
+  );
+  const historyBars = useMemo(
+    () =>
+      data
+        ? getCycleHistoryBars(data.periods, todayIso, data.settings.defaultPeriodLength)
+        : [],
+    [data, todayIso]
   );
 
   // Persister localement + synchroniser rappels Android et widget à chaque changement
@@ -232,40 +241,15 @@ export function App() {
 
   const handleTogglePeriodDate = (iso: string) => {
     const prevPeriods = data.periods;
-    let removed = false;
     setData((prev) => {
       if (!prev) return prev;
-      const matching = prev.periods.find((p) => {
-        const end = p.endDate || addDays(p.startDate, snapshot.periodLength - 1);
-        return iso >= p.startDate && iso <= end;
-      });
-      if (matching) {
-        removed = true;
-        return {
-          ...prev,
-          periods: prev.periods.filter((p) => p.id !== matching.id)
-        };
-      }
-      const endDate = addDays(iso, prev.settings.defaultPeriodLength - 1);
-      // Éviter les chevauchements avec un cycle existant
-      const cleaned = prev.periods.filter((p) => {
-        const pEnd = p.endDate || addDays(p.startDate, prev.settings.defaultPeriodLength - 1);
-        return pEnd < iso || p.startDate > endDate;
-      });
       return {
         ...prev,
-        periods: sortPeriods([
-          ...cleaned,
-          {
-            id: `p-${Date.now()}`,
-            startDate: iso,
-            endDate: endDate < todayIso ? endDate : undefined
-          }
-        ])
+        periods: toggleSinglePeriodDay(prev.periods, iso, todayIso, prev.settings.defaultPeriodLength)
       };
     });
     showToast({
-      message: removed ? 'Règles retirées du calendrier' : 'Règles ajoutées au calendrier',
+      message: 'Calendrier mis à jour',
       undoLabel: 'Annuler',
       onUndo: () => {
         setData((prev) => (prev ? { ...prev, periods: prevPeriods } : prev));
@@ -274,11 +258,53 @@ export function App() {
     });
   };
 
-  const handleSaveJournal = (entry: JournalEntry) => {
+  const handleQuickFlow = (flow: FlowId) => {
+    setData((prev) => {
+      if (!prev) return prev;
+      const cur = prev.journal[todayIso];
+      const next: JournalEntry = {
+        date: todayIso,
+        mood: cur?.mood,
+        flow,
+        pains: cur?.pains ?? [],
+        painIntensity: cur?.painIntensity ?? 0,
+        signs: cur?.signs ?? [],
+        customSigns: cur?.customSigns ?? [],
+        note: cur?.note ?? '',
+        updatedAt: new Date().toISOString()
+      };
+      return { ...prev, journal: { ...prev.journal, [todayIso]: next } };
+    });
+    showToast({ message: `Flux « ${flow} » noté ✓` });
+  };
+
+  const handleQuickTogglePill = () => {
+    const already = data.pill.takenDates.includes(todayIso);
+    handleUpdatePill({
+      takenDates: already
+        ? data.pill.takenDates.filter((d) => d !== todayIso)
+        : [...data.pill.takenDates, todayIso]
+    });
+    showToast({ message: already ? 'Prise annulée' : 'Pilule cochée pour aujourd’hui ✓' });
+  };
+
+  const handleSaveJournal = (entry: JournalEntry, silent = false) => {
     setData((prev) =>
       prev ? { ...prev, journal: { ...prev.journal, [entry.date]: entry } } : prev
     );
-    showToast({ message: 'Journal enregistré ✓' });
+    if (!silent) showToast({ message: 'Journal enregistré ✓' });
+  };
+
+  const handleAddCustomTag = (tag: string) => {
+    setData((prev) => {
+      if (!prev) return prev;
+      const existing = prev.settings.customSignTags ?? [];
+      if (existing.includes(tag)) return prev;
+      return {
+        ...prev,
+        settings: { ...prev.settings, customSignTags: [...existing, tag] }
+      };
+    });
   };
 
   const handleUpdatePill = (patch: Partial<PillConfig>) => {
@@ -296,9 +322,12 @@ export function App() {
           data={data}
           snapshot={snapshot}
           trends={trends}
+          historyBars={historyBars}
           theme={theme}
           onStartPeriod={handleStartPeriod}
           onEndPeriod={handleEndPeriod}
+          onQuickFlow={handleQuickFlow}
+          onQuickTogglePill={handleQuickTogglePill}
           onNavigate={(tab) => {
             if (tab === 'journal') setJournalDate(todayIso);
             setActiveTab(tab);
@@ -324,8 +353,10 @@ export function App() {
           dateIso={journalDate}
           allJournal={data.journal}
           existingEntry={data.journal[journalDate]}
+          customTags={data.settings.customSignTags ?? []}
           theme={theme}
           onChangeDate={setJournalDate}
+          onAddCustomTag={handleAddCustomTag}
           onSave={handleSaveJournal}
         />
       )}
@@ -342,6 +373,9 @@ export function App() {
       {activeTab === 'reglages' && (
         <SettingsScreen
           data={data}
+          snapshot={snapshot}
+          historyBars={historyBars}
+          trends={trends}
           theme={theme}
           onBack={() => setActiveTab('accueil')}
           onUpdateSettings={handleUpdateSettings}
