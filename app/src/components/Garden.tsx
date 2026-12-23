@@ -28,13 +28,13 @@ export function Garden({ journal, todayIso, onOpenDay }: { journal: Record<strin
           >
             <svg aria-hidden="true" width="40" height="72" viewBox="0 0 40 72" style={{ overflow: 'visible' }}>
               {entry ? (
-                <g className="garden-flower" style={{ animationDelay: `${i * 70}ms, ${i * -420}ms` }}>
+                <g className="garden-flower" style={{ animationDelay: `${i * 50}ms` }}>
                   <path d={`M20 70Q${i % 2 ? 17 : 23} ${(70 + top) / 2} 20 ${top}`} stroke="#7FAE72" strokeWidth="2.600" fill="none" strokeLinecap="round" />
                   <path d="M20 58q-9-1-10-8 9-1 10 8zM20 63q8-2 9-8-8 0-9 8z" fill="#94BC88" />
                   <Flower x={20} y={top} color={MOOD_COLORS[entry.mood as MoodId] ?? '#F2B0C3'} scale={1.05} />
                 </g>
               ) : isToday ? (
-                <g className="garden-seed">
+                <g>
                   <circle cx="20" cy="50" r="12" fill="var(--card)" stroke="#7FAE72" strokeWidth="1.800" strokeDasharray="3.500 3" />
                   <path d="M20 45v10M15 50h10" stroke="var(--sauge-ink)" strokeWidth="2.200" strokeLinecap="round" />
                 </g>

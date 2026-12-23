@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { addDays, formatShortDateFr, getPhaseForDay } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
-import type { AppData, CycleSnapshot, PhaseInfo } from '../types/cycle';
+import type { CycleSnapshot, PhaseInfo } from '../types/cycle';
 import { hapticTap } from '../utils/haptics';
 import { PhaseGlyph } from './PhaseArt';
 
 const C = 140;
 const R = 119;
-const DOTS = 98;
 
 /** Dégradés doux : début et fin de chaque arc. */
 const SHADES: Record<PhaseInfo['id'], [string, string]> = {
@@ -31,7 +30,6 @@ function arc(from: number, to: number, total: number): string {
 }
 
 export function CycleRing({
-  data,
   snapshot,
   theme,
   statusLabel,
@@ -39,7 +37,6 @@ export function CycleRing({
   onOpenPhase,
   onOpenStatus
 }: {
-  data: AppData;
   snapshot: CycleSnapshot;
   theme: PastelTheme;
   /** Remplace le nom de la phase (retard). */
@@ -96,36 +93,16 @@ export function CycleRing({
             );
           })}
         </defs>
-        <circle cx={C} cy={C} r={R} fill="none" stroke="var(--ring-track)" strokeWidth="22" />
+        <circle cx={C} cy={C} r={R} fill="none" stroke="var(--ring-track)" strokeWidth="16" />
 
         {hasData && (
           <>
             {arcs.map((p, i) => {
-              const mid = at((p.startDay - 1 + p.endDay) / 2, total, R);
               const on = !showPhases || p.id === phase.id;
               return (
                 <g key={p.id} className="ring-phase" style={{ animationDelay: `${i * 90}ms`, opacity: on ? 1 : 0.8 }}>
-                  <path d={arc(p.startDay - 1, p.endDay, total)} fill="none" stroke={`url(#g-${p.id})`} strokeWidth={on ? 24 : 20} strokeLinecap="round" />
-                  <g transform={`translate(${mid.x} ${mid.y})`}>
-                    <PhaseGlyph id={p.id} color={p.id === 'regles' ? '#FFFFFF' : '#5A3E38'} />
-                  </g>
+                  <path d={arc(p.startDay - 1, p.endDay, total)} fill="none" stroke={`url(#g-${p.id})`} strokeWidth={on ? 20 : 16} strokeLinecap="round" />
                 </g>
-              );
-            })}
-            {/* Un point par jour ; un cœur quand la journée est notée */}
-            {Array.from({ length: total }, (_, i) => {
-              const d = i + 1;
-              const pos = at(d - 0.5, total, DOTS);
-              const iso = addDays(cycleStart, i);
-              return iso <= snapshot.today && data.journal[iso] ? (
-                <path
-                  key={d}
-                  transform={`translate(${pos.x} ${pos.y}) scale(0.85)`}
-                  d="M0 4.500C-6 .500-5-4-2.200-4-.800-4 0-2.600 0-2.200 0-2.600.800-4 2.200-4 5-4 6 .500 0 4.500z"
-                  fill={theme.accent}
-                />
-              ) : (
-                <circle key={d} cx={pos.x} cy={pos.y} r={d === day ? 3 : 1.8} fill={d <= todayDay ? theme.accentLight : 'var(--brun2)'} opacity={d <= todayDay ? 0.9 : 0.35} />
               );
             })}
             {/* Toucher l'anneau montre ce jour ; seule la poignée se glisse, pour laisser défiler la page */}
@@ -166,8 +143,8 @@ export function CycleRing({
             >
               <circle r="26" fill="transparent" />
               {preview === null && <circle className="ring-halo" r="17" fill={shade} />}
-              <circle r="16" fill="#FFFFFF" stroke={shade} strokeWidth="4" />
-              <path d="M0 7C-9 1-7.500-6-3.300-6-1.200-6 0-4 0-3.300 0-4 1.200-6 3.300-6 7.500-6 9 1 0 7z" fill={shade} />
+              <circle r="14" fill="#FFFFFF" stroke={shade} strokeWidth="4" />
+              <circle r="5" fill={shade} />
             </g>
           </>
         )}
@@ -177,7 +154,7 @@ export function CycleRing({
         {hasData ? (
           <>
             {phaseVisible && (
-              <svg key={phase.id} aria-hidden="true" className="phase-art" width="40" height="40" viewBox="-9 -9 18 18">
+              <svg key={phase.id} aria-hidden="true" width="40" height="40" viewBox="-9 -9 18 18">
                 <PhaseGlyph id={phase.id} color={shade} />
               </svg>
             )}

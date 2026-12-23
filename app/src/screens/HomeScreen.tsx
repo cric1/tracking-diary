@@ -7,7 +7,6 @@ import { Icon, type IconName } from '../components/Icons';
 import { InsightsModal } from '../components/InsightsModal';
 import { PastelBurst } from '../components/PastelBurst';
 import { PhaseModal } from '../components/PhaseModal';
-import { SkyDecor } from '../components/SkyDecor';
 import { CardTitle } from '../components/ui';
 import type { CycleAnalytics } from '../engine/analytics';
 import type { CycleFlag, CycleHistoryBar } from '../engine/cycleEngine';
@@ -16,7 +15,6 @@ import { getPackInfo } from '../engine/pill';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { AppData, CycleSnapshot, FlowId, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
-import { getSeason, greeting, isNight, sweetWord } from '../utils/sweetWords';
 import { hapticMedium, hapticSuccess, hapticTap } from '../utils/haptics';
 import { FLOW_LABELS, formatTime, MOOD_LABELS, plural } from '../utils/labels';
 
@@ -125,12 +123,9 @@ export function HomeScreen({
   const [burstKey, setBurstKey] = useState(0);
   const [pillBurstKey, setPillBurstKey] = useState(0);
   const [rippleKey, setRippleKey] = useState(0);
-  const [wordKey, setWordKey] = useState(0);
 
   const { hasData, isLate, isPeriodActive, showOvulation, currentPhase, unclosedPeriod } = snapshot;
 
-  const hour = new Date().getHours();
-  const season = getSeason(snapshot.today);
   const phaseDay = Math.min(snapshot.cycleDay, snapshot.cycleLength);
   const phaseIndex = snapshot.phases.findIndex((p) => p.id === currentPhase.id);
   const nextPhase = snapshot.phases[(phaseIndex + 1) % snapshot.phases.length];
@@ -184,14 +179,13 @@ export function HomeScreen({
           position: 'relative'
         }}
       >
-        <SkyDecor kind={isNight(hour) ? 'nuit' : season} />
         <div style={{ position: 'relative' }}>
         <div className="screen-header-row">
           <div>
             <h1 className="font-display" style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>
-              {greeting(hour)}
+              {formatDateFr(snapshot.today, true)}
             </h1>
-            <div className="screen-sub">{formatDateFr(snapshot.today, true)}</div>
+            <div className="screen-sub">Tracking Diary</div>
           </div>
           <button
             type="button"
@@ -210,7 +204,6 @@ export function HomeScreen({
         </div>
 
         <CycleRing
-          data={data}
           snapshot={snapshot}
           theme={theme}
           statusLabel={isLate ? inDays(snapshot.daysUntilNextPeriod) : null}
@@ -218,20 +211,6 @@ export function HomeScreen({
           onOpenPhase={setSelectedPhase}
           onOpenStatus={onEditCalendar}
         />
-
-        <button
-          type="button"
-          className="bubble"
-          aria-live="polite"
-          onClick={() => {
-            hapticTap();
-            setWordKey((n) => n + 1);
-          }}
-        >
-          <span key={wordKey} className="bubble-text">
-            {sweetWord(snapshot, hour, wordKey)}
-          </span>
-        </button>
         </div>
       </div>
 
@@ -444,7 +423,7 @@ export function HomeScreen({
                     onClick={() => setSelectedPhase(p)}
                     style={{ borderRadius: 12, padding: '8px 2px', color: 'var(--brun)', background: active ? p.bg : p.softBg, border: `1.5px solid ${active ? p.color : 'transparent'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
                   >
-                    <svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34" className={active ? 'phase-now' : undefined}>
+                    <svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34">
                       <circle r="16" fill={p.color} />
                       <PhaseGlyph id={p.id} color={p.id === 'regles' ? '#FFFFFF' : '#5A3E38'} />
                     </svg>
@@ -460,7 +439,7 @@ export function HomeScreen({
                   Prochaine phase : <strong style={{ color: 'var(--brun)' }}>{nextPhase.nom.toLowerCase()}</strong>, {inDays(daysToNextPhase).toLowerCase()}.{' '}
                 </>
               )}
-              {data.pill.enabled ? 'Sous pilule, l’ovulation est généralement bloquée : ces phases sont un simple repère.' : 'Dates estimées, à quelques jours près.'}
+              {data.pill.enabled ? 'Sous pilule, simple repère.' : 'Dates estimées.'}
             </p>
           </section>
         )}
