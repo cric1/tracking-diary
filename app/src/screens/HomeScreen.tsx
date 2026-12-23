@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { CycleHistoryModal } from '../components/CycleHistoryModal';
 import { Icon } from '../components/Icons';
+import { InsightsModal } from '../components/InsightsModal';
 import { PastelBurst } from '../components/PastelBurst';
 import { PhaseModal } from '../components/PhaseModal';
+import type { CycleAnalytics } from '../engine/analytics';
 import type { CycleHistoryBar } from '../engine/cycleEngine';
 import { formatDateFr, formatShortDateFr } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
@@ -33,6 +35,7 @@ export function HomeScreen({
   data,
   snapshot,
   trends,
+  analytics,
   historyBars,
   theme,
   onStartPeriod,
@@ -44,6 +47,7 @@ export function HomeScreen({
   data: AppData;
   snapshot: CycleSnapshot;
   trends: SymptomTrend[];
+  analytics: CycleAnalytics;
   historyBars: CycleHistoryBar[];
   theme: PastelTheme;
   onStartPeriod: () => void;
@@ -54,6 +58,7 @@ export function HomeScreen({
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseInfo | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
   const [pillBurstKey, setPillBurstKey] = useState(0);
   const [rippleKey, setRippleKey] = useState(0);
@@ -464,32 +469,55 @@ export function HomeScreen({
               >
                 <Icon name="spark" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
               </span>
-              <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.brun }}>Mes tendances</span>
-              <button
-                type="button"
-                onClick={() => setShowHistory(true)}
-                style={{
-                  marginLeft: 'auto',
-                  border: 0,
-                  borderRadius: 99,
-                  background: theme.accentSoft,
-                  color: theme.accentDark,
-                  padding: '3px 10px',
-                  fontSize: 11.5,
-                  fontWeight: 700
-                }}
-              >
-                Historique →
-              </button>
+              <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--brun)' }}>Mes tendances</span>
+              <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticTap();
+                    setShowInsights(true);
+                  }}
+                  style={{
+                    border: 0,
+                    borderRadius: 99,
+                    background: COLORS.sauge,
+                    color: COLORS.saugeDark,
+                    padding: '3px 10px',
+                    fontSize: 11.5,
+                    fontWeight: 700
+                  }}
+                >
+                  Analyses
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapticTap();
+                    setShowHistory(true);
+                  }}
+                  style={{
+                    border: 0,
+                    borderRadius: 99,
+                    background: theme.accentSoft,
+                    color: theme.accentDark,
+                    padding: '3px 10px',
+                    fontSize: 11.5,
+                    fontWeight: 700
+                  }}
+                >
+                  Historique →
+                </button>
+              </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, color: COLORS.brun2 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, color: 'var(--brun2)' }}>
+              <div style={{ color: 'var(--brun)', fontWeight: 500 }}>{analytics.dailyGuidance}</div>
               <div>
-                • Cycle moyen : <strong style={{ color: COLORS.brun }}>{snapshot.cycleLength} jours</strong> · Règles :{' '}
-                <strong style={{ color: COLORS.brun }}>{snapshot.periodLength} jours</strong>
+                • Cycle moyen : <strong style={{ color: 'var(--brun)' }}>{snapshot.cycleLength} jours</strong> · Règles :{' '}
+                <strong style={{ color: 'var(--brun)' }}>{snapshot.periodLength} jours</strong>
               </div>
               {trends.map((t) => (
                 <div key={t.label}>
-                  • <strong style={{ color: COLORS.brun }}>{t.label}</strong> — {t.detail}
+                  • <strong style={{ color: 'var(--brun)' }}>{t.label}</strong> — {t.detail}
                 </div>
               ))}
             </div>
@@ -595,6 +623,15 @@ export function HomeScreen({
           bars={historyBars}
           trends={trends}
           onClose={() => setShowHistory(false)}
+        />
+      )}
+
+      {showInsights && (
+        <InsightsModal
+          snapshot={snapshot}
+          analytics={analytics}
+          theme={theme}
+          onClose={() => setShowInsights(false)}
         />
       )}
     </div>

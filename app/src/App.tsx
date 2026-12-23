@@ -1,7 +1,10 @@
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
-import { Icon } from './components/Icons';
+import { LockScreen } from './components/LockScreen';
 import { Onboarding } from './components/Onboarding';
+import { computeCycleAnalytics } from './engine/analytics';
 import {
   addDays,
   computePersonalTrends,
@@ -13,15 +16,16 @@ import {
   toggleSinglePeriodDay
 } from './engine/cycleEngine';
 import { syncAllReminders, updateAndroidWidgetSummary } from './notifications/reminders';
-import { checkAndApplyOtaUpdate, initOta } from './updater/ota';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JournalScreen } from './screens/JournalScreen';
 import { PillScreen } from './screens/PillScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { clearAppData, createInitialData, loadAppData, saveAppData } from './storage/store';
-import { COLORS, THEMES } from './theme/themes';
+import { hashPin, verifyPin } from './storage/vault';
+import { THEMES } from './theme/themes';
 import type { AppData, FlowId, JournalEntry, PillConfig, TabId } from './types/cycle';
+import { checkAndApplyOtaUpdate, initOta } from './updater/ota';
 
 interface ToastState {
   message: string;
@@ -34,22 +38,58 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('accueil');
   const [journalDate, setJournalDate] = useState<string>(() => toIsoDate(new Date()));
   const [unlocked, setUnlocked] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const backgroundAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     initOta();
-    loadAppData().then((loaded) => {
+    loadAppData().then(async (loaded) => {
+      // Migration automatique d'un ancien PIN en clair vers PBKDF2-SHA256
+      if (loaded.settings.appLockEnabled && loaded.settings.appLockPin && !loaded.settings.appLockHash) {
+        const { hash, salt } = await hashPin(loaded.settings.appLockPin);
+        loaded = {
+          ...loaded,
+          settings: {
+            ...loaded.settings,
+            appLockPin: undefined,
+            appLockHash: hash,
+            appLockSalt: salt
+          }
+        };
+      }
       setData(loaded);
-      if (!loaded.settings.appLockEnabled || !loaded.settings.appLockPin) {
+      const hasLock = loaded.settings.appLockEnabled && Boolean(loaded.settings.appLockHash && loaded.settings.appLockSalt);
+      if (!hasLock) {
         setUnlocked(true);
       }
       // Vérification silencieuse de mise à jour OTA au lancement sur Android
       checkAndApplyOtaUpdate(loaded.settings.otaManifestUrl, true);
     });
   }, []);
+
+  // Verrouillage automatique au retour après 45 s en arrière-plan sur Android
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) {
+        backgroundAtRef.current = Date.now();
+      } else {
+        if (
+          backgroundAtRef.current &&
+          Date.now() - backgroundAtRef.current > 45_000 &&
+          data?.settings.appLockEnabled &&
+          data.settings.appLockHash
+        ) {
+          setUnlocked(false);
+        }
+        backgroundAtRef.current = null;
+      }
+    });
+    return () => {
+      handle.then((h) => h.remove());
+    };
+  }, [data?.settings.appLockEnabled, data?.settings.appLockHash]);
 
   const showToast = (next: ToastState) => {
     setToast(next);
@@ -64,6 +104,10 @@ export function App() {
   );
   const trends = useMemo(
     () => (data && snapshot ? computePersonalTrends(data, snapshot) : []),
+    [data, snapshot]
+  );
+  const analytics = useMemo(
+    () => (data && snapshot ? computeCycleAnalytics(data, snapshot) : null),
     [data, snapshot]
   );
   const historyBars = useMemo(
@@ -122,85 +166,22 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reminderFingerprint]);
 
-  if (!data || !snapshot) {
+  if (!data || !snapshot || !analytics) {
     return null;
   }
 
   const theme = THEMES[data.settings.theme] || THEMES.rose;
 
-  // Écran de verrouillage par code à 4 chiffres si activé
-  if (data.settings.appLockEnabled && data.settings.appLockPin && !unlocked) {
+  // Écran de verrouillage pastel avec pavé numérique et vérification PBKDF2-SHA256
+  if (data.settings.appLockEnabled && data.settings.appLockHash && data.settings.appLockSalt && !unlocked) {
+    const expectedHash = data.settings.appLockHash;
+    const expectedSalt = data.settings.appLockSalt;
     return (
-      <div
-        className="app-shell screen-enter"
-        style={{
-          padding: '48px 24px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 18,
-          background: `linear-gradient(180deg, ${theme.accentSoft} 0%, ${COLORS.bg} 45%)`
-        }}
-      >
-        <span
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: 18,
-            background: COLORS.card,
-            border: `1px solid ${COLORS.border}`,
-            boxShadow: 'var(--shadow)',
-            display: 'grid',
-            placeItems: 'center'
-          }}
-        >
-          <Icon name="lock" size={24} color={theme.accent} />
-        </span>
-        <div style={{ textAlign: 'center' }}>
-          <h1 className="font-display" style={{ margin: 0, fontSize: 22 }}>Tracking Diary</h1>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: COLORS.brun2 }}>
-            Entrez votre code à 4 chiffres
-          </p>
-        </div>
-        <input
-          type="password"
-          inputMode="numeric"
-          maxLength={4}
-          value={pinInput}
-          autoFocus
-          onChange={(e) => {
-            const val = e.target.value.replace(/\D/g, '').slice(0, 4);
-            setPinInput(val);
-            setPinError(false);
-            if (val.length === 4) {
-              if (val === data.settings.appLockPin) {
-                setUnlocked(true);
-              } else {
-                setPinError(true);
-                setPinInput('');
-              }
-            }
-          }}
-          placeholder="••••"
-          style={{
-            width: 160,
-            height: 48,
-            textAlign: 'center',
-            letterSpacing: '0.45em',
-            fontSize: 22,
-            borderRadius: 16,
-            border: `1.5px solid ${pinError ? COLORS.fonce : COLORS.border}`,
-            background: COLORS.card,
-            color: COLORS.brun
-          }}
-        />
-        {pinError && (
-          <span style={{ fontSize: 12.5, fontWeight: 700, color: COLORS.fonce }}>
-            Code incorrect, réessayez.
-          </span>
-        )}
-      </div>
+      <LockScreen
+        theme={theme}
+        onVerify={(pin) => verifyPin(pin, expectedHash, expectedSalt)}
+        onUnlocked={() => setUnlocked(true)}
+      />
     );
   }
 
@@ -383,6 +364,7 @@ export function App() {
           data={data}
           snapshot={snapshot}
           trends={trends}
+          analytics={analytics}
           historyBars={historyBars}
           theme={theme}
           onStartPeriod={handleStartPeriod}

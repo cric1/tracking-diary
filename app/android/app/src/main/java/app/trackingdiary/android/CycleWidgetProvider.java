@@ -41,7 +41,8 @@ public class CycleWidgetProvider extends AppWidgetProvider {
                 } else if (daysUntil == 0) {
                     nextText = "Règles prévues aujourd'hui";
                 } else {
-                    nextText = "Retard de " + Math.abs(daysUntil) + " j";
+                    int late = Math.abs(daysUntil);
+                    nextText = "Retard de " + late + (late > 1 ? " jours" : " jour");
                 }
             } catch (Exception ignored) {
                 // Keep defaults

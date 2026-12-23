@@ -50,8 +50,11 @@ export interface AppSettings {
   periodReminder2Days: boolean;
   cloudBackupEnabled: boolean;
   lastBackupAt?: string;
+  lastBackupIso?: string;
   appLockEnabled: boolean;
   appLockPin?: string;
+  appLockHash?: string;
+  appLockSalt?: string;
   customSignTags?: string[];
   otaManifestUrl?: string;
 }

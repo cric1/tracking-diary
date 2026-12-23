@@ -1,13 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icons';
 import { PastelSlider } from '../components/PastelSlider';
 import type { CycleHistoryBar } from '../engine/cycleEngine';
-import { decryptBackup, encryptBackup } from '../storage/store';
-import { APP_BUNDLE_VERSION, checkAndApplyOtaUpdate, DEFAULT_OTA_MANIFEST_URL } from '../updater/ota';
+import { diffDays, toIsoDate } from '../engine/cycleEngine';
+import { checkExactAlarmStatus, openExactAlarmSettings } from '../notifications/reminders';
+import {
+  decryptVerifiedBackup,
+  encryptVerifiedBackup,
+  hashPin,
+  listRecoverySnapshots,
+  restoreRecoverySnapshot
+} from '../storage/vault';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS, THEMES } from '../theme/themes';
 import type { AppData, ColorMode, CycleSnapshot, SymptomTrend, ThemeId } from '../types/cycle';
-import { hapticTap } from '../utils/haptics';
+import { APP_BUNDLE_VERSION, checkAndApplyOtaUpdate, DEFAULT_OTA_MANIFEST_URL } from '../updater/ota';
+import { hapticSuccess, hapticTap } from '../utils/haptics';
 
 function ToggleRow({
   checked,
@@ -61,28 +69,44 @@ export function SettingsScreen({
   onClearAll: () => void;
 }) {
   const [passphrase, setPassphrase] = useState('');
-  const [pinDraft, setPinDraft] = useState(data.settings.appLockPin ?? '');
+  const [pinDraft, setPinDraft] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [otaStatus, setOtaStatus] = useState<string | null>(null);
   const [checkingOta, setCheckingOta] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [exactAlarmStatus, setExactAlarmStatus] = useState<'granted' | 'denied' | 'web'>('web');
+  const [snapshots, setSnapshots] = useState(() => listRecoverySnapshots());
+
+  useEffect(() => {
+    checkExactAlarmStatus().then(setExactAlarmStatus);
+  }, []);
+
+  const todayIso = toIsoDate(new Date());
+  const daysSinceBackup = data.settings.lastBackupIso
+    ? diffDays(data.settings.lastBackupIso, todayIso)
+    : null;
+  const backupNeedsAttention = daysSinceBackup === null || daysSinceBackup > 14;
 
   const handleEncryptedExport = async () => {
-    if (passphrase.trim().length < 4) {
-      setStatusMsg('Entrez une phrase secrète (4 caractères minimum) pour chiffrer la sauvegarde.');
+    if (passphrase.trim().length < 6) {
+      setStatusMsg('Entrez une phrase secrète de 6 caractères minimum pour chiffrer la sauvegarde.');
       return;
     }
     try {
-      const encrypted = await encryptBackup(data, passphrase.trim());
+      const encrypted = await encryptVerifiedBackup(data, passphrase.trim());
       const blob = new Blob([encrypted], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `tracking-diary-sauvegarde-${new Date().toISOString().slice(0, 10)}.tdbackup`;
+      a.download = `tracking-diary-sauvegarde-${todayIso}.tdbackup`;
       a.click();
       URL.revokeObjectURL(url);
-      onUpdateSettings({ lastBackupAt: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) });
-      setStatusMsg('Sauvegarde chiffrée (AES-256-GCM) téléchargée.');
+      onUpdateSettings({
+        lastBackupAt: new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }),
+        lastBackupIso: todayIso
+      });
+      hapticSuccess();
+      setStatusMsg('Sauvegarde chiffrée (AES-256-GCM + SHA-256) téléchargée.');
     } catch {
       setStatusMsg('Impossible de créer la sauvegarde chiffrée.');
     }
@@ -96,11 +120,13 @@ export function SettingsScreen({
     }
     try {
       const text = await file.text();
-      const restored = await decryptBackup(text, passphrase.trim());
+      const restored = await decryptVerifiedBackup(text, passphrase.trim());
       onRestoreData(restored);
-      setStatusMsg('Données restaurées avec succès.');
+      setSnapshots(listRecoverySnapshots());
+      hapticSuccess();
+      setStatusMsg('Intégrité vérifiée · Données restaurées avec succès.');
     } catch {
-      setStatusMsg('Phrase secrète incorrecte ou fichier invalide.');
+      setStatusMsg('Phrase secrète incorrecte ou fichier corrompu.');
     }
   };
 
@@ -219,6 +245,42 @@ export function SettingsScreen({
             accent={theme.accent}
             onToggle={onTogglePillEnabled}
           />
+          {exactAlarmStatus === 'denied' && (
+            <div
+              style={{
+                marginTop: 8,
+                padding: '9px 11px',
+                borderRadius: 12,
+                background: COLORS.jaune,
+                border: '1px solid #F2DC96',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                fontSize: 12,
+                color: COLORS.brun
+              }}
+            >
+              <span>Alarmes exactes désactivées sur Android (rappels moins précis).</span>
+              <button
+                type="button"
+                onClick={() => openExactAlarmSettings()}
+                style={{
+                  flex: 'none',
+                  height: 30,
+                  padding: '0 10px',
+                  borderRadius: 9,
+                  border: 0,
+                  background: theme.accent,
+                  color: '#FFFFFF',
+                  fontSize: 11.5,
+                  fontWeight: 700
+                }}
+              >
+                Autoriser
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Ambiance pastel */}
@@ -306,7 +368,24 @@ export function SettingsScreen({
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.bleu, display: 'grid', placeItems: 'center' }}>
               <Icon name="cloud" size={13} color={COLORS.bleuInk} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Sauvegarde chiffrée</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Sauvegarde chiffrée</h2>
+            <span
+              style={{
+                marginLeft: 'auto',
+                fontSize: 11,
+                fontWeight: 700,
+                padding: '2px 8px',
+                borderRadius: 99,
+                background: backupNeedsAttention ? COLORS.jaune : COLORS.sauge,
+                color: backupNeedsAttention ? COLORS.jauneDark : COLORS.saugeDark
+              }}
+            >
+              {daysSinceBackup === null
+                ? 'À faire'
+                : daysSinceBackup === 0
+                  ? 'À jour'
+                  : `Il y a ${daysSinceBackup} j`}
+            </span>
           </div>
 
           <div
@@ -391,6 +470,58 @@ export function SettingsScreen({
           {statusMsg && (
             <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: theme.accentDark }}>{statusMsg}</div>
           )}
+
+          {/* Points de récupération locaux automatiques */}
+          {snapshots.length > 0 && (
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid var(--border)` }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--brun2)', marginBottom: 6 }}>
+                Points de récupération locaux ({snapshots.length}/5)
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                {snapshots.slice(0, 3).map((s) => (
+                  <div
+                    key={s.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '6px 9px',
+                      borderRadius: 10,
+                      background: 'var(--bg)',
+                      border: `1px solid var(--border)`,
+                      fontSize: 11.5
+                    }}
+                  >
+                    <span style={{ color: 'var(--brun2)' }}>
+                      {new Date(s.createdAt).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {s.periodsCount} cycles
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const restored = restoreRecoverySnapshot(s.id);
+                        if (restored) {
+                          hapticSuccess();
+                          onRestoreData(restored);
+                          setStatusMsg('Point de récupération restauré ✓');
+                        }
+                      }}
+                      style={{
+                        border: 0,
+                        background: theme.accentSoft,
+                        color: theme.accentDark,
+                        borderRadius: 8,
+                        padding: '3px 8px',
+                        fontSize: 11,
+                        fontWeight: 700
+                      }}
+                    >
+                      Restaurer
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Confidentialité */}
@@ -404,16 +535,21 @@ export function SettingsScreen({
 
           <ToggleRow
             checked={data.settings.appLockEnabled}
-            label="Verrouiller l’app"
-            sub="Code à 4 chiffres à l’ouverture"
+            label="Verrouiller l’app (PBKDF2)"
+            sub="Code à 4 chiffres haché + verrouillage auto en arrière-plan"
             accent={theme.accent}
             onToggle={() => {
+              hapticTap();
               if (data.settings.appLockEnabled) {
-                onUpdateSettings({ appLockEnabled: false, appLockPin: undefined });
+                onUpdateSettings({
+                  appLockEnabled: false,
+                  appLockPin: undefined,
+                  appLockHash: undefined,
+                  appLockSalt: undefined
+                });
                 setPinDraft('');
               } else {
-                onUpdateSettings({ appLockEnabled: true, appLockPin: pinDraft.length === 4 ? pinDraft : '1234' });
-                if (pinDraft.length !== 4) setPinDraft('1234');
+                onUpdateSettings({ appLockEnabled: true });
               }
             }}
           />
@@ -427,22 +563,47 @@ export function SettingsScreen({
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '').slice(0, 4);
                   setPinDraft(val);
-                  if (val.length === 4) onUpdateSettings({ appLockPin: val });
                 }}
-                placeholder="Code 4 chiffres"
+                placeholder={data.settings.appLockHash ? 'Nouveau code (4 chiffres)' : 'Définir un code (4 chiffres)'}
                 style={{
                   flex: 1,
                   height: 36,
                   borderRadius: 11,
-                  border: `1px solid ${COLORS.border}`,
-                  background: COLORS.bg,
+                  border: `1px solid var(--border)`,
+                  background: 'var(--bg)',
                   padding: '0 10px',
                   fontSize: 13
                 }}
               />
-              <span style={{ fontSize: 11.5, color: COLORS.brun2 }}>
-                {pinDraft.length === 4 ? 'Code actif ✓' : '4 chiffres requis'}
-              </span>
+              <button
+                type="button"
+                disabled={pinDraft.length !== 4}
+                onClick={async () => {
+                  if (pinDraft.length !== 4) return;
+                  const { hash, salt } = await hashPin(pinDraft);
+                  onUpdateSettings({
+                    appLockEnabled: true,
+                    appLockPin: undefined,
+                    appLockHash: hash,
+                    appLockSalt: salt
+                  });
+                  setPinDraft('');
+                  hapticSuccess();
+                  setStatusMsg('Code PIN sécurisé (haché PBKDF2-SHA256) enregistré ✓');
+                }}
+                style={{
+                  height: 36,
+                  padding: '0 12px',
+                  borderRadius: 11,
+                  border: 0,
+                  background: pinDraft.length === 4 ? theme.accent : 'var(--border)',
+                  color: pinDraft.length === 4 ? '#FFFFFF' : 'var(--brun2)',
+                  fontSize: 12,
+                  fontWeight: 700
+                }}
+              >
+                {data.settings.appLockHash ? 'Changer' : 'Activer'}
+              </button>
             </div>
           )}
 

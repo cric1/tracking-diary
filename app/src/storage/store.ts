@@ -1,6 +1,7 @@
 import { Preferences } from '@capacitor/preferences';
 import type { AppData } from '../types/cycle';
 import { addDays, toIsoDate } from '../engine/cycleEngine';
+import { saveRecoverySnapshot, validateAndMigrateData } from './vault';
 
 const STORAGE_KEY = 'tracking_diary_data_v1';
 
@@ -49,8 +50,7 @@ export async function loadAppData(): Promise<AppData> {
   try {
     const { value } = await Preferences.get({ key: STORAGE_KEY });
     if (value) {
-      const parsed = JSON.parse(value) as AppData;
-      if (parsed && parsed.version === 1) return parsed;
+      return validateAndMigrateData(JSON.parse(value), () => createInitialData());
     }
   } catch {
     // Fallback localStorage on web
@@ -59,8 +59,7 @@ export async function loadAppData(): Promise<AppData> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as AppData;
-      if (parsed && parsed.version === 1) return parsed;
+      return validateAndMigrateData(JSON.parse(raw), () => createInitialData());
     }
   } catch {
     // Ignore storage read errors
@@ -73,6 +72,9 @@ export async function saveAppData(data: AppData): Promise<void> {
   const serialized = JSON.stringify(data);
   try {
     localStorage.setItem(STORAGE_KEY, serialized);
+    if (data.settings.onboardingDone) {
+      saveRecoverySnapshot(data);
+    }
   } catch {
     // Ignore quota errors
   }

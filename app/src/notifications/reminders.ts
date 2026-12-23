@@ -119,6 +119,25 @@ export async function syncAllReminders(data: AppData, snapshot: CycleSnapshot): 
   }
 }
 
+export async function checkExactAlarmStatus(): Promise<'granted' | 'denied' | 'web'> {
+  if (!Capacitor.isNativePlatform()) return 'web';
+  try {
+    const res = await LocalNotifications.checkExactNotificationSetting();
+    return res.exact_alarm === 'granted' ? 'granted' : 'denied';
+  } catch {
+    return 'granted';
+  }
+}
+
+export async function openExactAlarmSettings(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await LocalNotifications.changeExactNotificationSetting();
+  } catch {
+    // Ignore on older Android versions
+  }
+}
+
 export async function updateAndroidWidgetSummary(snapshot: CycleSnapshot): Promise<void> {
   // Sauvegarde un résumé léger dans SharedPreferences (lu par CycleWidgetProvider.kt sur Android)
   try {
