@@ -4,16 +4,8 @@ import type { PastelTheme } from '../theme/themes';
 import type { CycleSnapshot, PhaseInfo } from '../types/cycle';
 import { hapticTap } from '../utils/haptics';
 
-const C = 140;
-const R = 119;
-
-/** Dégradés doux : début et fin de chaque arc. */
-const SHADES: Record<PhaseInfo['id'], [string, string]> = {
-  regles: ['#E58AA8', '#C44674'],
-  folliculaire: ['#F9D3DE', '#EFA3BA'],
-  ovulation: ['#B9D9AF', '#7FAE72'],
-  luteale: ['#F8E09A', '#E8BB48']
-};
+const C = 116;
+const R = 98;
 
 function at(day: number, total: number, r: number) {
   const rad = ((day / total) * 360 - 90) * (Math.PI / 180);
@@ -21,10 +13,10 @@ function at(day: number, total: number, r: number) {
 }
 
 function arc(from: number, to: number, total: number): string {
-  // Demi-largeur du trait retirée aux deux bouts : les extrémités rondes ne se chevauchent pas
-  const pad = (11.5 / (2 * Math.PI * R)) * total;
-  const a = at(Math.min(from + pad, (from + to) / 2 - 0.01), total, R);
-  const b = at(Math.max(to - pad, (from + to) / 2 + 0.01), total, R);
+  // 3 degrés retirés à chaque bout pour séparer les phases
+  const pad = total / 120;
+  const a = at(from + pad, total, R);
+  const b = at(to - pad, total, R);
   return `M${a.x.toFixed(2)} ${a.y.toFixed(2)}A${R} ${R} 0 ${(to - from) / total > 0.5 ? 1 : 0} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
 }
 
@@ -53,7 +45,7 @@ export function CycleRing({
   const day = preview ?? todayDay;
   const phase = preview === null ? snapshot.currentPhase : getPhaseForDay(phases, preview);
   const phaseVisible = showPhases || phase.id === 'regles';
-  const shade = phaseVisible ? SHADES[phase.id][1] : theme.accent;
+  const shade = phaseVisible ? phase.color : theme.accent;
   const cycleStart = addDays(snapshot.today, 1 - snapshot.cycleDay);
   const shownDate = formatShortDateFr(preview === null ? snapshot.today : addDays(cycleStart, preview - 1));
   const mark = at(day - 0.5, total, R);
@@ -77,22 +69,10 @@ export function CycleRing({
   };
 
   return (
-    <div style={{ position: 'relative', width: 280, height: 280, margin: '4px auto 0' }}>
+    <div style={{ position: 'relative', width: 232, height: 232, margin: '16px auto 8px' }}>
       {rippleKey > 0 && <div key={rippleKey} className="ring-ripple" style={{ borderColor: theme.accent }} />}
-      <svg ref={svg} width="280" height="280" viewBox="0 0 280 280" style={{ display: 'block', overflow: 'visible' }}>
-        <defs>
-          {phases.map((p) => {
-            const a = at(p.startDay - 1, total, R);
-            const b = at(p.endDay, total, R);
-            return (
-              <linearGradient key={p.id} id={`g-${p.id}`} gradientUnits="userSpaceOnUse" x1={a.x} y1={a.y} x2={b.x} y2={b.y}>
-                <stop offset="0%" stopColor={SHADES[p.id][0]} />
-                <stop offset="100%" stopColor={SHADES[p.id][1]} />
-              </linearGradient>
-            );
-          })}
-        </defs>
-        <circle cx={C} cy={C} r={R} fill="none" stroke="var(--ring-track)" strokeWidth="16" />
+      <svg ref={svg} width="232" height="232" viewBox="0 0 232 232" style={{ display: 'block', overflow: 'visible' }}>
+        <circle cx={C} cy={C} r={R} fill="none" stroke="var(--ring-track)" strokeWidth="15" />
 
         {hasData && (
           <>
@@ -100,7 +80,7 @@ export function CycleRing({
               const on = !showPhases || (preview === null && statusLabel !== null) || p.id === phase.id;
               return (
                 <g key={p.id} className="ring-phase" style={{ animationDelay: `${i * 90}ms`, opacity: on ? 1 : 0.4 }}>
-                  <path d={arc(p.startDay - 1, p.endDay, total)} fill="none" stroke={`url(#g-${p.id})`} strokeWidth={on ? 22 : 14} strokeLinecap="round" />
+                  <path d={arc(p.startDay - 1, p.endDay, total)} fill="none" stroke={p.color} strokeWidth="15" strokeLinecap="round" />
                 </g>
               );
             })}
@@ -141,9 +121,9 @@ export function CycleRing({
               onPointerCancel={() => setDragging(false)}
             >
               <circle r="26" fill="transparent" />
-              {preview === null && <circle className="ring-halo" r="17" fill={shade} />}
-              <circle r="14" fill="#FFFFFF" stroke={shade} strokeWidth="4" />
-              <circle r="5" fill={shade} />
+              {preview === null && <circle className="ring-halo" r="13" fill={shade} />}
+              <circle r="10" fill="var(--card)" stroke={shade} strokeWidth="3.5" />
+              <circle r="3.5" fill={shade} />
             </g>
           </>
         )}
@@ -153,11 +133,11 @@ export function CycleRing({
         {hasData ? (
           <>
             <span className="screen-sub">{preview !== null ? shownDate : isPeriodActive ? 'Règles, jour' : 'Jour du cycle'}</span>
-            <span className="font-display" style={{ fontSize: 60, lineHeight: 1, color: theme.accentInk }}>
+            <span className="font-display" style={{ fontSize: 56, lineHeight: 1, color: theme.accentInk }}>
               {preview ?? (isPeriodActive ? snapshot.activePeriodDay : snapshot.cycleDay)}
             </span>
             {preview === null && statusLabel ? (
-              <button type="button" className="hit ring-chip" style={{ color: 'var(--jaune-ink)', background: 'var(--jaune)', fontSize: 13, padding: '4px 12px' }} onClick={onOpenStatus}>
+              <button type="button" className="hit ring-chip" style={{ color: 'var(--jaune-ink)', background: 'var(--jaune)' }} onClick={onOpenStatus}>
                 {statusLabel}
               </button>
             ) : (

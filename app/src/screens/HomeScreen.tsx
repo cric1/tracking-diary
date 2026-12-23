@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { PhaseGlyph } from '../components/PhaseArt';
 import { CycleHistoryModal } from '../components/CycleHistoryModal';
 import { CycleRing } from '../components/CycleRing';
-import { Garden } from '../components/Garden';
 import { Icon, type IconName } from '../components/Icons';
 import { InsightsModal } from '../components/InsightsModal';
 import { PastelBurst } from '../components/PastelBurst';
@@ -97,8 +95,7 @@ export function HomeScreen({
   onQuickFlow,
   onQuickTogglePill,
   onEditCalendar,
-  onNavigate,
-  onOpenDay
+  onNavigate
 }: {
   data: AppData;
   snapshot: CycleSnapshot;
@@ -115,7 +112,6 @@ export function HomeScreen({
   onQuickTogglePill: () => void;
   onEditCalendar: () => void;
   onNavigate: (tab: TabId) => void;
-  onOpenDay: (iso: string) => void;
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseInfo | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -319,7 +315,7 @@ export function HomeScreen({
               ink={COLORS.fonceDark}
               right={<span style={{ display: 'block', padding: '8px 0', fontSize: 13, color: 'var(--brun2)' }}>Cycle de {snapshot.cycleLength} jours</span>}
             >
-              Mes phases
+              Phases
             </CardTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
               {snapshot.phases.map((p) => {
@@ -334,10 +330,7 @@ export function HomeScreen({
                     onClick={() => setSelectedPhase(p)}
                     style={{ borderRadius: 12, padding: '8px 2px', color: active ? ink : 'var(--brun)', background: active ? p.color : p.softBg, border: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
                   >
-                    <svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34">
-                      <circle r="16" fill={active ? '#FFFFFF' : p.color} />
-                      <PhaseGlyph id={p.id} color={active ? (p.id === 'regles' ? p.color : '#5A3E38') : ink} />
-                    </svg>
+                    <span style={{ width: 9, height: 9, borderRadius: '50%', background: active ? ink : p.color }} />
                     <span style={{ fontWeight: 700, lineHeight: 1.2 }}>{p.nom}</span>
                     <span style={{ color: active ? ink : 'var(--brun2)', fontWeight: active ? 700 : undefined }}>{p.shortRange}</span>
                   </button>
@@ -448,21 +441,19 @@ export function HomeScreen({
           </div>
         )}
 
-        <section className="pastel-card" style={{ background: 'var(--bleu-soft)', border: `1px solid ${COLORS.bleuBorder}`, padding: '12px 16px' }}>
-          <button
-            type="button"
-            onClick={() => onNavigate('journal')}
-            style={{ width: '100%', minHeight: 44, border: 0, background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', gap: 12, color: 'var(--brun)', textAlign: 'left' }}
-          >
-            <IconTile name="jour" color={COLORS.bleuInk} size={36} />
-            <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 15, fontWeight: 700 }}>Mon journal du jour</span>
-              <span style={{ fontSize: 13, color: 'var(--brun2)' }}>{todaySummary}</span>
-            </span>
-            <Icon name="right" size={18} color="var(--brun2)" strokeWidth={2} />
-          </button>
-          <Garden journal={data.journal} todayIso={snapshot.today} onOpenDay={onOpenDay} />
-        </section>
+        <button
+          type="button"
+          onClick={() => onNavigate('journal')}
+          className="pastel-card"
+          style={{ background: 'var(--bleu-soft)', border: `1px solid ${COLORS.bleuBorder}`, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, color: 'var(--brun)', textAlign: 'left' }}
+        >
+          <IconTile name="jour" color={COLORS.bleuInk} size={36} />
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>Mon journal du jour</span>
+            <span style={{ fontSize: 13, color: 'var(--brun2)' }}>{todaySummary}</span>
+          </span>
+          <Icon name="right" size={18} color="var(--brun2)" strokeWidth={2} />
+        </button>
 
         {(snapshot.completedCyclesCount > 0 || trends.length > 0) && (
           <section className="card" style={{ padding: 16 }}>

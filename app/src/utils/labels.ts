@@ -26,12 +26,3 @@ export function formatTime(mins: number): string {
   const m = mins % 60;
   return `${Math.floor(mins / 60)} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
 }
-
-/** Couleur de chaque humeur : fleurs du jardin et points du calendrier. */
-export const MOOD_COLORS: Record<MoodId, string> = {
-  joie: '#EFC95C',
-  calme: '#94BC88',
-  fatigue: '#9CC6E4',
-  irritee: '#EE94AF',
-  triste: '#8FAFD0'
-};

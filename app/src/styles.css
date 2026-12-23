@@ -340,13 +340,9 @@ a:focus-visible,
   animation: backdropFade 0.5s ease-out backwards;
 }
 
-.ring-phase path {
-  transition: stroke-width 0.25s ease-out;
-}
-
 .ring-center {
   position: absolute;
-  inset: 50px;
+  inset: 30px;
   border-radius: 50%;
   background: var(--ring-center);
   box-shadow: 0 6px 22px rgba(74, 51, 45, 0.08);
@@ -359,11 +355,11 @@ a:focus-visible,
 }
 
 .ring-chip {
-  margin-top: 8px;
+  margin-top: 4px;
   border: 0;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 4px 16px;
+  padding: 4px 12px;
   border-radius: 99px;
   white-space: nowrap;
 }
@@ -375,33 +371,6 @@ a:focus-visible,
 .ring-handle:focus-visible circle:first-of-type {
   stroke: var(--brun);
   stroke-width: 2;
-}
-
-.garden {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin: 4px -8px -4px;
-}
-
-.garden button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--brun2);
-  font-size: 12px;
-}
-
-.garden-flower {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: bloom 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
-}
-
-@keyframes bloom {
-  from { transform: scale(0.2); opacity: 0; }
 }
 
 .ring-ripple {
@@ -499,7 +468,6 @@ a:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .screen-enter, .page > *,
   .ring-phase, .ring-ripple, .burst-particle, .pop-active,
-  .garden-flower,
   .ring-halo, .modal-backdrop, .modal-sheet, .toast-bar {
     animation: none !important;
   }

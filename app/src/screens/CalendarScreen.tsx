@@ -14,10 +14,10 @@ import {
 } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
-import type { MoodId, AppData, CalendarDayKind, CycleSnapshot } from '../types/cycle';
+import type { AppData, CalendarDayKind, CycleSnapshot } from '../types/cycle';
 import { useBackClose } from '../utils/backStack';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
-import { FLOW_LABELS, MOOD_COLORS, MOOD_LABELS, plural } from '../utils/labels';
+import { FLOW_LABELS, MOOD_LABELS, plural } from '../utils/labels';
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
@@ -244,7 +244,7 @@ export function CalendarScreen({
                     </span>
                     {hasJournal && (
                       <span
-                        style={{ position: 'absolute', bottom: 0, right: 4, width: 11, height: 11, borderRadius: '50%', border: '2px solid var(--card)', background: MOOD_COLORS[data.journal[iso].mood as MoodId] ?? COLORS.fonceDark }}
+                        style={{ position: 'absolute', bottom: 7, width: 4, height: 4, borderRadius: '50%', background: k === 'period_logged' ? '#FFFFFF' : COLORS.fonceDark }}
                       />
                     )}
                   </button>
