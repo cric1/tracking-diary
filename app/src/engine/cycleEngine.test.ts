@@ -107,6 +107,21 @@ describe('cycleEngine', () => {
     expect(getCalendarDayKind('2026-12-22', data, snap)).toBe('ovulation_predicted');
   });
 
+  it('exits active period mode immediately when endDate is set to today', () => {
+    const data = makeData({
+      periods: [{ id: 'p1', startDate: '2026-12-20', endDate: '2026-12-22' }]
+    });
+    const snap = getCycleSnapshot(data, '2026-12-22');
+    expect(snap.isPeriodActive).toBe(false);
+  });
+
+  it('predicts periods even 10 months into the future on the calendar', () => {
+    const data = makeData();
+    const snap = getCycleSnapshot(data, '2026-12-22');
+    // 10 cycles of 28 days after 2026-12-08 = 2027-09-14
+    expect(getCalendarDayKind('2027-09-14', data, snap)).toBe('period_predicted');
+  });
+
   it('detects personal pre-period symptom trends', () => {
     const data = makeData({
       journal: {

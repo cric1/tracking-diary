@@ -36,6 +36,7 @@ function ToggleRow({
 export function SettingsScreen({
   data,
   theme,
+  onBack,
   onUpdateSettings,
   onTogglePillEnabled,
   onRestoreData,
@@ -43,12 +44,14 @@ export function SettingsScreen({
 }: {
   data: AppData;
   theme: PastelTheme;
+  onBack: () => void;
   onUpdateSettings: (patch: Partial<AppData['settings']>) => void;
   onTogglePillEnabled: () => void;
   onRestoreData: (restored: AppData) => void;
   onClearAll: () => void;
 }) {
   const [passphrase, setPassphrase] = useState('');
+  const [pinDraft, setPinDraft] = useState(data.settings.appLockPin ?? '');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -101,17 +104,40 @@ export function SettingsScreen({
   };
 
   return (
-    <div>
+    <div className="screen-enter">
       <div
         style={{
           background: `linear-gradient(180deg, #FAD8E1 0%, #FDEEF2 52%, ${COLORS.bg} 100%)`,
-          padding: '18px 20px 14px'
+          padding: '18px 20px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12
         }}
       >
-        <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>Préférences et confidentialité</div>
-        <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
-          Réglages
-        </h1>
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Retour à l'accueil"
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: '50%',
+            border: `1px solid ${COLORS.border}`,
+            background: COLORS.card,
+            color: COLORS.brun,
+            display: 'grid',
+            placeItems: 'center',
+            boxShadow: 'var(--shadow)'
+          }}
+        >
+          <Icon name="left" size={18} />
+        </button>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>Préférences et confidentialité</div>
+          <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+            Réglages
+          </h1>
+        </div>
       </div>
 
       <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
@@ -346,10 +372,46 @@ export function SettingsScreen({
           <ToggleRow
             checked={data.settings.appLockEnabled}
             label="Verrouiller l’app"
-            sub="Code rapide à l’ouverture"
+            sub="Code à 4 chiffres à l’ouverture"
             accent={theme.accent}
-            onToggle={() => onUpdateSettings({ appLockEnabled: !data.settings.appLockEnabled })}
+            onToggle={() => {
+              if (data.settings.appLockEnabled) {
+                onUpdateSettings({ appLockEnabled: false, appLockPin: undefined });
+                setPinDraft('');
+              } else {
+                onUpdateSettings({ appLockEnabled: true, appLockPin: pinDraft.length === 4 ? pinDraft : '1234' });
+                if (pinDraft.length !== 4) setPinDraft('1234');
+              }
+            }}
           />
+          {data.settings.appLockEnabled && (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                value={pinDraft}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, '').slice(0, 4);
+                  setPinDraft(val);
+                  if (val.length === 4) onUpdateSettings({ appLockPin: val });
+                }}
+                placeholder="Code 4 chiffres"
+                style={{
+                  flex: 1,
+                  height: 36,
+                  borderRadius: 11,
+                  border: `1px solid ${COLORS.border}`,
+                  background: COLORS.bg,
+                  padding: '0 10px',
+                  fontSize: 13
+                }}
+              />
+              <span style={{ fontSize: 11.5, color: COLORS.brun2 }}>
+                {pinDraft.length === 4 ? 'Code actif ✓' : '4 chiffres requis'}
+              </span>
+            </div>
+          )}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button

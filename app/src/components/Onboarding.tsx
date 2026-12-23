@@ -73,7 +73,7 @@ export function Onboarding({
               type="date"
               value={lastPeriodStart}
               max={today}
-              onChange={(e) => setLastPeriodStart(e.target.value)}
+              onChange={(e) => setLastPeriodStart(e.target.value || today)}
               style={{
                 width: '100%',
                 height: 46,

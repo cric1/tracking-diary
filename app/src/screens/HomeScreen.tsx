@@ -64,16 +64,18 @@ export function HomeScreen({
   const ovuMain =
     snapshot.currentPhase.id === 'ovulation'
       ? 'En cours'
-      : snapshot.daysUntilOvulation > 0
-        ? `Dans ${snapshot.daysUntilOvulation} jours`
-        : 'Passée';
+      : snapshot.daysUntilOvulation === 1
+        ? 'Demain'
+        : snapshot.daysUntilOvulation > 1
+          ? `Dans ${snapshot.daysUntilOvulation} jours`
+          : 'Passée';
 
   const softStripeBg = `linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, ${COLORS.bg} 100%), repeating-linear-gradient(90deg, ${theme.stripeA} 0 20px, ${theme.stripeB} 20px 40px)`;
 
   const pillTakenToday = data.pill.takenDates.includes(snapshot.today);
 
   return (
-    <div>
+    <div className="screen-enter">
       {/* Haut rayé très pâle (v4) + anneau épuré des 4 phases */}
       <div style={{ background: softStripeBg, padding: '18px 20px 8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -119,6 +121,7 @@ export function HomeScreen({
                 strokeLinecap="round"
               />
             ))}
+            <circle className="ring-halo" cx={mx} cy={my} r="13" fill={snapshot.currentPhase.color} />
             <circle cx={mx} cy={my} r="10" fill={COLORS.card} stroke={snapshot.currentPhase.color} strokeWidth="3.5" />
             <circle cx={mx} cy={my} r="3.5" fill={snapshot.currentPhase.color} />
           </svg>
@@ -148,7 +151,11 @@ export function HomeScreen({
             >
               {snapshot.isPeriodActive ? 'Règles · Jour' : 'Jour du cycle'}
             </span>
-            <span className="font-display" style={{ fontSize: 56, lineHeight: 1, color: theme.accent }}>
+            <span
+              key={snapshot.isPeriodActive ? `p-${snapshot.activePeriodDay}` : `c-${snapshot.cycleDay}`}
+              className="font-display day-pop"
+              style={{ fontSize: 56, lineHeight: 1, color: theme.accent }}
+            >
               {snapshot.isPeriodActive ? snapshot.activePeriodDay : snapshot.cycleDay}
             </span>
             <button

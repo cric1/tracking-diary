@@ -1,17 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import {
+  formatDateFr,
   formatMonthYearFr,
   getCalendarDayKind,
   parseIsoDate,
   toIsoDate
 } from '../engine/cycleEngine';
+import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
-import type { AppData, CycleSnapshot } from '../types/cycle';
+import type { AppData, CalendarDayKind, CycleSnapshot } from '../types/cycle';
 
 function buildMonthCells(year: number, monthIndex: number) {
   const firstDay = new Date(year, monthIndex, 1, 12, 0, 0);
-  const offset = firstDay.getDay(); // 0 = Dimanche
+  const offset = firstDay.getDay();
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const cells: (string | null)[] = Array.from({ length: offset }, () => null);
   for (let d = 1; d <= daysInMonth; d++) {
@@ -20,152 +22,213 @@ function buildMonthCells(year: number, monthIndex: number) {
   return cells;
 }
 
+const KIND_LABELS: Record<CalendarDayKind, { text: string; bg: string; ink: string }> = {
+  period_logged: { text: 'Règles notées', bg: COLORS.rose, ink: COLORS.fonceDark },
+  period_predicted: { text: 'Règles prévues', bg: COLORS.rose, ink: COLORS.fonceDark },
+  ovulation_predicted: { text: 'Ovulation prévue', bg: COLORS.sauge, ink: COLORS.saugeDark },
+  fertile_predicted: { text: 'Fenêtre fertile estimée', bg: '#F1F8EE', ink: COLORS.saugeDark },
+  none: { text: 'Jour du cycle', bg: COLORS.bg, ink: COLORS.brun2 }
+};
+
 export function CalendarScreen({
   data,
   snapshot,
+  theme,
   onSelectDateForJournal,
   onTogglePeriodDate
 }: {
   data: AppData;
   snapshot: CycleSnapshot;
+  theme: PastelTheme;
   onSelectDateForJournal: (iso: string) => void;
   onTogglePeriodDate: (iso: string) => void;
 }) {
   const todayDate = parseIsoDate(snapshot.today);
-  const [baseMonthOffset, setBaseMonthOffset] = useState(0);
+  const [pastMonths, setPastMonths] = useState(5);
+  const [futureMonths, setFutureMonths] = useState(6);
   const [editPeriodsMode, setEditPeriodsMode] = useState(false);
+  const [sheetDate, setSheetDate] = useState<string | null>(null);
+  const currentMonthRef = useRef<HTMLElement | null>(null);
 
-  const m1Date = new Date(todayDate.getFullYear(), todayDate.getMonth() + baseMonthOffset, 1, 12, 0, 0);
-  const m2Date = new Date(todayDate.getFullYear(), todayDate.getMonth() + baseMonthOffset + 1, 1, 12, 0, 0);
+  useEffect(() => {
+    // Centrer directement sur le mois en cours à l'ouverture
+    currentMonthRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }, []);
 
-  const months = [
-    { year: m1Date.getFullYear(), month: m1Date.getMonth(), badgeBg: COLORS.rose, badgeInk: COLORS.fonce },
-    { year: m2Date.getFullYear(), month: m2Date.getMonth(), badgeBg: COLORS.sauge, badgeInk: COLORS.saugeDark }
-  ];
+  const scrollToToday = () => {
+    currentMonthRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const monthOffsets: number[] = [];
+  for (let i = -pastMonths; i <= futureMonths; i++) monthOffsets.push(i);
 
   const legend = [
-    { style: { background: COLORS.fonce }, label: 'Règles notées' },
-    { style: { background: COLORS.rose, border: `2px dashed ${COLORS.fonce}` }, label: 'Règles prévues' },
-    { style: { background: COLORS.sauge, border: `2px dashed ${COLORS.saugeDark}` }, label: 'Ovulation prévue' },
-    { style: { background: '#F4F9F2', border: `1.5px dotted ${COLORS.saugeMid}` }, label: 'Fenêtre fertile' },
-    { style: { background: COLORS.card, border: `2px solid ${COLORS.brun}` }, label: 'Aujourd’hui' }
+    { style: { background: COLORS.fonce }, label: 'Notées' },
+    { style: { background: COLORS.rose, border: `2px dashed ${COLORS.fonce}` }, label: 'Prévues' },
+    { style: { background: COLORS.sauge, border: `2px dashed ${COLORS.saugeDark}` }, label: 'Ovulation' },
+    { style: { background: '#F4F9F2', border: `1.5px dotted ${COLORS.saugeMid}` }, label: 'Fertile' }
   ];
 
+  const sheetKind = sheetDate ? getCalendarDayKind(sheetDate, data, snapshot) : null;
+  const sheetEntry = sheetDate ? data.journal[sheetDate] : undefined;
+
   return (
-    <div>
+    <div className="screen-enter">
+      {/* En-tête collant avec accès rapide Aujourd'hui + Modifier + Légende compacte */}
       <div
         style={{
-          background: `linear-gradient(180deg, #D2E7F7 0%, #EBF4FC 52%, ${COLORS.bg} 100%)`,
-          padding: '18px 20px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10
+          position: 'sticky',
+          top: 0,
+          zIndex: 20,
+          background: `linear-gradient(180deg, #D2E7F7 0%, #EBF4FC 60%, rgba(255,251,249,0.97) 100%)`,
+          backdropFilter: 'blur(10px)',
+          padding: '16px 18px 10px',
+          borderBottom: `1px solid ${COLORS.border}`
         }}
       >
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>Vue sur plusieurs mois</div>
-          <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
-            Calendrier
-          </h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: COLORS.brun2 }}>
+              {pastMonths + futureMonths + 1} mois disponibles
+            </div>
+            <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+              Calendrier
+            </h1>
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              onClick={scrollToToday}
+              style={{
+                height: 34,
+                padding: '0 11px',
+                borderRadius: 12,
+                border: `1px solid ${COLORS.border}`,
+                background: COLORS.card,
+                color: COLORS.brun,
+                fontSize: 12,
+                fontWeight: 700,
+                boxShadow: 'var(--shadow)'
+              }}
+            >
+              Aujourd’hui
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditPeriodsMode((v) => !v)}
+              style={{
+                height: 34,
+                padding: '0 11px',
+                borderRadius: 12,
+                border: 0,
+                background: editPeriodsMode ? theme.accent : theme.accentSoft,
+                color: editPeriodsMode ? '#FFFFFF' : theme.accentDark,
+                fontSize: 12,
+                fontWeight: 700
+              }}
+            >
+              {editPeriodsMode ? 'Terminer' : 'Modifier règles'}
+            </button>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button
-            type="button"
-            aria-label="Mois précédents"
-            onClick={() => setBaseMonthOffset((v) => v - 1)}
+
+        {/* Légende compacte toujours visible */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', marginTop: 9, fontSize: 11.5, fontWeight: 600, color: COLORS.brun2 }}>
+          {legend.map((item) => (
+            <span key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ width: 12, height: 12, borderRadius: '50%', display: 'inline-block', ...item.style }} />
+              {item.label}
+            </span>
+          ))}
+        </div>
+
+        {editPeriodsMode && (
+          <div
             style={{
-              width: 36,
-              height: 36,
-              border: `1px solid ${COLORS.border}`,
-              borderRadius: '50%',
-              background: COLORS.card,
-              color: COLORS.brun,
-              display: 'grid',
-              placeItems: 'center',
-              boxShadow: 'var(--shadow)'
+              marginTop: 8,
+              borderRadius: 10,
+              background: COLORS.rose,
+              padding: '6px 10px',
+              fontSize: 12,
+              fontWeight: 600,
+              color: COLORS.fonceDark
             }}
           >
-            <Icon name="left" size={17} />
-          </button>
-          <button
-            type="button"
-            aria-label="Mois suivants"
-            onClick={() => setBaseMonthOffset((v) => v + 1)}
-            style={{
-              width: 36,
-              height: 36,
-              border: `1px solid ${COLORS.border}`,
-              borderRadius: '50%',
-              background: COLORS.card,
-              color: COLORS.brun,
-              display: 'grid',
-              placeItems: 'center',
-              boxShadow: 'var(--shadow)'
-            }}
-          >
-            <Icon name="right" size={17} />
-          </button>
-        </div>
+            Touchez une date passée pour ajouter ou retirer des règles.
+          </div>
+        )}
       </div>
 
-      <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
-        {/* Barre de rattrapage rapide des anciens cycles */}
-        <div
-          className="card"
+      {/* Liste défilante de tous les mois */}
+      <div style={{ padding: '12px 18px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <button
+          type="button"
+          onClick={() => setPastMonths((n) => n + 3)}
           style={{
-            padding: '9px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            background: editPeriodsMode ? COLORS.rose : COLORS.card
+            height: 38,
+            borderRadius: 14,
+            border: `1px dashed ${COLORS.border}`,
+            background: COLORS.card,
+            color: COLORS.brun2,
+            fontSize: 12.5,
+            fontWeight: 700
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun }}>
-            {editPeriodsMode
-              ? 'Touchez une date passée pour ajouter ou retirer un début de règles'
-              : 'Ajouter ou corriger un ancien cycle?'}
-          </span>
-          <button
-            type="button"
-            onClick={() => setEditPeriodsMode((v) => !v)}
-            style={{
-              flex: 'none',
-              height: 32,
-              padding: '0 12px',
-              borderRadius: 10,
-              border: 0,
-              background: editPeriodsMode ? COLORS.fonce : COLORS.rose,
-              color: editPeriodsMode ? '#FFFFFF' : COLORS.fonceDark,
-              fontSize: 12,
-              fontWeight: 700
-            }}
-          >
-            {editPeriodsMode ? 'Terminer' : 'Modifier'}
-          </button>
-        </div>
+          + Charger 3 mois précédents
+        </button>
 
-        {months.map((m) => {
-          const cells = buildMonthCells(m.year, m.month);
+        {monthOffsets.map((offset) => {
+          const dt = new Date(todayDate.getFullYear(), todayDate.getMonth() + offset, 1, 12, 0, 0);
+          const year = dt.getFullYear();
+          const month = dt.getMonth();
+          const isCurrentMonth = offset === 0;
+          const cells = buildMonthCells(year, month);
+          const badgeBg = isCurrentMonth ? theme.accentSoft : offset > 0 ? COLORS.sauge : COLORS.bleu;
+          const badgeInk = isCurrentMonth ? theme.accent : offset > 0 ? COLORS.saugeDark : COLORS.bleuInk;
+
           return (
-            <section key={`${m.year}-${m.month}`} className="card" style={{ padding: '11px 10px 9px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 7px 6px' }}>
-                <span
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 8,
-                    background: m.badgeBg,
-                    display: 'grid',
-                    placeItems: 'center'
-                  }}
-                >
-                  <Icon name="cal" size={13} color={m.badgeInk} strokeWidth={2.1} />
-                </span>
-                <h2 className="font-display" style={{ margin: 0, fontSize: 16, color: COLORS.brun }}>
-                  {formatMonthYearFr(m.year, m.month)}
-                </h2>
+            <section
+              key={`${year}-${month}`}
+              ref={isCurrentMonth ? currentMonthRef : null}
+              className="card"
+              style={{
+                padding: '11px 10px 9px',
+                scrollMarginTop: 122,
+                borderColor: isCurrentMonth ? theme.accentBorder : COLORS.border
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 6px 7px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: 8,
+                      background: badgeBg,
+                      display: 'grid',
+                      placeItems: 'center'
+                    }}
+                  >
+                    <Icon name="cal" size={13} color={badgeInk} strokeWidth={2.1} />
+                  </span>
+                  <h2 className="font-display" style={{ margin: 0, fontSize: 16, color: COLORS.brun }}>
+                    {formatMonthYearFr(year, month)}
+                  </h2>
+                </div>
+                {isCurrentMonth && (
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: theme.accentDark,
+                      background: theme.accentSoft,
+                      padding: '2px 8px',
+                      borderRadius: 99
+                    }}
+                  >
+                    Mois en cours
+                  </span>
+                )}
               </div>
 
               <div
@@ -225,7 +288,7 @@ export function CalendarScreen({
                           if (editPeriodsMode) {
                             if (iso <= snapshot.today) onTogglePeriodDate(iso);
                           } else {
-                            onSelectDateForJournal(iso);
+                            setSheetDate(iso);
                           }
                         }}
                         style={{
@@ -265,32 +328,143 @@ export function CalendarScreen({
           );
         })}
 
-        {/* Légende */}
-        <ul
-          className="card"
+        <button
+          type="button"
+          onClick={() => setFutureMonths((n) => n + 3)}
           style={{
-            listStyle: 'none',
-            margin: 0,
-            padding: '10px 12px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: '7px 10px',
-            fontSize: 12,
-            fontWeight: 600,
-            color: COLORS.brun
+            height: 38,
+            borderRadius: 14,
+            border: `1px dashed ${COLORS.border}`,
+            background: COLORS.card,
+            color: COLORS.brun2,
+            fontSize: 12.5,
+            fontWeight: 700
           }}
         >
-          {legend.map((item) => (
-            <li key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <span
-                aria-hidden="true"
-                style={{ flex: 'none', width: 15, height: 15, borderRadius: '50%', ...item.style }}
-              />
-              {item.label}
-            </li>
-          ))}
-        </ul>
+          + Charger 3 mois suivants
+        </button>
       </div>
+
+      {/* Tiroir du jour (Day Sheet) au lieu de quitter brutalement le calendrier */}
+      {sheetDate && sheetKind && (
+        <div className="modal-backdrop" onClick={() => setSheetDate(null)} role="dialog" aria-modal="true">
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div>
+                <h3 className="font-display" style={{ margin: 0, fontSize: 18, color: COLORS.brun }}>
+                  {formatDateFr(sheetDate, true)}
+                </h3>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    marginTop: 5,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    color: KIND_LABELS[sheetKind].ink,
+                    background: KIND_LABELS[sheetKind].bg,
+                    padding: '3px 10px',
+                    borderRadius: 99
+                  }}
+                >
+                  {KIND_LABELS[sheetKind].text}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Fermer"
+                onClick={() => setSheetDate(null)}
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  border: `1px solid ${COLORS.border}`,
+                  background: COLORS.bg,
+                  color: COLORS.brun,
+                  display: 'grid',
+                  placeItems: 'center'
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+
+            {sheetEntry ? (
+              <div
+                style={{
+                  borderRadius: 14,
+                  background: COLORS.bg,
+                  border: `1px solid ${COLORS.border}`,
+                  padding: '10px 12px',
+                  fontSize: 13,
+                  color: COLORS.brun2,
+                  marginBottom: 14
+                }}
+              >
+                <div>
+                  <strong style={{ color: COLORS.brun }}>Journal noté :</strong>{' '}
+                  {[
+                    sheetEntry.mood ? `Humeur (${sheetEntry.mood})` : null,
+                    sheetEntry.flow !== 'aucun' ? `Flux ${sheetEntry.flow}` : null,
+                    sheetEntry.pains.length ? `${sheetEntry.pains.length} douleur(s)` : null,
+                    sheetEntry.signs.length ? `${sheetEntry.signs.length} signe(s)` : null
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'Note enregistrée'}
+                </div>
+                {sheetEntry.note && (
+                  <div style={{ marginTop: 4, fontStyle: 'italic', color: COLORS.brun }}>« {sheetEntry.note} »</div>
+                )}
+              </div>
+            ) : (
+              <p style={{ margin: '0 0 14px', fontSize: 13, color: COLORS.brun2 }}>
+                Aucun symptôme enregistré pour cette journée.
+              </p>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button
+                type="button"
+                className="cta-btn"
+                onClick={() => {
+                  const target = sheetDate;
+                  setSheetDate(null);
+                  onSelectDateForJournal(target);
+                }}
+                style={{
+                  height: 44,
+                  background: `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`
+                }}
+              >
+                <Icon name="jour" size={17} color="#FFFFFF" strokeWidth={2.1} />
+                <span>{sheetEntry ? 'Modifier le journal' : 'Noter mes symptômes'}</span>
+              </button>
+
+              {sheetDate <= snapshot.today && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTogglePeriodDate(sheetDate);
+                    setSheetDate(null);
+                  }}
+                  style={{
+                    height: 42,
+                    borderRadius: 14,
+                    border: `1.5px solid ${COLORS.border}`,
+                    background: COLORS.bg,
+                    color: COLORS.brun,
+                    fontSize: 13.5,
+                    fontWeight: 700
+                  }}
+                >
+                  {sheetKind === 'period_logged'
+                    ? 'Retirer ces règles'
+                    : 'Marquer un début de règles ici'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

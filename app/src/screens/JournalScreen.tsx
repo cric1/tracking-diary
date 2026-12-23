@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icons';
-import { addDays, formatDateFr } from '../engine/cycleEngine';
+import { addDays, formatDateFr, parseIsoDate, toIsoDate } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { FlowId, JournalEntry, MoodId, PainId, SignId } from '../types/cycle';
@@ -35,19 +35,24 @@ function FaceSvg({ bg, mouth, eyes = 'M12 16.5h.1M24 16.5h.1' }: { bg: string; m
   );
 }
 
+const WEEKDAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+
 export function JournalScreen({
   dateIso,
+  allJournal,
   existingEntry,
   theme,
   onChangeDate,
   onSave
 }: {
   dateIso: string;
+  allJournal: Record<string, JournalEntry>;
   existingEntry?: JournalEntry;
   theme: PastelTheme;
   onChangeDate: (iso: string) => void;
   onSave: (entry: JournalEntry) => void;
 }) {
+  const todayIso = toIsoDate(new Date());
   const [mood, setMood] = useState<MoodId | undefined>(existingEntry?.mood);
   const [flow, setFlow] = useState<FlowId>(existingEntry?.flow ?? 'aucun');
   const [pains, setPains] = useState<PainId[]>(existingEntry?.pains ?? []);
@@ -66,9 +71,17 @@ export function JournalScreen({
     setSavedToast(false);
   }, [dateIso, existingEntry]);
 
+  // Bandeau rapide de 7 jours autour de la date sélectionnée
+  const weekStrip = Array.from({ length: 7 }, (_, i) => addDays(dateIso, i - 3));
+
   const togglePain = (id: PainId) => {
     setSavedToast(false);
-    setPains((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setPains((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      if (next.length > 0 && painIntensity === 0) setPainIntensity(3);
+      if (next.length === 0) setPainIntensity(0);
+      return next;
+    });
   };
 
   const toggleSign = (id: SignId) => {
@@ -123,58 +136,81 @@ export function JournalScreen({
   ];
 
   return (
-    <div>
+    <div className="screen-enter">
       <div
         style={{
-          background: `linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 52%, ${COLORS.bg} 100%)`,
-          padding: '18px 20px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10
+          background: `linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 58%, ${COLORS.bg} 100%)`,
+          padding: '18px 18px 12px'
         }}
       >
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>{formatDateFr(dateIso, true)}</div>
-          <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
-            Mon journal
-          </h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>{formatDateFr(dateIso, true)}</div>
+            <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+              Mon journal
+            </h1>
+          </div>
+          {dateIso !== todayIso && (
+            <button
+              type="button"
+              onClick={() => onChangeDate(todayIso)}
+              style={{
+                height: 32,
+                padding: '0 11px',
+                borderRadius: 11,
+                border: `1px solid ${COLORS.border}`,
+                background: COLORS.card,
+                color: COLORS.brun,
+                fontSize: 12,
+                fontWeight: 700
+              }}
+            >
+              Aujourd’hui
+            </button>
+          )}
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button
-            type="button"
-            aria-label="Jour précédent"
-            onClick={() => onChangeDate(addDays(dateIso, -1))}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '50%',
-              border: `1px solid ${COLORS.border}`,
-              background: COLORS.card,
-              color: COLORS.brun,
-              display: 'grid',
-              placeItems: 'center'
-            }}
-          >
-            <Icon name="left" size={16} />
-          </button>
-          <button
-            type="button"
-            aria-label="Jour suivant"
-            onClick={() => onChangeDate(addDays(dateIso, 1))}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '50%',
-              border: `1px solid ${COLORS.border}`,
-              background: COLORS.card,
-              color: COLORS.brun,
-              display: 'grid',
-              placeItems: 'center'
-            }}
-          >
-            <Icon name="right" size={16} />
-          </button>
+
+        {/* Bandeau rapide de 7 jours */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, marginTop: 12 }}>
+          {weekStrip.map((iso) => {
+            const dt = parseIsoDate(iso);
+            const selected = iso === dateIso;
+            const hasLog = Boolean(allJournal[iso]);
+            return (
+              <button
+                key={iso}
+                type="button"
+                onClick={() => onChangeDate(iso)}
+                style={{
+                  padding: '7px 2px',
+                  borderRadius: 14,
+                  border: `1.5px solid ${selected ? theme.accent : 'transparent'}`,
+                  background: selected ? COLORS.card : 'rgba(255,255,255,0.55)',
+                  boxShadow: selected ? 'var(--shadow)' : 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                  color: COLORS.brun
+                }}
+              >
+                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.brun2 }}>
+                  {WEEKDAYS_SHORT[dt.getDay()]}
+                </span>
+                <span style={{ fontSize: 13.5, fontWeight: 700, color: selected ? theme.accent : COLORS.brun }}>
+                  {dt.getDate()}
+                </span>
+                <span
+                  style={{
+                    width: 4,
+                    height: 4,
+                    borderRadius: '50%',
+                    background: hasLog ? theme.accent : 'transparent'
+                  }}
+                />
+              </button>
+            );
+          })}
         </div>
       </div>
 

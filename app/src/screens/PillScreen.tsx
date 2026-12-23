@@ -45,8 +45,10 @@ export function PillScreen({
 }) {
   const takenToday = pill.takenDates.includes(todayIso);
   const totalPack = pill.activePills + pill.placeboPills;
-  const rawIndex = diffDays(pill.packStartDate, todayIso);
-  const currentPackDay = Math.min(totalPack, Math.max(1, (rawIndex % totalPack + totalPack) % totalPack + 1));
+  const rawIndex = Math.max(0, diffDays(pill.packStartDate, todayIso));
+  const completedPacks = Math.floor(rawIndex / totalPack);
+  const currentPackStart = addDays(pill.packStartDate, completedPacks * totalPack);
+  const currentPackDay = (rawIndex % totalPack) + 1;
   const pillsRemaining = Math.max(0, totalPack - currentPackDay + (takenToday ? 0 : 1));
 
   const toggleToday = () => {
@@ -57,7 +59,7 @@ export function PillScreen({
   };
 
   const togglePackDay = (dayNum: number) => {
-    const dateForDay = addDays(pill.packStartDate, dayNum - 1);
+    const dateForDay = addDays(currentPackStart, dayNum - 1);
     const isTaken = pill.takenDates.includes(dateForDay);
     const nextDates = isTaken
       ? pill.takenDates.filter((d) => d !== dateForDay)
@@ -70,7 +72,7 @@ export function PillScreen({
   const timeStr = `${h} h ${m < 10 ? '0' + m : m}`;
 
   return (
-    <div>
+    <div className="screen-enter">
       <div
         style={{
           background: `linear-gradient(180deg, #D3E9CD 0%, #ECF6E9 52%, ${COLORS.bg} 100%)`,
@@ -223,6 +225,25 @@ export function PillScreen({
             accent={theme.accent}
             onToggle={() => onUpdatePill({ discreetNotification: !pill.discreetNotification })}
           />
+          {pill.discreetNotification && (
+            <input
+              type="text"
+              value={pill.discreetText}
+              onChange={(e) => onUpdatePill({ discreetText: e.target.value })}
+              placeholder="Texte discret de la notification"
+              style={{
+                width: '100%',
+                height: 36,
+                margin: '2px 0 6px',
+                borderRadius: 11,
+                border: `1px solid ${COLORS.border}`,
+                background: COLORS.bg,
+                padding: '0 10px',
+                fontSize: 12.5,
+                color: COLORS.brun
+              }}
+            />
+          )}
           <Toggle
             checked={pill.refillReminder}
             label="Rappel de renouvellement"
@@ -259,7 +280,7 @@ export function PillScreen({
           >
             {Array.from({ length: totalPack }, (_, i) => {
               const n = i + 1;
-              const dateIso = addDays(pill.packStartDate, i);
+              const dateIso = addDays(currentPackStart, i);
               const isTaken = pill.takenDates.includes(dateIso);
               const isPlacebo = n > pill.activePills;
               const isTodayPill = n === currentPackDay;

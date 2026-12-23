@@ -246,11 +246,12 @@ export function getCycleSnapshot(data: AppData, todayIso = toIsoDate(new Date())
 
   if (latest) {
     const daysSinceStart = diffDays(latest.startDate, todayIso) + 1;
+    // Règles en cours uniquement si aucune date de fin n'a été marquée (ou fin dans le futur)
     if (!latest.endDate && daysSinceStart >= 1 && daysSinceStart <= 8) {
       isPeriodActive = true;
       activePeriodDay = daysSinceStart;
       activePeriodId = latest.id;
-    } else if (latest.endDate && todayIso >= latest.startDate && todayIso <= latest.endDate) {
+    } else if (latest.endDate && todayIso >= latest.startDate && todayIso < latest.endDate) {
       isPeriodActive = true;
       activePeriodDay = daysSinceStart;
       activePeriodId = latest.id;
@@ -312,36 +313,48 @@ export function getCalendarDayKind(
   data: AppData,
   snapshot: CycleSnapshot
 ): CalendarDayKind {
-  // 1. Jours de règles notés (priorité absolue)
+  // 1. Jours de règles notés (solid uniquement jusqu'à endDate ou jusqu'à aujourd'hui si en cours)
   for (const p of data.periods) {
-    const end = p.endDate || addDays(p.startDate, snapshot.periodLength - 1);
-    if (iso >= p.startDate && iso <= end) {
-      return 'period_logged';
+    if (p.endDate) {
+      if (iso >= p.startDate && iso <= p.endDate) {
+        return 'period_logged';
+      }
+    } else {
+      const solidEnd = snapshot.today < addDays(p.startDate, snapshot.periodLength - 1)
+        ? snapshot.today
+        : addDays(p.startDate, snapshot.periodLength - 1);
+      const predictedEnd = addDays(p.startDate, snapshot.periodLength - 1);
+      if (iso >= p.startDate && iso <= solidEnd) {
+        return 'period_logged';
+      }
+      if (iso > solidEnd && iso <= predictedEnd) {
+        return 'period_predicted';
+      }
     }
   }
 
-  // 2. Prédictions pour le cycle actuel et les 6 prochains cycles
+  // 2. Prédictions dynamiques pour n'importe quel mois futur (pas limité à 6 cycles)
   const sorted = sortPeriods(data.periods);
   const past = sorted.filter((p) => p.startDate <= snapshot.today);
   const anchorStart = past.length > 0 ? past[past.length - 1].startDate : addDays(snapshot.today, -14);
   const ovuPhase = snapshot.phases.find((p) => p.id === 'ovulation')!;
   const ovuOffset = Math.round((ovuPhase.startDay + ovuPhase.endDay) / 2) - 1;
 
-  for (let k = 0; k <= 6; k++) {
-    const cStart = addDays(anchorStart, k * snapshot.cycleLength);
-    const pEnd = addDays(cStart, snapshot.periodLength - 1);
-    const ovuDate = addDays(cStart, ovuOffset);
-    const fStart = addDays(ovuDate, -3);
-    const fEnd = addDays(ovuDate, 2);
+  const delta = diffDays(anchorStart, iso);
+  if (delta >= 0) {
+    const k = Math.floor(delta / snapshot.cycleLength);
+    const dayInCycle = delta - k * snapshot.cycleLength; // 0-indexed
 
-    if (k >= 1 && iso >= cStart && iso <= pEnd) {
+    if (k >= 1 && dayInCycle < snapshot.periodLength) {
       return 'period_predicted';
     }
-    if (iso === ovuDate && iso >= addDays(snapshot.today, -14)) {
-      return 'ovulation_predicted';
-    }
-    if (iso >= fStart && iso <= fEnd && iso >= addDays(snapshot.today, -14)) {
-      return 'fertile_predicted';
+    if (iso >= addDays(snapshot.today, -14)) {
+      if (dayInCycle === ovuOffset) {
+        return 'ovulation_predicted';
+      }
+      if (dayInCycle >= ovuOffset - 3 && dayInCycle <= ovuOffset + 2) {
+        return 'fertile_predicted';
+      }
     }
   }
 
