@@ -311,6 +311,49 @@ export function HomeScreen({
           )}
         </div>
 
+        {hasData && snapshot.showPhases && (
+          <section className="card" style={{ padding: 16 }}>
+            <CardTitle
+              icon="cal"
+              bg={COLORS.rose}
+              ink={COLORS.fonceDark}
+              right={<span style={{ display: 'block', padding: '8px 0', fontSize: 13, color: 'var(--brun2)' }}>Cycle de {snapshot.cycleLength} jours</span>}
+            >
+              Mes phases
+            </CardTitle>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
+              {snapshot.phases.map((p) => {
+                const active = p.id === currentPhase.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-current={active || undefined}
+                    className="tile"
+                    onClick={() => setSelectedPhase(p)}
+                    style={{ borderRadius: 12, padding: '8px 2px', color: 'var(--brun)', background: active ? p.bg : p.softBg, border: `1.5px solid ${active ? p.color : 'transparent'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
+                  >
+                    <svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34">
+                      <circle r="16" fill={p.color} />
+                      <PhaseGlyph id={p.id} color={p.id === 'regles' ? '#FFFFFF' : '#5A3E38'} />
+                    </svg>
+                    <span style={{ fontWeight: 700, color: active ? p.ink : undefined, lineHeight: 1.2 }}>{p.nom}</span>
+                    <span style={{ color: 'var(--brun2)' }}>{p.shortRange}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--brun2)' }}>
+              {!isLate && daysToNextPhase > 0 && (
+                <>
+                  Prochaine phase : <strong style={{ color: 'var(--brun)' }}>{nextPhase.nom.toLowerCase()}</strong>, {inDays(daysToNextPhase).toLowerCase()}.{' '}
+                </>
+              )}
+              {data.pill.enabled ? 'Sous pilule, simple repère.' : 'Dates estimées.'}
+            </p>
+          </section>
+        )}
+
         {hasData && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
             <InfoCard
@@ -399,49 +442,6 @@ export function HomeScreen({
               {pack.takenToday ? 'Prise ✓' : 'Cocher'}
             </button>
           </div>
-        )}
-
-        {hasData && snapshot.showPhases && (
-          <section className="card" style={{ padding: 16 }}>
-            <CardTitle
-              icon="cal"
-              bg={COLORS.rose}
-              ink={COLORS.fonceDark}
-              right={<span style={{ display: 'block', padding: '8px 0', fontSize: 13, color: 'var(--brun2)' }}>Cycle de {snapshot.cycleLength} jours</span>}
-            >
-              Mes phases
-            </CardTitle>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
-              {snapshot.phases.map((p) => {
-                const active = p.id === currentPhase.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-current={active || undefined}
-                    className="tile"
-                    onClick={() => setSelectedPhase(p)}
-                    style={{ borderRadius: 12, padding: '8px 2px', color: 'var(--brun)', background: active ? p.bg : p.softBg, border: `1.5px solid ${active ? p.color : 'transparent'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
-                  >
-                    <svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34">
-                      <circle r="16" fill={p.color} />
-                      <PhaseGlyph id={p.id} color={p.id === 'regles' ? '#FFFFFF' : '#5A3E38'} />
-                    </svg>
-                    <span style={{ fontWeight: 700, color: active ? p.ink : undefined, lineHeight: 1.2 }}>{p.nom}</span>
-                    <span style={{ color: 'var(--brun2)' }}>{p.shortRange}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--brun2)' }}>
-              {!isLate && daysToNextPhase > 0 && (
-                <>
-                  Prochaine phase : <strong style={{ color: 'var(--brun)' }}>{nextPhase.nom.toLowerCase()}</strong>, {inDays(daysToNextPhase).toLowerCase()}.{' '}
-                </>
-              )}
-              {data.pill.enabled ? 'Sous pilule, simple repère.' : 'Dates estimées.'}
-            </p>
-          </section>
         )}
 
         <section className="pastel-card" style={{ background: 'var(--bleu-soft)', border: `1px solid ${COLORS.bleuBorder}`, padding: '12px 16px' }}>
