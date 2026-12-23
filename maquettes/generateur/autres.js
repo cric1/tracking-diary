@@ -216,9 +216,8 @@ L.doc(
     html: `${header('Rappel pilule', 'Votre routine quotidienne', '#D3E9CD', '#ECF6E9')}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   <!-- Statut du jour -->
-  <section style="position: relative; overflow: hidden; border-radius: 20px; background: #FDF0F4; border: 1px solid #F5D5DE; box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 14px rgba(74, 51, 45, 0.05); padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
-    <span aria-hidden="true" style="position: absolute; right: 78px; bottom: -26px; width: 64px; height: 64px; border-radius: 50%; background: #F9D7E2; opacity: 0.65"></span>
-    <div style="position: relative; display: flex; align-items: center; gap: 11px">
+  <section style="border-radius: 20px; background: #FDF0F4; border: 1px solid #F5D5DE; box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 14px rgba(74, 51, 45, 0.05); padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 11px">
       <span style="width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.92); box-shadow: 0 2px 6px rgba(74,51,45,0.06); display: grid; place-items: center; flex: none">${L.ic('pil', 18, C.fonce, 2)}</span>
       <div>
         <div style="font-size: 12px; font-weight: 600; color: ${C.brun2}">Aujourd’hui · 22 décembre</div>
