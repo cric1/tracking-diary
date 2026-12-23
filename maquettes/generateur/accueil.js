@@ -29,11 +29,11 @@ const arcsSvg = phases
   )
   .join('');
 
-const infoCard = (badgeBg, iconName, iconColor, label, big, sub) =>
-  `<div style="${CARD}; padding: 12px 13px; display: flex; flex-direction: column; gap: 6px">
+const infoCard = (bg, borderColor, iconName, iconColor, label, big, sub) =>
+  `<div style="border-radius: 20px; background: ${bg}; border: 1.5px solid ${borderColor}; ${L.SHADOW}; padding: 12px 13px; display: flex; flex-direction: column; gap: 6px">
     <div style="display: flex; align-items: center; gap: 7px">
-      <span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 9px; background: ${badgeBg}; color: ${iconColor}; display: grid; place-items: center; flex: none">${L.ic(iconName, 14, iconColor, 2.1)}</span>
-      <span style="font-size: 12px; font-weight: 600; color: ${C.brun2}">${label}</span>
+      <span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 9px; background: ${C.card}; color: ${iconColor}; display: grid; place-items: center; flex: none">${L.ic(iconName, 14, iconColor, 2.1)}</span>
+      <span style="font-size: 12px; font-weight: 700; color: ${C.brun2}">${label}</span>
     </div>
     <div style="display: flex; flex-direction: column; gap: 1px">
       <span style="${D}; font-size: 17px; color: ${C.brun}; line-height: 1.25">${big}</span>
@@ -42,7 +42,7 @@ const infoCard = (badgeBg, iconName, iconColor, label, big, sub) =>
   </div>`;
 
 const html = `
-<div style="background: ${L.softStripe('rgba(252,232,236,0.65)', 'rgba(255,251,249,0.55)', 20)}; padding: 18px 20px 8px">
+<div style="background: ${L.softStripe('rgba(250,214,224,0.75)', 'rgba(255,244,246,0.75)', 20)}; padding: 18px 20px 8px">
   <div style="display: flex; align-items: center; justify-content: space-between">
     <div>
       <div style="font-size: 12px; font-weight: 600; color: ${C.brun2}; letter-spacing: 0.02em">Bonjour</div>
@@ -93,14 +93,14 @@ const html = `
 
   <!-- Prochaines règles & Ovulation -->
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-    ${infoCard(C.jaune, 'cal', C.jauneDark, 'Prochaines règles', 'Dans 14 jours', 'Vers le 5 janvier')}
-    ${infoCard(C.sauge, 'drop', C.saugeDark, 'Ovulation', 'En cours', 'Fenêtre : 20–25 déc.')}
+    ${infoCard(C.jaune, '#F2DC96', 'cal', C.jauneDark, 'Prochaines règles', 'Dans 14 jours', 'Vers le 5 janvier')}
+    ${infoCard(C.sauge, '#C7DFBF', 'drop', C.saugeDark, 'Ovulation', 'En cours', 'Fenêtre : 20–25 déc.')}
   </div>
 
   <!-- Raccourci symptômes du jour -->
-  <a href="Journal.dc.html" style="${CARD}; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: ${C.brun}">
+  <a href="Journal.dc.html" style="border-radius: 20px; background: ${C.bleu}; border: 1.5px solid #C2DDF0; ${L.SHADOW}; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; color: ${C.brun}">
     <div style="display: flex; align-items: center; gap: 11px">
-      <span style="width: 36px; height: 36px; border-radius: 12px; background: ${C.bleu}; display: grid; place-items: center; color: #3D7199">${L.ic('jour', 18, '#3D7199', 2)}</span>
+      <span style="width: 36px; height: 36px; border-radius: 12px; background: ${C.card}; display: grid; place-items: center; color: #3D7199">${L.ic('jour', 18, '#3D7199', 2)}</span>
       <div style="display: flex; flex-direction: column">
         <span style="font-size: 14px; font-weight: 700; color: ${C.brun}">Symptômes du jour</span>
         <span style="font-size: 12px; color: ${C.brun2}">Humeur, flux, douleurs</span>
@@ -110,9 +110,9 @@ const html = `
   </a>
 
   <!-- Petit rappel discret de pilule (lien vers l'onglet Pilule) -->
-  <a href="Pilule.dc.html" style="${CARD}; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: ${C.brun}">
+  <a href="Pilule.dc.html" style="border-radius: 18px; background: ${C.rose}; border: 1.5px solid #F3C7D3; ${L.SHADOW}; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: ${C.brun}">
     <div style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600">
-      <span style="width: 28px; height: 28px; border-radius: 10px; background: ${C.rose}; display: grid; place-items: center">${L.ic('bell', 14, C.fonce, 2)}</span>
+      <span style="width: 28px; height: 28px; border-radius: 10px; background: ${C.card}; display: grid; place-items: center">${L.ic('bell', 14, C.fonce, 2)}</span>
       <span>Rappel pilule prévu à <strong>21 h 00</strong></span>
     </div>
     <span style="font-size: 12px; font-weight: 700; color: ${C.fonce}">Ajuster</span>
@@ -134,15 +134,15 @@ L.doc(
     const my = (116 + 98 * Math.sin(rad)).toFixed(1);
     const activeId = note ? 'regles' : 'ovu';
     const phases = [
-      { id: 'regles', nom: 'Règles', jours: 'J 1–5', dot: '${C.fonce}', bg: '${C.rose}', ink: '${C.fonceDark}' },
-      { id: 'foll', nom: 'Folliculaire', jours: 'J 6–13', dot: '${C.roseMid}', bg: '#FDF1F4', ink: '#94435C' },
-      { id: 'ovu', nom: 'Ovulation', jours: 'J 14–16', dot: '${C.saugeMid}', bg: '${C.sauge}', ink: '${C.saugeDark}' },
-      { id: 'lut', nom: 'Lutéale', jours: 'J 17–28', dot: '${C.jauneMid}', bg: '${C.jaune}', ink: '${C.jauneDark}' }
+      { id: 'regles', nom: 'Règles', jours: 'J 1–5', dot: '${C.fonce}', bg: '${C.rose}', soft: '#FDF1F4', ink: '${C.fonceDark}' },
+      { id: 'foll', nom: 'Folliculaire', jours: 'J 6–13', dot: '${C.roseMid}', bg: '#FCE8EE', soft: '#FEF4F7', ink: '#94435C' },
+      { id: 'ovu', nom: 'Ovulation', jours: 'J 14–16', dot: '${C.saugeMid}', bg: '${C.sauge}', soft: '#F1F8EE', ink: '${C.saugeDark}' },
+      { id: 'lut', nom: 'Lutéale', jours: 'J 17–28', dot: '${C.jauneMid}', bg: '${C.jaune}', soft: '#FEF9E6', ink: '${C.jauneDark}' }
     ];
     const cur = phases.find((p) => p.id === activeId);
     const phaseCards = phases.map((p) => ({
       ...p,
-      bg: p.id === activeId ? p.bg : '#FAF6F5',
+      bg: p.id === activeId ? p.bg : p.soft,
       bd: p.id === activeId ? p.dot : 'transparent',
       ink: p.id === activeId ? p.ink : '${C.brun}'
     }));

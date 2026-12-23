@@ -3,28 +3,28 @@ const ROOT = path.join(__dirname, '..', 'ecrans');
 
 // Palette harmonieuse : rose pâle, bleu pâle, vert sauge pâle, rose foncé, brun doux, jaune pâle
 const C = {
-  bg: '#FFFBF9',
+  bg: '#FFF6F4',
   card: '#FFFFFF',
-  rose: '#FCE8EC',
-  roseMid: '#F4B8C8',
+  rose: '#FCE5EB',
+  roseMid: '#F2B0C3',
   fonce: '#C84B78',
   fonceDark: '#B03965',
-  bleu: '#E3F0FA',
-  bleuMid: '#A6CDE8',
-  sauge: '#E4F0E0',
-  saugeMid: '#9BC190',
-  saugeDark: '#4D7244',
-  jaune: '#FDF3CE',
-  jauneMid: '#F2D479',
-  jauneDark: '#8E6D18',
+  bleu: '#E0EFFA',
+  bleuMid: '#9CC6E4',
+  sauge: '#E3F0DF',
+  saugeMid: '#94BC88',
+  saugeDark: '#466B3D',
+  jaune: '#FEF3CA',
+  jauneMid: '#EFC95C',
+  jauneDark: '#876512',
   brun: '#4A332D',
-  brun2: '#846B64',
-  border: '#F2E5E2'
+  brun2: '#7D635C',
+  border: '#F0DFDC'
 };
 
 // Motifs tout en douceur (très légers, jamais chargés)
 const softStripe = (c1, c2, w = 18) =>
-  `linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, ${C.bg} 100%), repeating-linear-gradient(90deg, ${c1} 0 ${w}px, ${c2} ${w}px ${2 * w}px)`;
+  `linear-gradient(to bottom, rgba(255,246,244,0) 35%, rgba(255,246,244,0.65) 78%, ${C.bg} 100%), repeating-linear-gradient(90deg, ${c1} 0 ${w}px, ${c2} ${w}px ${2 * w}px)`;
 const softDots = (bg, dot, s = 22, r = 1.6) =>
   `radial-gradient(circle, ${dot} ${r}px, transparent ${r + 0.5}px) 0 0 / ${s}px ${s}px, ${bg}`;
 

@@ -11,12 +11,15 @@ const header = (title, sub, tint, tintMid, right = '') => `
 </div>`;
 
 const sectionCard = (title, inner, dotColor) => `
-<section style="${CARD}; padding: 13px 14px">
-  <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
-    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: ${dotColor}"></span>
-    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: ${C.brun}">${title}</h2>
+<section style="${CARD}; overflow: hidden">
+  <div style="height: 3.5px; background: ${dotColor}; opacity: 0.75"></div>
+  <div style="padding: 12px 14px 13px">
+    <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
+      <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: ${dotColor}"></span>
+      <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: ${C.brun}">${title}</h2>
+    </div>
+    ${inner}
   </div>
-  ${inner}
 </section>`;
 
 const toggleRow = (k, t, sub) => `
@@ -67,7 +70,7 @@ L.doc(
   390,
   856,
   {
-    html: `${header('Calendrier', 'Vue sur plusieurs mois', '#DDECF8', '#F1F7FC', `<div style="display: flex; gap: 6px">${navBtn('left', 'Mois précédents')}${navBtn('right', 'Mois suivants')}</div>`)}
+    html: `${header('Calendrier', 'Vue sur plusieurs mois', '#D2E7F7', '#EBF4FC', `<div style="display: flex; gap: 6px">${navBtn('left', 'Mois précédents')}${navBtn('right', 'Mois suivants')}</div>`)}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   ${moisCard('Décembre 2026', 'dec', C.roseMid)}
   ${moisCard('Janvier 2027', 'jan', C.saugeMid)}
@@ -128,7 +131,7 @@ L.doc(
   390,
   964,
   {
-    html: `${header('Mon journal', 'Mardi 22 décembre · Jour 15', '#FCF0C6', '#FEF9E8')}
+    html: `${header('Mon journal', 'Mardi 22 décembre · Jour 15', '#FBEBA8', '#FDF6DA')}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 10px">
   ${sectionCard(
     'Comment je me sens',
@@ -210,12 +213,12 @@ L.doc(
   390,
   836,
   {
-    html: `${header('Rappel pilule', 'Votre routine quotidienne', '#DFECDA', '#F2F8F0')}
+    html: `${header('Rappel pilule', 'Votre routine quotidienne', '#D3E9CD', '#ECF6E9')}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   <!-- Statut du jour -->
-  <section style="${CARD}; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+  <section style="border-radius: 20px; background: ${C.rose}; border: 1.5px solid #F3C7D3; ${SHADOW}; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
     <div style="display: flex; align-items: center; gap: 11px">
-      <span style="width: 38px; height: 38px; border-radius: 12px; background: ${C.rose}; display: grid; place-items: center; flex: none">${L.ic('pil', 18, C.fonce, 2)}</span>
+      <span style="width: 38px; height: 38px; border-radius: 12px; background: ${C.card}; display: grid; place-items: center; flex: none">${L.ic('pil', 18, C.fonce, 2)}</span>
       <div>
         <div style="font-size: 12px; font-weight: 600; color: ${C.brun2}">Aujourd’hui · 22 décembre</div>
         <div style="${D}; font-size: 17px; color: ${C.brun}; margin-top: 1px">{{statutTxt}}</div>
@@ -227,7 +230,7 @@ L.doc(
   <!-- Heure et réglages du rappel -->
   ${sectionCard(
     'Heure et options du rappel',
-    `<div style="display: flex; align-items: center; justify-content: space-between; border-radius: 16px; background: linear-gradient(135deg, #FCF0C4 0%, #FEF8E3 100%); padding: 8px 10px; margin-bottom: 10px">
+    `<div style="display: flex; align-items: center; justify-content: space-between; border-radius: 16px; background: ${C.jaune}; border: 1px solid #F2DC96; padding: 8px 10px; margin-bottom: 10px">
       <button aria-label="15 minutes plus tôt" onClick="{{moins}}" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: ${C.card}; color: ${C.brun}; font-size: 20px; font-weight: 700">−</button>
       <div style="text-align: center">
         <div style="${D}; font-size: 28px; line-height: 1; color: ${C.brun}">{{heure}}</div>
@@ -296,7 +299,7 @@ L.doc(
   390,
   816,
   {
-    html: `${header('Réglages', 'Préférences et confidentialité', '#FBE3E9', '#FEF4F6')}
+    html: `${header('Réglages', 'Préférences et confidentialité', '#FAD8E1', '#FDEEF2')}
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   ${sectionCard(
     'Mon cycle',
@@ -307,7 +310,7 @@ L.doc(
   )}
   ${sectionCard(
     'Sauvegarde en ligne',
-    `<div style="display: flex; gap: 11px; align-items: center; padding: 8px 10px; border-radius: 14px; background: linear-gradient(135deg, #DCECF9 0%, #F1F7FC 100%); margin-bottom: 6px">
+    `<div style="display: flex; gap: 11px; align-items: center; padding: 8px 10px; border-radius: 14px; background: ${C.bleu}; border: 1px solid #C2DDF0; margin-bottom: 6px">
       <span style="flex: none; width: 38px; height: 38px; border-radius: 12px; background: ${C.card}; display: grid; place-items: center; color: ${C.brun}">${L.ic('cloud', 20)}</span>
       <p style="margin: 0; font-size: 12.5px; color: ${C.brun}; line-height: 1.35">Vos données sont chiffrées sur votre téléphone avant l’envoi.</p>
     </div>

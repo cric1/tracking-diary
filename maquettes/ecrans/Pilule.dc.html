@@ -16,22 +16,22 @@ button{font-family:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B78;outline-offset:2px}
 </style>
 </helmet>
-<div style="position: relative; width: 390px; height: 836px; box-sizing: border-box; overflow: hidden; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.4; color: #4A332D; background: #FFFBF9">
+<div style="position: relative; width: 390px; height: 836px; box-sizing: border-box; overflow: hidden; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.4; color: #4A332D; background: #FFF6F4">
 
-<div style="background: linear-gradient(180deg, #DFECDA 0%, #F2F8F0 52%, #FFFBF9 100%); padding: 18px 20px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<div style="background: linear-gradient(180deg, #D3E9CD 0%, #ECF6E9 52%, #FFF6F4 100%); padding: 18px 20px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
   <div>
-    <div style="font-size: 12px; font-weight: 600; color: #846B64">Votre routine quotidienne</div>
+    <div style="font-size: 12px; font-weight: 600; color: #7D635C">Votre routine quotidienne</div>
     <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 21px; color: #4A332D">Rappel pilule</h1>
   </div>
   
 </div>
 <div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
   <!-- Statut du jour -->
-  <section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+  <section style="border-radius: 20px; background: #FCE5EB; border: 1.5px solid #F3C7D3; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
     <div style="display: flex; align-items: center; gap: 11px">
-      <span style="width: 38px; height: 38px; border-radius: 12px; background: #FCE8EC; display: grid; place-items: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C84B78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="8.2" width="18" height="7.6" rx="3.8" transform="rotate(-38 12 12)"></rect><path d="m9.5 9.3 5 5.4"></path></svg></span>
+      <span style="width: 38px; height: 38px; border-radius: 12px; background: #FFFFFF; display: grid; place-items: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C84B78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="8.2" width="18" height="7.6" rx="3.8" transform="rotate(-38 12 12)"></rect><path d="m9.5 9.3 5 5.4"></path></svg></span>
       <div>
-        <div style="font-size: 12px; font-weight: 600; color: #846B64">Aujourd’hui · 22 décembre</div>
+        <div style="font-size: 12px; font-weight: 600; color: #7D635C">Aujourd’hui · 22 décembre</div>
         <div style="font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 17px; color: #4A332D; margin-top: 1px">{{statutTxt}}</div>
       </div>
     </div>
@@ -40,16 +40,18 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B
 
   <!-- Heure et réglages du rappel -->
   
-<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 13px 14px">
-  <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
-    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #F2D479"></span>
-    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: #4A332D">Heure et options du rappel</h2>
-  </div>
-  <div style="display: flex; align-items: center; justify-content: space-between; border-radius: 16px; background: linear-gradient(135deg, #FCF0C4 0%, #FEF8E3 100%); padding: 8px 10px; margin-bottom: 10px">
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F0DFDC; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); overflow: hidden">
+  <div style="height: 3.5px; background: #EFC95C; opacity: 0.75"></div>
+  <div style="padding: 12px 14px 13px">
+    <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
+      <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #EFC95C"></span>
+      <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: #4A332D">Heure et options du rappel</h2>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; border-radius: 16px; background: #FEF3CA; border: 1px solid #F2DC96; padding: 8px 10px; margin-bottom: 10px">
       <button aria-label="15 minutes plus tôt" onClick="{{moins}}" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: #FFFFFF; color: #4A332D; font-size: 20px; font-weight: 700">−</button>
       <div style="text-align: center">
         <div style="font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 28px; line-height: 1; color: #4A332D">{{heure}}</div>
-        <div style="font-size: 11px; font-weight: 600; color: #8E6D18; margin-top: 2px">Chaque jour</div>
+        <div style="font-size: 11px; font-weight: 600; color: #876512; margin-top: 2px">Chaque jour</div>
       </div>
       <button aria-label="15 minutes plus tard" onClick="{{plus}}" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: #FFFFFF; color: #4A332D; font-size: 20px; font-weight: 700">+</button>
     </div>
@@ -58,7 +60,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0">
   <div style="display: flex; flex-direction: column">
     <span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Rappel quotidien activé</span>
-    <span style="font-size: 12px; color: #846B64">Notification chaque jour à l’heure choisie</span>
+    <span style="font-size: 12px; color: #7D635C">Notification chaque jour à l’heure choisie</span>
   </div>
   <button role="switch" aria-checked="{{actif.on}}" aria-label="Rappel quotidien activé" onClick="{{actif.go}}" style="flex: none; width: 48px; height: 34px; padding: 3px 0; border: 0; background: transparent">
     <span style="display: block; position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{actif.bg}}">
@@ -70,7 +72,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0">
   <div style="display: flex; flex-direction: column">
     <span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Relance si oubli</span>
-    <span style="font-size: 12px; color: #846B64">Rappelle aux 30 min tant que non cochée</span>
+    <span style="font-size: 12px; color: #7D635C">Rappelle aux 30 min tant que non cochée</span>
   </div>
   <button role="switch" aria-checked="{{relance.on}}" aria-label="Relance si oubli" onClick="{{relance.go}}" style="flex: none; width: 48px; height: 34px; padding: 3px 0; border: 0; background: transparent">
     <span style="display: block; position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{relance.bg}}">
@@ -82,7 +84,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0">
   <div style="display: flex; flex-direction: column">
     <span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Notification discrète</span>
-    <span style="font-size: 12px; color: #846B64">Affiche « Petit rappel du soir »</span>
+    <span style="font-size: 12px; color: #7D635C">Affiche « Petit rappel du soir »</span>
   </div>
   <button role="switch" aria-checked="{{discret.on}}" aria-label="Notification discrète" onClick="{{discret.go}}" style="flex: none; width: 48px; height: 34px; padding: 3px 0; border: 0; background: transparent">
     <span style="display: block; position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{discret.bg}}">
@@ -91,27 +93,31 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B
   </button>
 </div>
     </div>
+  </div>
 </section>
 
   <!-- Suivi discret de la plaquette 24+4 -->
   
-<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 13px 14px">
-  <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
-    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #A6CDE8"></span>
-    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: #4A332D">Ma plaquette (24 + 4)</h2>
-  </div>
-  <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; justify-items: center; padding: 2px 0 8px">
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F0DFDC; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); overflow: hidden">
+  <div style="height: 3.5px; background: #9CC6E4; opacity: 0.75"></div>
+  <div style="padding: 12px 14px 13px">
+    <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
+      <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #9CC6E4"></span>
+      <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: #4A332D">Ma plaquette (24 + 4)</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; justify-items: center; padding: 2px 0 8px">
       <sc-for list="{{pils}}" as="p" hint-placeholder-count="28">
-        <div style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: {{p.bg}}; border: {{p.bd}}; color: #4A332D">{{p.t}}<sc-if value="{{p.ok}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4D7244" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></sc-if></div>
+        <div style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: {{p.bg}}; border: {{p.bd}}; color: #4A332D">{{p.t}}<sc-if value="{{p.ok}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#466B3D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></sc-if></div>
       </sc-for>
     </div>
-    <div style="display: flex; justify-content: center; gap: 14px; font-size: 11.5px; font-weight: 600; color: #846B64">
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #E3F0FA"></span>24 actives</span>
-      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #FDF3CE"></span>4 sans hormones</span>
+    <div style="display: flex; justify-content: center; gap: 14px; font-size: 11.5px; font-weight: 600; color: #7D635C">
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #E0EFFA"></span>24 actives</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #FEF3CA"></span>4 sans hormones</span>
     </div>
+  </div>
 </section>
 </div>
-<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 70px; box-sizing: border-box; padding: 8px 14px 10px; background: rgba(255,255,255,0.96); border-top: 1px solid #F2E5E2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11.2 12 4.5l8 6.7V19.5a1 1 0 0 1-1 1h-4.5v-5.5h-5v5.5H5a1 1 0 0 1-1-1z"></path></svg><span>Accueil</span></a><a href="Calendrier.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.5h17M8 3.5v3.5M16 3.5v3.5"></path></svg><span>Calendrier</span></a><a href="Journal.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 19.8S4.5 15.2 4.5 9.8a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.4-7.5 10-7.5 10z"></path></svg><span>Journal</span></a><a href="Pilule.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 700; color: #C84B78; background: #FCE8EC"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C84B78" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="8.2" width="18" height="7.6" rx="3.8" transform="rotate(-38 12 12)"></rect><path d="m9.5 9.3 5 5.4"></path></svg><span>Pilule</span></a></nav>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 70px; box-sizing: border-box; padding: 8px 14px 10px; background: rgba(255,255,255,0.96); border-top: 1px solid #F0DFDC; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #7D635C; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7D635C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11.2 12 4.5l8 6.7V19.5a1 1 0 0 1-1 1h-4.5v-5.5h-5v5.5H5a1 1 0 0 1-1-1z"></path></svg><span>Accueil</span></a><a href="Calendrier.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #7D635C; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7D635C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.5h17M8 3.5v3.5M16 3.5v3.5"></path></svg><span>Calendrier</span></a><a href="Journal.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #7D635C; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7D635C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 19.8S4.5 15.2 4.5 9.8a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.4-7.5 10-7.5 10z"></path></svg><span>Journal</span></a><a href="Pilule.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 700; color: #C84B78; background: #FCE5EB"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C84B78" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="8.2" width="18" height="7.6" rx="3.8" transform="rotate(-38 12 12)"></rect><path d="m9.5 9.3 5 5.4"></path></svg><span>Pilule</span></a></nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":836}}'>
@@ -121,9 +127,9 @@ class Component extends DCLogic {
     const S = this.state, pris = S.prise ? 12 : 11;
     const sw = (k) => ({ on: S[k], go: () => this.setState({ [k]: !S[k] }), bg: S[k] ? '#C84B78' : '#D5C5C1', x: S[k] ? 23 : 3 });
     const pils = Array.from({ length: 28 }, (_, i) => {
-      const n = i + 1, c = n > 24 ? '#FDF3CE' : '#E3F0FA';
+      const n = i + 1, c = n > 24 ? '#FEF3CA' : '#E0EFFA';
       return n <= pris
-        ? { t: '', ok: true, bg: '#E4F0E0', bd: '1.5px solid #9BC190' }
+        ? { t: '', ok: true, bg: '#E3F0DF', bd: '1.5px solid #94BC88' }
         : { t: n, ok: false, bg: c, bd: n === 12 ? '2px solid #C84B78' : '1px solid rgba(74,51,45,0.08)' };
     });
     const m = S.min % 60;
@@ -131,8 +137,8 @@ class Component extends DCLogic {
       pils,
       statutTxt: S.prise ? 'Pilule prise ✓' : 'Pas encore prise',
       btn: S.prise ? 'Annuler' : 'Prise',
-      btnBg: S.prise ? '#E4F0E0' : '#C84B78',
-      btnInk: S.prise ? '#4D7244' : '#FFFFFF',
+      btnBg: S.prise ? '#E3F0DF' : '#C84B78',
+      btnInk: S.prise ? '#466B3D' : '#FFFFFF',
       prendre: () => this.setState({ prise: !S.prise }),
       heure: Math.floor(S.min / 60) + ' h ' + (m < 10 ? '0' + m : m),
       moins: () => this.setState({ min: (S.min + 1425) % 1440 }),
