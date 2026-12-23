@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Icon } from '../components/Icons';
 import { PastelSlider } from '../components/PastelSlider';
 import { addDays, formatDateFr, parseIsoDate, toIsoDate } from '../engine/cycleEngine';
@@ -37,7 +37,14 @@ function FaceSvg({ bg, mouth, eyes = 'M12 16.5h.1M24 16.5h.1' }: { bg: string; m
   );
 }
 
-const WEEKDAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const WEEKDAYS_MON = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+
+function getMondayOfWeek(iso: string): string {
+  const dt = parseIsoDate(iso);
+  const day = dt.getDay(); // 0 = Sun, 1 = Mon...
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  return addDays(iso, diffToMon);
+}
 
 export function JournalScreen({
   dateIso,
@@ -59,81 +66,19 @@ export function JournalScreen({
   onSave: (entry: JournalEntry, silent?: boolean) => void;
 }) {
   const todayIso = toIsoDate(new Date());
-  const [mood, setMood] = useState<MoodId | undefined>(existingEntry?.mood);
-  const [flow, setFlow] = useState<FlowId>(existingEntry?.flow ?? 'aucun');
-  const [pains, setPains] = useState<PainId[]>(existingEntry?.pains ?? []);
-  const [painIntensity, setPainIntensity] = useState<number>(existingEntry?.painIntensity ?? 0);
-  const [signs, setSigns] = useState<SignId[]>(existingEntry?.signs ?? []);
-  const [customSigns, setCustomSigns] = useState<string[]>(existingEntry?.customSigns ?? []);
   const [newTagInput, setNewTagInput] = useState('');
-  const [note, setNote] = useState<string>(existingEntry?.note ?? '');
-  const [autoSavedLabel, setAutoSavedLabel] = useState(false);
 
-  useEffect(() => {
-    setMood(existingEntry?.mood);
-    setFlow(existingEntry?.flow ?? 'aucun');
-    setPains(existingEntry?.pains ?? []);
-    setPainIntensity(existingEntry?.painIntensity ?? 0);
-    setSigns(existingEntry?.signs ?? []);
-    setCustomSigns(existingEntry?.customSigns ?? []);
-    setNote(existingEntry?.note ?? '');
-    setAutoSavedLabel(Boolean(existingEntry));
-  }, [dateIso, existingEntry]);
+  // Source de vérité unique directement depuis existingEntry (zéro décalage ou clignotement au changement de date)
+  const mood = existingEntry?.mood;
+  const flow: FlowId = existingEntry?.flow ?? 'aucun';
+  const pains: PainId[] = existingEntry?.pains ?? [];
+  const painIntensity = existingEntry?.painIntensity ?? 0;
+  const signs: SignId[] = existingEntry?.signs ?? [];
+  const customSigns: string[] = existingEntry?.customSigns ?? [];
+  const note = existingEntry?.note ?? '';
+  const hasAnyData = Boolean(existingEntry);
 
-  const commitAuto = (patch: Partial<JournalEntry>) => {
-    const nextEntry: JournalEntry = {
-      date: dateIso,
-      mood,
-      flow,
-      pains,
-      painIntensity,
-      signs,
-      customSigns,
-      note: note.trim(),
-      ...patch,
-      updatedAt: new Date().toISOString()
-    };
-    onSave(nextEntry, true);
-    setAutoSavedLabel(true);
-  };
-
-  // Bandeau rapide de 7 jours autour de la date sélectionnée
-  const weekStrip = Array.from({ length: 7 }, (_, i) => addDays(dateIso, i - 3));
-
-  const togglePain = (id: PainId) => {
-    hapticTap();
-    const next = pains.includes(id) ? pains.filter((x) => x !== id) : [...pains, id];
-    const nextInt = next.length === 0 ? 0 : painIntensity === 0 ? 3 : painIntensity;
-    setPains(next);
-    setPainIntensity(nextInt);
-    commitAuto({ pains: next, painIntensity: nextInt });
-  };
-
-  const toggleSign = (id: SignId) => {
-    hapticTap();
-    const next = signs.includes(id) ? signs.filter((x) => x !== id) : [...signs, id];
-    setSigns(next);
-    commitAuto({ signs: next });
-  };
-
-  const toggleCustomSign = (tag: string) => {
-    hapticTap();
-    const next = customSigns.includes(tag) ? customSigns.filter((x) => x !== tag) : [...customSigns, tag];
-    setCustomSigns(next);
-    commitAuto({ customSigns: next });
-  };
-
-  const handleAddTag = () => {
-    const clean = newTagInput.trim();
-    if (!clean) return;
-    onAddCustomTag(clean);
-    const next = customSigns.includes(clean) ? customSigns : [...customSigns, clean];
-    setCustomSigns(next);
-    setNewTagInput('');
-    commitAuto({ customSigns: next });
-  };
-
-  const handleSave = () => {
+  const commit = (patch: Partial<JournalEntry>, silent = true) => {
     onSave(
       {
         date: dateIso,
@@ -143,12 +88,45 @@ export function JournalScreen({
         painIntensity,
         signs,
         customSigns,
-        note: note.trim(),
+        note,
+        ...patch,
         updatedAt: new Date().toISOString()
       },
-      false
+      silent
     );
-    setAutoSavedLabel(true);
+  };
+
+  // Semaine fixe Lundi → Dimanche (ne saute jamais quand on clique un jour de la même semaine!)
+  const mondayIso = getMondayOfWeek(dateIso);
+  const weekStrip = Array.from({ length: 7 }, (_, i) => addDays(mondayIso, i));
+
+  const togglePain = (id: PainId) => {
+    hapticTap();
+    const next = pains.includes(id) ? pains.filter((x) => x !== id) : [...pains, id];
+    const nextInt = next.length === 0 ? 0 : painIntensity === 0 ? 3 : painIntensity;
+    commit({ pains: next, painIntensity: nextInt });
+  };
+
+  const toggleSign = (id: SignId) => {
+    hapticTap();
+    const next = signs.includes(id) ? signs.filter((x) => x !== id) : [...signs, id];
+    commit({ signs: next });
+  };
+
+  const toggleCustomSign = (tag: string) => {
+    hapticTap();
+    const next = customSigns.includes(tag) ? customSigns.filter((x) => x !== tag) : [...customSigns, tag];
+    commit({ customSigns: next });
+  };
+
+  const handleAddTag = () => {
+    const clean = newTagInput.trim();
+    if (!clean) return;
+    hapticTap();
+    onAddCustomTag(clean);
+    const next = customSigns.includes(clean) ? customSigns : [...customSigns, clean];
+    setNewTagInput('');
+    commit({ customSigns: next });
   };
 
   const moods: { id: MoodId; label: string; bg: string; mouth: string; eyes?: string }[] = [
@@ -187,7 +165,7 @@ export function JournalScreen({
     <div className="screen-enter">
       <div
         style={{
-          background: `linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 58%, ${COLORS.bg} 100%)`,
+          background: `linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 58%, var(--bg) 100%)`,
           padding: '18px 18px 12px'
         }}
       >
@@ -198,42 +176,91 @@ export function JournalScreen({
               Mon journal
             </h1>
           </div>
-          {dateIso !== todayIso && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {dateIso !== todayIso && (
+              <button
+                type="button"
+                onClick={() => {
+                  hapticTap();
+                  onChangeDate(todayIso);
+                }}
+                style={{
+                  height: 32,
+                  padding: '0 10px',
+                  borderRadius: 11,
+                  border: `1px solid ${COLORS.border}`,
+                  background: COLORS.card,
+                  color: COLORS.brun,
+                  fontSize: 11.5,
+                  fontWeight: 700
+                }}
+              >
+                Aujourd’hui
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => onChangeDate(todayIso)}
+              aria-label="Semaine précédente"
+              onClick={() => {
+                hapticTap();
+                onChangeDate(addDays(dateIso, -7));
+              }}
               style={{
+                width: 32,
                 height: 32,
-                padding: '0 11px',
-                borderRadius: 11,
+                borderRadius: '50%',
                 border: `1px solid ${COLORS.border}`,
                 background: COLORS.card,
                 color: COLORS.brun,
-                fontSize: 12,
-                fontWeight: 700
+                display: 'grid',
+                placeItems: 'center'
               }}
             >
-              Aujourd’hui
+              <Icon name="left" size={15} />
             </button>
-          )}
+            <button
+              type="button"
+              aria-label="Semaine suivante"
+              onClick={() => {
+                hapticTap();
+                onChangeDate(addDays(dateIso, 7));
+              }}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                border: `1px solid ${COLORS.border}`,
+                background: COLORS.card,
+                color: COLORS.brun,
+                display: 'grid',
+                placeItems: 'center'
+              }}
+            >
+              <Icon name="right" size={15} />
+            </button>
+          </div>
         </div>
 
-        {/* Bandeau rapide de 7 jours */}
+        {/* Bandeau fixe Lundi → Dimanche (zéro saut!) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, marginTop: 12 }}>
-          {weekStrip.map((iso) => {
+          {weekStrip.map((iso, idx) => {
             const dt = parseIsoDate(iso);
             const selected = iso === dateIso;
+            const isToday = iso === todayIso;
             const hasLog = Boolean(allJournal[iso]);
             return (
               <button
                 key={iso}
                 type="button"
-                onClick={() => onChangeDate(iso)}
+                onClick={() => {
+                  hapticTap();
+                  onChangeDate(iso);
+                }}
                 style={{
                   padding: '7px 2px',
                   borderRadius: 14,
-                  border: `1.5px solid ${selected ? theme.accent : 'transparent'}`,
-                  background: selected ? COLORS.card : 'rgba(255,255,255,0.55)',
+                  border: `1.5px solid ${selected ? theme.accent : isToday ? theme.accentBorder : 'transparent'}`,
+                  background: selected ? COLORS.card : 'rgba(255,255,255,0.62)',
                   boxShadow: selected ? 'var(--shadow)' : 'none',
                   display: 'flex',
                   flexDirection: 'column',
@@ -242,9 +269,7 @@ export function JournalScreen({
                   color: COLORS.brun
                 }}
               >
-                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.brun2 }}>
-                  {WEEKDAYS_SHORT[dt.getDay()]}
-                </span>
+                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.brun2 }}>{WEEKDAYS_MON[idx]}</span>
                 <span style={{ fontSize: 13.5, fontWeight: 700, color: selected ? theme.accent : COLORS.brun }}>
                   {dt.getDate()}
                 </span>
@@ -269,7 +294,7 @@ export function JournalScreen({
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.jaune, display: 'grid', placeItems: 'center' }}>
               <Icon name="jour" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Comment je me sens</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Comment je me sens</h2>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5 }}>
             {moods.map((m) => {
@@ -282,17 +307,15 @@ export function JournalScreen({
                   aria-pressed={on}
                   onClick={() => {
                     hapticTap();
-                    const nextMood = on ? undefined : m.id;
-                    setMood(nextMood);
-                    commitAuto({ mood: nextMood });
+                    commit({ mood: on ? undefined : m.id });
                   }}
                   style={{
                     minHeight: 62,
                     padding: '6px 2px',
-                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
                     borderRadius: 14,
-                    background: on ? theme.accentSoft : COLORS.bg,
-                    color: COLORS.brun,
+                    background: on ? theme.accentSoft : 'var(--bg)',
+                    color: on ? theme.accentDark : 'var(--brun)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -316,7 +339,7 @@ export function JournalScreen({
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.rose, display: 'grid', placeItems: 'center' }}>
               <Icon name="drop" size={13} color={COLORS.fonce} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Flux menstruel</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Flux menstruel</h2>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5 }}>
             {flows.map((f) => {
@@ -329,16 +352,15 @@ export function JournalScreen({
                   aria-pressed={on}
                   onClick={() => {
                     hapticTap();
-                    setFlow(f.id);
-                    commitAuto({ flow: f.id });
+                    commit({ flow: f.id });
                   }}
                   style={{
                     minHeight: 62,
                     padding: '6px 2px',
-                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
                     borderRadius: 14,
-                    background: on ? theme.accentSoft : COLORS.bg,
-                    color: COLORS.brun,
+                    background: on ? theme.accentSoft : 'var(--bg)',
+                    color: on ? theme.accentDark : 'var(--brun)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -362,7 +384,7 @@ export function JournalScreen({
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.sauge, display: 'grid', placeItems: 'center' }}>
               <Icon name="plus" size={13} color={COLORS.saugeDark} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Douleurs</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Douleurs</h2>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {painList.map((p) => {
@@ -371,15 +393,16 @@ export function JournalScreen({
                 <button
                   key={p.id}
                   type="button"
+                  className={on ? 'pop-active' : undefined}
                   aria-pressed={on}
                   onClick={() => togglePain(p.id)}
                   style={{
                     minHeight: 34,
                     padding: '0 12px',
-                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
                     borderRadius: 99,
-                    background: on ? theme.accentSoft : COLORS.bg,
-                    color: COLORS.brun,
+                    background: on ? theme.accentSoft : 'var(--bg)',
+                    color: on ? theme.accentDark : 'var(--brun)',
                     fontSize: 12.5,
                     fontWeight: 600
                   }}
@@ -389,7 +412,7 @@ export function JournalScreen({
               );
             })}
           </div>
-          <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${COLORS.border}` }}>
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid var(--border)` }}>
             <PastelSlider
               id="intensite"
               label="Intensité"
@@ -411,21 +434,18 @@ export function JournalScreen({
               accent={theme.accent}
               trackSoft={theme.accentSoft}
               ticks={['0', 'Légère', 'Modérée', 'Forte', '10']}
-              onChange={(v) => {
-                setPainIntensity(v);
-                commitAuto({ painIntensity: v });
-              }}
+              onChange={(v) => commit({ painIntensity: v })}
             />
           </div>
         </section>
 
-        {/* Autres signes */}
+        {/* Autres signes + tags personnalisés */}
         <section className="card" style={{ padding: '13px 14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.bleu, display: 'grid', placeItems: 'center' }}>
               <Icon name="check" size={13} color={COLORS.bleuInk} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Autres signes</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Autres signes</h2>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {signList.map((s) => {
@@ -434,15 +454,16 @@ export function JournalScreen({
                 <button
                   key={s.id}
                   type="button"
+                  className={on ? 'pop-active' : undefined}
                   aria-pressed={on}
                   onClick={() => toggleSign(s.id)}
                   style={{
                     minHeight: 34,
                     padding: '0 12px',
-                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
                     borderRadius: 99,
-                    background: on ? theme.accentSoft : COLORS.bg,
-                    color: COLORS.brun,
+                    background: on ? theme.accentSoft : 'var(--bg)',
+                    color: on ? theme.accentDark : 'var(--brun)',
                     fontSize: 12.5,
                     fontWeight: 600
                   }}
@@ -457,15 +478,16 @@ export function JournalScreen({
                 <button
                   key={tag}
                   type="button"
+                  className={on ? 'pop-active' : undefined}
                   aria-pressed={on}
                   onClick={() => toggleCustomSign(tag)}
                   style={{
                     minHeight: 34,
                     padding: '0 12px',
-                    border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
+                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
                     borderRadius: 99,
-                    background: on ? theme.accentSoft : COLORS.bg,
-                    color: COLORS.brun,
+                    background: on ? theme.accentSoft : 'var(--bg)',
+                    color: on ? theme.accentDark : 'var(--brun)',
                     fontSize: 12.5,
                     fontWeight: 600
                   }}
@@ -491,8 +513,8 @@ export function JournalScreen({
                 flex: 1,
                 height: 34,
                 borderRadius: 11,
-                border: `1px solid ${COLORS.border}`,
-                background: COLORS.bg,
+                border: `1px solid var(--border)`,
+                background: 'var(--bg)',
                 padding: '0 10px',
                 fontSize: 12
               }}
@@ -518,46 +540,54 @@ export function JournalScreen({
 
         {/* Note libre */}
         <div className="card" style={{ padding: '11px 14px' }}>
-          <label htmlFor="note" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: COLORS.brun, marginBottom: 6 }}>
+          <label htmlFor="note" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--brun)', marginBottom: 6 }}>
             Note personnelle
           </label>
           <textarea
             id="note"
             value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              commitAuto({ note: e.target.value.trim() });
-            }}
+            onChange={(e) => commit({ note: e.target.value })}
             placeholder="Ajouter une note sur ma journée..."
             style={{
               width: '100%',
               height: 54,
-              border: `1px solid ${COLORS.border}`,
+              border: `1px solid var(--border)`,
               borderRadius: 12,
-              background: COLORS.bg,
+              background: 'var(--bg)',
               padding: '8px 10px',
               fontSize: 13,
-              color: COLORS.brun,
+              color: 'var(--brun)',
               resize: 'none'
             }}
           />
         </div>
 
-        <button
-          type="button"
-          className="cta-btn"
-          onClick={handleSave}
-          style={{
-            height: 46,
-            borderRadius: 15,
-            background: autoSavedLabel
-              ? COLORS.saugeDark
-              : `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
-            boxShadow: '0 6px 18px rgba(200, 75, 120, 0.22)'
-          }}
-        >
-          {autoSavedLabel ? 'Enregistré automatiquement ✓' : 'Enregistrer ma journée'}
-        </button>
+        {/* Statut d'auto-sauvegarde + effacer journée */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px', fontSize: 12, color: 'var(--brun2)' }}>
+          <span>{hasAnyData ? 'Enregistré automatiquement ✓' : 'Touchez un élément pour commencer'}</span>
+          {hasAnyData && (
+            <button
+              type="button"
+              onClick={() => {
+                hapticTap();
+                commit(
+                  { mood: undefined, flow: 'aucun', pains: [], painIntensity: 0, signs: [], customSigns: [], note: '' },
+                  false
+                );
+              }}
+              style={{
+                border: 0,
+                background: 'transparent',
+                color: COLORS.fonce,
+                fontSize: 12,
+                fontWeight: 700,
+                padding: '4px 6px'
+              }}
+            >
+              Effacer ce jour
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
