@@ -1,155 +1,141 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Preferences } from '@capacitor/preferences';
+import { addDays, diffDays } from '../engine/cycleEngine';
 import type { AppData, CycleSnapshot } from '../types/cycle';
-import { addDays, parseIsoDate } from '../engine/cycleEngine';
+import { buildReminderPlan, PILL_ACTION_TYPE, type PlannedReminder } from './plan';
 
-const PILL_NOTIF_BASE_ID = 1000;
-const PILL_SNOOZE_BASE_ID = 2000;
-const PERIOD_2DAYS_ID = 3001;
-const REFILL_ID = 3002;
+const CHANNEL_ID = 'tracking-diary-reminders';
 
-export async function syncAllReminders(data: AppData, snapshot: CycleSnapshot): Promise<void> {
-  if (!Capacitor.isNativePlatform()) {
-    return;
-  }
+let running: Promise<void> | null = null;
+let queued: (() => Promise<void>) | null = null;
 
-  try {
-    const perm = await LocalNotifications.checkPermissions();
-    if (perm.display !== 'granted') {
-      const req = await LocalNotifications.requestPermissions();
-      if (req.display !== 'granted') return;
+/** Une seule synchronisation à la fois ; si plusieurs arrivent, seule la dernière est conservée. */
+export function syncAllReminders(data: AppData, snapshot: CycleSnapshot): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  queued = () => doSync(data, snapshot);
+  running ??= (async () => {
+    while (queued) {
+      const job = queued;
+      queued = null;
+      await job().catch(() => {});
     }
-
-    // Annuler les anciennes notifications programmées par l'app
-    const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length > 0) {
-      await LocalNotifications.cancel({
-        notifications: pending.notifications.map((n) => ({ id: n.id }))
-      });
-    }
-
-    const toSchedule: Parameters<typeof LocalNotifications.schedule>[0]['notifications'] = [];
-    const now = new Date();
-
-    // 1. Rappel pilule quotidien (programmé sur les 14 prochains jours individuellement pour fiabilité Android)
-    if (data.pill.enabled && data.pill.dailyActive) {
-      const hour = Math.floor(data.pill.reminderMinutes / 60);
-      const minute = data.pill.reminderMinutes % 60;
-      const title = data.pill.discreetNotification ? 'Tracking Diary' : 'Rappel pilule';
-      const body = data.pill.discreetNotification
-        ? data.pill.discreetText || 'Petit rappel du soir'
-        : 'C’est l’heure de votre pilule du jour.';
-
-      for (let i = 0; i < 14; i++) {
-        const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hour, minute, 0);
-        if (at.getTime() <= now.getTime()) continue;
-
-        toSchedule.push({
-          id: PILL_NOTIF_BASE_ID + i,
-          title,
-          body,
-          schedule: { at, allowWhileIdle: true },
-          channelId: 'tracking-diary-reminders'
-        });
-
-        // Relance 30 minutes plus tard si activée (pour aujourd'hui si non encore prise)
-        if (i === 0 && data.pill.snooze30Min && !data.pill.takenDates.includes(snapshot.today)) {
-          const snoozeAt = new Date(at.getTime() + 30 * 60 * 1000);
-          toSchedule.push({
-            id: PILL_SNOOZE_BASE_ID,
-            title,
-            body: data.pill.discreetNotification
-              ? `${body} (relance)`
-              : 'Petit rappel : avez-vous pris votre pilule?',
-            schedule: { at: snoozeAt, allowWhileIdle: true },
-            channelId: 'tracking-diary-reminders'
-          });
-        }
-      }
-
-      // Rappel de renouvellement quand il reste 3 comprimés
-      if (data.pill.refillReminder) {
-        const totalPack = data.pill.activePills + data.pill.placeboPills;
-        const refillDateIso = addDays(data.pill.packStartDate, totalPack - 3);
-        const refillAt = parseIsoDate(refillDateIso);
-        refillAt.setHours(10, 0, 0, 0);
-        if (refillAt.getTime() > now.getTime()) {
-          toSchedule.push({
-            id: REFILL_ID,
-            title: 'Tracking Diary',
-            body: data.pill.discreetNotification
-              ? 'Petit rappel pharmacie dans 3 jours'
-              : 'Il reste 3 comprimés sur votre plaquette. Pensez au renouvellement.',
-            schedule: { at: refillAt, allowWhileIdle: true },
-            channelId: 'tracking-diary-reminders'
-          });
-        }
-      }
-    }
-
-    // 2. Rappel « Règles dans 2 jours »
-    if (data.settings.periodReminder2Days) {
-      const twoDaysBeforeIso = addDays(snapshot.nextPeriodDate, -2);
-      const alertAt = parseIsoDate(twoDaysBeforeIso);
-      alertAt.setHours(9, 0, 0, 0);
-      if (alertAt.getTime() > now.getTime()) {
-        toSchedule.push({
-          id: PERIOD_2DAYS_ID,
-          title: 'Tracking Diary',
-          body: 'Vos prochaines règles sont estimées dans 2 jours.',
-          schedule: { at: alertAt, allowWhileIdle: true },
-          channelId: 'tracking-diary-reminders'
-        });
-      }
-    }
-
-    if (toSchedule.length > 0) {
-      await LocalNotifications.createChannel({
-        id: 'tracking-diary-reminders',
-        name: 'Rappels Tracking Diary',
-        description: 'Rappel pilule et prochaines règles',
-        importance: 4,
-        visibility: 0 // Privé sur écran verrouillé
-      });
-      await LocalNotifications.schedule({ notifications: toSchedule });
-    }
-  } catch {
-    // Graceful failure if notification permissions are denied
-  }
+    running = null;
+  })();
+  return running;
 }
 
-export async function checkExactAlarmStatus(): Promise<'granted' | 'denied' | 'web'> {
+async function doSync(data: AppData, snapshot: CycleSnapshot): Promise<void> {
+  const pending = await LocalNotifications.getPending();
+  if (pending.notifications.length > 0) {
+    await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+  }
+  if (!data.settings.onboardingDone) return;
+
+  const plan = buildReminderPlan(data, snapshot, new Date());
+  if (plan.length === 0) return;
+
+  let perm = await LocalNotifications.checkPermissions();
+  if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') {
+    perm = await LocalNotifications.requestPermissions();
+  }
+  if (perm.display !== 'granted') return;
+
+  await LocalNotifications.createChannel({
+    id: CHANNEL_ID,
+    name: 'Rappels Tracking Diary',
+    description: 'Pilule, règles et journal',
+    importance: 4,
+    visibility: 0 // Contenu masqué sur l'écran verrouillé
+  });
+  await LocalNotifications.registerActionTypes({
+    types: [
+      {
+        id: PILL_ACTION_TYPE,
+        actions: [{ id: 'taken', title: data.pill.discreetNotification ? 'C’est fait' : 'Pilule prise' }]
+      }
+    ]
+  });
+  await LocalNotifications.schedule({
+    notifications: plan.map((r) => ({
+      id: r.id,
+      title: r.title,
+      body: r.body,
+      schedule: { at: r.at, allowWhileIdle: true },
+      channelId: CHANNEL_ID,
+      actionTypeId: r.kind === 'pill' ? PILL_ACTION_TYPE : undefined,
+      extra: { kind: r.kind, date: r.date }
+    }))
+  });
+}
+
+/** Écoute les touches sur les notifications (ouverture ou bouton « C'est fait »). */
+export function onReminderAction(
+  handler: (kind: PlannedReminder['kind'], date: string, action: 'open' | 'taken') => void
+): () => void {
+  if (!Capacitor.isNativePlatform()) return () => {};
+  const handle = LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+    const extra = event.notification.extra as { kind?: PlannedReminder['kind']; date?: string } | undefined;
+    if (!extra?.kind || !extra.date) return;
+    handler(extra.kind, extra.date, event.actionId === 'taken' ? 'taken' : 'open');
+  });
+  return () => {
+    handle.then((h) => h.remove());
+  };
+}
+
+export type ReminderPermission = 'granted' | 'denied' | 'inexact' | 'web';
+
+/** État réel des rappels sur cet appareil : refusés, approximatifs, ou exacts. */
+export async function getReminderPermission(): Promise<ReminderPermission> {
   if (!Capacitor.isNativePlatform()) return 'web';
   try {
-    const res = await LocalNotifications.checkExactNotificationSetting();
-    return res.exact_alarm === 'granted' ? 'granted' : 'denied';
+    const { display } = await LocalNotifications.checkPermissions();
+    if (display !== 'granted') return 'denied';
+    const exact = await LocalNotifications.checkExactNotificationSetting();
+    return exact.exact_alarm === 'granted' ? 'granted' : 'inexact';
   } catch {
     return 'granted';
   }
 }
 
-export async function openExactAlarmSettings(): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
+export async function fixReminderPermission(current: ReminderPermission): Promise<void> {
   try {
-    await LocalNotifications.changeExactNotificationSetting();
+    if (current === 'denied') await LocalNotifications.requestPermissions();
+    else if (current === 'inexact') await LocalNotifications.changeExactNotificationSetting();
   } catch {
-    // Ignore on older Android versions
+    // Réglage absent sur les anciennes versions d'Android
   }
 }
 
-export async function updateAndroidWidgetSummary(snapshot: CycleSnapshot): Promise<void> {
-  // Sauvegarde un résumé léger dans SharedPreferences (lu par CycleWidgetProvider.kt sur Android)
+/** Résumé lu par le widget Android. Des dates, pas un compte : le widget recalcule lui-même chaque jour. */
+export async function updateAndroidWidgetSummary(data: AppData, snapshot: CycleSnapshot): Promise<void> {
   try {
-    const payload = JSON.stringify({
-      cycleDay: snapshot.cycleDay,
-      phaseName: snapshot.currentPhase.nom,
-      daysUntilNextPeriod: snapshot.daysUntilNextPeriod,
-      isPeriodActive: snapshot.isPeriodActive,
-      activePeriodDay: snapshot.activePeriodDay ?? 0
+    if (!data.settings.onboardingDone || !snapshot.hasData) {
+      await Preferences.remove({ key: 'widget_summary' });
+      return;
+    }
+    await Preferences.set({
+      key: 'widget_summary',
+      value: JSON.stringify({
+        v: 2,
+        cycleStart: addDays(snapshot.today, -(snapshot.cycleDay - 1)),
+        nextPeriod: snapshot.nextPeriodDate,
+        periodStart: snapshot.isPeriodActive
+          ? addDays(snapshot.today, -((snapshot.activePeriodDay ?? 1) - 1))
+          : '',
+        phases: snapshot.showOvulation
+          ? snapshot.phases.map((p) => ({ name: p.nom, end: p.endDay }))
+          : [],
+        // Champs lus par le widget des APK installés avant le format v2
+        isPeriodActive: snapshot.isPeriodActive,
+        activePeriodDay: snapshot.activePeriodDay ?? 1,
+        cycleDay: snapshot.cycleDay,
+        phaseName: snapshot.showOvulation ? snapshot.currentPhase.nom : '',
+        daysUntilNextPeriod: diffDays(snapshot.today, snapshot.nextPeriodDate)
+      })
     });
-    await Preferences.set({ key: 'widget_summary', value: payload });
   } catch {
-    // Ignore on web
+    // Sans effet sur le web
   }
 }

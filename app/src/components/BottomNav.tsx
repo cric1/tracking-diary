@@ -32,26 +32,28 @@ export function BottomNav({
           <button
             key={t.id}
             type="button"
+            aria-current={isOn ? 'page' : undefined}
             onClick={() => onSelect(t.id)}
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 3,
+              gap: 4,
               border: 0,
-              borderRadius: 14,
-              padding: '7px 4px',
-              fontSize: 11,
+              borderRadius: 12,
+              padding: '8px 4px',
+              minHeight: 48,
+              fontSize: 12,
               fontWeight: isOn ? 700 : 600,
-              color: isOn ? theme.accent : 'var(--brun2)',
+              color: isOn ? theme.accentInk : 'var(--brun2)',
               background: isOn ? theme.accentSoft : 'transparent'
             }}
           >
             <Icon
               name={t.icon}
               size={20}
-              color={isOn ? theme.accent : 'var(--brun2)'}
+              color={isOn ? theme.accentInk : 'var(--brun2)'}
               strokeWidth={isOn ? 2.1 : 1.75}
             />
             <span>{t.label}</span>

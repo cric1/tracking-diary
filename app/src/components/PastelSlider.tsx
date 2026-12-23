@@ -10,6 +10,7 @@ export function PastelSlider({
   unit = '',
   valueBadge,
   accent,
+  accentInk,
   trackSoft,
   ticks,
   disabled = false,
@@ -24,6 +25,7 @@ export function PastelSlider({
   unit?: string;
   valueBadge?: string;
   accent: string;
+  accentInk?: string;
   trackSoft: string;
   ticks?: string[];
   disabled?: boolean;
@@ -61,7 +63,7 @@ export function PastelSlider({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 6,
+        gap: 8,
         userSelect: 'none',
         opacity: disabled ? 0.52 : 1,
         filter: disabled ? 'grayscale(0.75)' : 'none',
@@ -69,21 +71,21 @@ export function PastelSlider({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <label htmlFor={id} style={{ fontSize: 13, fontWeight: 700, color: disabled ? 'var(--brun2)' : 'var(--brun)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span id={`${id}-label`} style={{ fontSize: 13, fontWeight: 700, color: disabled ? 'var(--brun2)' : 'var(--brun)' }}>
             {label}
-          </label>
+          </span>
           {disabled && disabledHint && (
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--brun2)' }}>{disabledHint}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>{disabledHint}</span>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {valueBadge && (
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 700,
-                color: disabled ? 'var(--disabled-ink)' : accent,
+                color: disabled ? 'var(--disabled-ink)' : (accentInk ?? accent),
                 background: activeTrack,
                 padding: '2px 8px',
                 borderRadius: 99
@@ -94,7 +96,7 @@ export function PastelSlider({
           )}
           <span
             className="font-display"
-            style={{ fontSize: 15, color: disabled ? 'var(--disabled-ink)' : accent, minWidth: 44, textAlign: 'right' }}
+            style={{ fontSize: 15, color: disabled ? 'var(--disabled-ink)' : (accentInk ?? accent), minWidth: 44, textAlign: 'right' }}
           >
             {value}
             {unit}
@@ -103,7 +105,7 @@ export function PastelSlider({
       </div>
 
       {/* Piste tactile 48px (Material 3) + Pointer Capture + bulle flottante */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button
           type="button"
           aria-label={`Diminuer ${label}`}
@@ -115,20 +117,8 @@ export function PastelSlider({
             }
           }}
           disabled={minusDisabled}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: '50%',
-            border: `1px solid ${minusDisabled ? 'var(--disabled-border)' : 'var(--border)'}`,
-            background: minusDisabled ? 'var(--disabled-bg)' : 'var(--card)',
-            color: minusDisabled ? 'var(--disabled-ink)' : 'var(--brun)',
-            fontSize: 18,
-            fontWeight: 700,
-            display: 'grid',
-            placeItems: 'center',
-            flex: 'none',
-            boxShadow: minusDisabled ? 'none' : '0 2px 6px rgba(74,51,45,0.05)'
-          }}
+          className="round-btn"
+          style={{ fontSize: 20, fontWeight: 700 }}
         >
           −
         </button>
@@ -143,6 +133,7 @@ export function PastelSlider({
           aria-valuemin={min}
           aria-valuemax={max}
           aria-valuenow={value}
+          aria-valuetext={`${value}${unit}${valueBadge ? `, ${valueBadge}` : ''}`}
           onKeyDown={(e) => {
             if (disabled) return;
             if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
@@ -216,9 +207,9 @@ export function PastelSlider({
                 transform: 'translateX(-50%)',
                 background: accent,
                 color: '#FFFFFF',
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: 700,
-                padding: '3px 9px',
+                padding: '4px 8px',
                 borderRadius: 99,
                 whiteSpace: 'nowrap',
                 boxShadow: '0 4px 12px rgba(74,51,45,0.2)',
@@ -264,27 +255,15 @@ export function PastelSlider({
             }
           }}
           disabled={plusDisabled}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: '50%',
-            border: `1px solid ${plusDisabled ? 'var(--disabled-border)' : 'var(--border)'}`,
-            background: plusDisabled ? 'var(--disabled-bg)' : 'var(--card)',
-            color: plusDisabled ? 'var(--disabled-ink)' : 'var(--brun)',
-            fontSize: 18,
-            fontWeight: 700,
-            display: 'grid',
-            placeItems: 'center',
-            flex: 'none',
-            boxShadow: plusDisabled ? 'none' : '0 2px 6px rgba(74,51,45,0.05)'
-          }}
+          className="round-btn"
+          style={{ fontSize: 20, fontWeight: 700 }}
         >
           +
         </button>
       </div>
 
       {ticks && ticks.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 48px', fontSize: 10.5, fontWeight: 600, color: 'var(--brun2)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 54px', fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>
           {ticks.map((t) => (
             <span key={t}>{t}</span>
           ))}

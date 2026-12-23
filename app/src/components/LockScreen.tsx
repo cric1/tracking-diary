@@ -4,6 +4,26 @@ import { Icon } from './Icons';
 import { hapticMedium, hapticSuccess, hapticTap } from '../utils/haptics';
 
 const PIN_LENGTH = 4;
+const FREE_TRIES = 5;
+const TRIES_KEY = 'tracking_diary_essais_pin';
+
+/** Essais ratés, conservés même si l'app est fermée pour contourner l'attente. */
+function readTries(): { count: number; until: number } {
+  try {
+    const v = JSON.parse(localStorage.getItem(TRIES_KEY) ?? '') as { count: number; until: number };
+    return { count: Number(v.count) || 0, until: Number(v.until) || 0 };
+  } catch {
+    return { count: 0, until: 0 };
+  }
+}
+function writeTries(count: number, until: number) {
+  try {
+    if (count === 0) localStorage.removeItem(TRIES_KEY);
+    else localStorage.setItem(TRIES_KEY, JSON.stringify({ count, until }));
+  } catch {
+    // Stockage indisponible
+  }
+}
 
 const KEYPAD_ROWS: Array<Array<string | null>> = [
   ['1', '2', '3'],
@@ -16,6 +36,7 @@ export interface LockScreenProps {
   theme: PastelTheme;
   onVerify: (pin: string) => Promise<boolean>;
   onUnlocked: () => void;
+  onCancel?: () => void;
   mode?: 'verify' | 'setup';
   title?: string;
   subtitle?: string;
@@ -25,6 +46,7 @@ export function LockScreen({
   theme,
   onVerify,
   onUnlocked,
+  onCancel,
   mode = 'verify',
   title,
   subtitle
@@ -34,6 +56,16 @@ export function LockScreen({
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [shakeCount, setShakeCount] = useState(0);
+
+  const [waitUntil, setWaitUntil] = useState(() => (mode === 'verify' ? readTries().until : 0));
+  const [now, setNow] = useState(() => Date.now());
+  const waitSeconds = Math.max(0, Math.ceil((waitUntil - now) / 1000));
+  const blocked = isVerifying || waitSeconds > 0;
+  useEffect(() => {
+    if (waitUntil <= Date.now()) return;
+    const t = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(t);
+  }, [waitUntil]);
 
   const triggerError = useCallback((message: string) => {
     hapticMedium();
@@ -66,10 +98,19 @@ export function LockScreen({
           setDigits('');
           setFirstEntry(null);
           setErrorMessage(null);
+          if (mode === 'verify') writeTries(0, 0);
           onUnlocked();
         } else {
           if (mode === 'setup') {
             setFirstEntry(null);
+          } else {
+            // 30 s après 5 échecs, puis le double à chaque nouvel échec (max. 15 min)
+            const count = readTries().count + 1;
+            const wait = count >= FREE_TRIES ? Math.min(900, 30 * 2 ** (count - FREE_TRIES)) * 1000 : 0;
+            const until = wait ? Date.now() + wait : 0;
+            writeTries(count, until);
+            setNow(Date.now());
+            setWaitUntil(until);
           }
           triggerError('Code incorrect. Réessayez.');
         }
@@ -84,19 +125,14 @@ export function LockScreen({
 
   const handleDigit = useCallback(
     (digit: string) => {
-      if (isVerifying) return;
+      if (blocked || digits.length >= PIN_LENGTH) return;
       hapticTap();
       setErrorMessage(null);
-      setDigits((prev) => {
-        if (prev.length >= PIN_LENGTH) return prev;
-        const next = prev + digit;
-        if (next.length === PIN_LENGTH) {
-          void submitPin(next);
-        }
-        return next;
-      });
+      const next = digits + digit;
+      setDigits(next);
+      if (next.length === PIN_LENGTH) void submitPin(next);
     },
-    [isVerifying, submitPin]
+    [blocked, digits, submitPin]
   );
 
   const handleBackspace = useCallback(() => {
@@ -150,9 +186,9 @@ export function LockScreen({
         alignItems: 'center',
         justifyContent: 'space-between',
         padding:
-          'calc(36px + env(safe-area-inset-top, 0px)) 24px calc(32px + env(safe-area-inset-bottom, 0px))',
-        background: `linear-gradient(180deg, ${theme.accentSoft} 0%, var(--bg, ${COLORS.bg}) 42%, var(--bg, ${COLORS.bg}) 100%)`,
-        color: `var(--brun, ${COLORS.brun})`
+          'calc(36px + var(--sat)) 24px calc(32px + var(--sab))',
+        background: `linear-gradient(180deg, ${theme.accentSoft} 0%, var(--bg) 42%, var(--bg) 100%)`,
+        color: 'var(--brun)'
       }}
     >
       <style>{`
@@ -169,6 +205,18 @@ export function LockScreen({
         }
       `}</style>
 
+      {onCancel && (
+        <button
+          type="button"
+          className="round-btn hit"
+          aria-label="Annuler"
+          onClick={onCancel}
+          style={{ position: 'absolute', left: 16, top: 'calc(16px + var(--sat))' }}
+        >
+          <Icon name="close" size={16} />
+        </button>
+      )}
+
       {/* En-tête doux */}
       <div
         style={{
@@ -184,7 +232,7 @@ export function LockScreen({
             width: 60,
             height: 60,
             borderRadius: '50%',
-            background: `var(--card, ${COLORS.card})`,
+            background: 'var(--card)',
             border: `1.5px solid ${theme.accentBorder}`,
             boxShadow: `0 6px 20px ${theme.accentSoft}`,
             display: 'flex',
@@ -199,9 +247,9 @@ export function LockScreen({
         <h1
           className="font-display"
           style={{
-            margin: '0 0 6px',
-            fontSize: 24,
-            color: `var(--brun, ${COLORS.brun})`
+            margin: '0 0 8px',
+            fontSize: 22,
+            color: 'var(--brun)'
           }}
         >
           {resolvedTitle}
@@ -209,8 +257,8 @@ export function LockScreen({
         <p
           style={{
             margin: 0,
-            fontSize: 13.5,
-            color: `var(--brun2, ${COLORS.brun2})`,
+            fontSize: 14,
+            color: 'var(--brun2)',
             maxWidth: 260
           }}
         >
@@ -226,7 +274,7 @@ export function LockScreen({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 18,
+            gap: 16,
             marginTop: 28,
             height: 28
           }}
@@ -259,13 +307,13 @@ export function LockScreen({
           aria-live="polite"
           style={{
             minHeight: 20,
-            marginTop: 14,
-            fontSize: 12.5,
+            marginTop: 16,
+            fontSize: 13,
             fontWeight: 600,
-            color: errorMessage ? COLORS.fonceDark : 'transparent'
+            color: errorMessage || waitSeconds > 0 ? COLORS.fonceDark : 'transparent'
           }}
         >
-          {errorMessage ?? ' '}
+          {waitSeconds > 0 ? `Trop d’essais. Réessayez dans ${waitSeconds} s.` : (errorMessage ?? ' ')}
         </div>
       </div>
 
@@ -300,8 +348,8 @@ export function LockScreen({
                   borderRadius: '50%',
                   border: '1.5px solid transparent',
                   background: 'transparent',
-                  color: `var(--brun2, ${COLORS.brun2})`,
-                  fontSize: 24,
+                  color: 'var(--brun2)',
+                  fontSize: 22,
                   fontWeight: 600,
                   display: 'flex',
                   alignItems: 'center',
@@ -319,17 +367,17 @@ export function LockScreen({
               key={key}
               type="button"
               aria-label={`Chiffre ${key}`}
-              disabled={isVerifying}
+              disabled={blocked}
               onClick={() => handleDigit(key)}
               style={{
                 width: 72,
                 height: 72,
                 borderRadius: '50%',
                 border: `1.5px solid ${theme.accentBorder}`,
-                background: `var(--card, ${COLORS.card})`,
-                color: `var(--brun, ${COLORS.brun})`,
-                boxShadow: `var(--shadow, 0 3px 14px rgba(74, 51, 45, 0.055))`,
-                fontSize: 25,
+                background: 'var(--card)',
+                color: 'var(--brun)',
+                boxShadow: 'var(--shadow)',
+                fontSize: 24,
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',

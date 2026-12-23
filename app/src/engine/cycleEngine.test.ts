@@ -105,6 +105,7 @@ describe('cycleEngine', () => {
 
   it('classifies calendar logged vs predicted period and ovulation days', () => {
     const data = makeData();
+    data.settings.showOvulation = true;
     const snap = getCycleSnapshot(data, '2026-12-22');
     expect(getCalendarDayKind('2026-12-09', data, snap)).toBe('period_logged');
     expect(getCalendarDayKind('2027-01-06', data, snap)).toBe('period_predicted');

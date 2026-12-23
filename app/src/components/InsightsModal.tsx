@@ -1,5 +1,8 @@
 import { Icon } from './Icons';
+import { Sheet } from './Sheet';
+import { Stat } from './ui';
 import type { CycleAnalytics } from '../engine/analytics';
+import type { CycleFlag } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import type { CycleSnapshot } from '../types/cycle';
 
@@ -19,11 +22,13 @@ function buildSmoothPath(pts: { x: number; y: number }[]): string {
 export function InsightsModal({
   snapshot,
   analytics,
+  flags,
   theme,
   onClose
 }: {
   snapshot: CycleSnapshot;
   analytics: CycleAnalytics;
+  flags: CycleFlag[];
   theme: PastelTheme;
   onClose: () => void;
 }) {
@@ -69,192 +74,72 @@ export function InsightsModal({
       : '';
 
   return (
-    <div
-      className="modal-backdrop"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Analyses et tendances"
-    >
-      <div
-        className="modal-sheet no-scrollbar"
-        style={{
-          maxHeight: '86dvh',
-          overflowY: 'auto',
-          background: 'var(--card)',
-          color: 'var(--brun)',
-          border: '1px solid var(--border)'
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-handle" />
-
-        {/* Header */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 10,
-            marginBottom: 14
-          }}
-        >
-          <div>
-            <h2 className="font-display" style={{ margin: 0, fontSize: 20, color: 'var(--brun)' }}>
-              Analyses & tendances
-            </h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5 }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '3px 10px',
-                  borderRadius: 99,
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  background: theme.accentSoft,
-                  color: theme.accentDark,
-                  border: `1px solid ${theme.accentBorder}`
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    background: theme.accent
-                  }}
-                />
-                {snapshot.regularityLabel}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '50%',
-              border: '1px solid var(--border)',
-              background: 'var(--bg)',
-              color: 'var(--brun)',
-              display: 'grid',
-              placeItems: 'center',
-              flex: 'none'
-            }}
-          >
-            <Icon name="close" size={16} />
-          </button>
-        </div>
-
+    <Sheet title="Analyses et tendances" subtitle={snapshot.regularityLabel} onClose={onClose}>
         {/* Daily guidance banner */}
         <div
+          className="panel"
           style={{
-            borderRadius: 16,
-            background: 'var(--bg)',
-            border: '1px solid var(--border)',
-            padding: '10px 13px',
-            marginBottom: 14,
+            marginBottom: 16,
             display: 'flex',
             alignItems: 'flex-start',
-            gap: 9
+            gap: 8
           }}
         >
-          <span style={{ color: theme.accent, marginTop: 1, flex: 'none' }}>
+          <span style={{ color: theme.accentInk, marginTop: 2, flex: 'none' }}>
             <Icon name="spark" size={16} />
           </span>
-          <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45, color: 'var(--brun2)' }}>
+          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: 'var(--brun2)' }}>
             {dailyGuidance}
           </p>
         </div>
 
+        {flags.length > 0 && (
+          <div className="notice" style={{ background: 'var(--jaune)', border: '1px solid var(--jaune-bd)', marginBottom: 16 }}>
+            <strong>Bon à mentionner lors d’un rendez-vous</strong>
+            <ul style={{ margin: '8px 0', paddingLeft: 18 }}>
+              {flags.map((f) => (
+                <li key={f.id}>{f.text}</li>
+              ))}
+            </ul>
+            <span style={{ fontSize: 12, color: 'var(--brun2)' }}>
+              Repères courants chez l’adulte : cycles de 24 à 38 jours, règles de 8 jours ou moins. Ce n’est pas un
+              diagnostic : beaucoup de variations sont bénignes, surtout à l’adolescence et en périménopause.
+            </span>
+          </div>
+        )}
+
         {/* 3 key stat cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
-          <div
-            style={{
-              borderRadius: 16,
-              background: 'var(--bg)',
-              border: '1px solid var(--border)',
-              padding: '11px 8px',
-              textAlign: 'center'
-            }}
-          >
-            <div className="font-display" style={{ fontSize: 20, color: theme.accent }}>
-              {avgCycleLength} j
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--brun2)', marginTop: 2 }}>
-              Moyenne
-            </div>
-          </div>
-
-          <div
-            style={{
-              borderRadius: 16,
-              background: 'var(--bg)',
-              border: '1px solid var(--border)',
-              padding: '11px 8px',
-              textAlign: 'center'
-            }}
-          >
-            <div className="font-display" style={{ fontSize: 20, color: 'var(--brun)' }}>
-              {cyclePoints.length > 0 ? `${minCycleLength}–${maxCycleLength} j` : '—'}
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--brun2)', marginTop: 2 }}>
-              Min–Max
-            </div>
-          </div>
-
-          <div
-            style={{
-              borderRadius: 16,
-              background: 'var(--bg)',
-              border: '1px solid var(--border)',
-              padding: '11px 8px',
-              textAlign: 'center'
-            }}
-          >
-            <div className="font-display" style={{ fontSize: 20, color: '#547D4A' }}>
-              {totalJournalDays}
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--brun2)', marginTop: 2 }}>
-              Jours notés
-            </div>
-          </div>
+          <Stat value={`${avgCycleLength} j`} label="Moyenne" ink={theme.accentInk} />
+          <Stat value={cyclePoints.length > 0 ? `${minCycleLength}–${maxCycleLength} j` : '—'} label="Min–Max" />
+          <Stat value={totalJournalDays} label="Jours notés" ink="var(--sauge-ink)" />
         </div>
 
         {/* Smooth SVG Cycle Length Line/Area Chart */}
         <div
-          style={{
-            borderRadius: 18,
-            background: 'var(--bg)',
-            border: '1px solid var(--border)',
-            padding: '13px 12px 10px',
-            marginBottom: 16
-          }}
+          className="panel"
+          style={{ marginBottom: 16 }}
         >
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginBottom: 6
+              marginBottom: 8
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--brun)' }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--brun)' }}>
               Durée des derniers cycles
             </div>
             {cyclePoints.length > 0 && (
-              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--brun2)' }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>
                 Moy. {avgCycleLength} j · Règles {analytics.avgPeriodLength} j
               </div>
             )}
           </div>
 
           {cyclePoints.length === 0 ? (
-            <p style={{ margin: '10px 0 6px', fontSize: 12.5, color: 'var(--brun2)', textAlign: 'center' }}>
+            <p style={{ margin: '12px 0 8px', fontSize: 13, color: 'var(--brun2)', textAlign: 'center' }}>
               Enregistrez au moins deux débuts de règles pour visualiser la courbe de vos cycles.
             </p>
           ) : (
@@ -282,16 +167,6 @@ export function InsightsModal({
                 strokeDasharray="4 4"
                 opacity="0.8"
               />
-              <text
-                x={svgW - padR + 4}
-                y={avgY - 5}
-                textAnchor="end"
-                fontSize="9.5"
-                fontWeight="700"
-                fill={theme.accent}
-              >
-                Moy. {avgCycleLength} j
-              </text>
 
               {/* Area fill */}
               {areaPath && <path d={areaPath} fill="url(#cycleAreaGrad)" />}
@@ -321,23 +196,23 @@ export function InsightsModal({
                   />
                   <text
                     x={pt.x}
-                    y={pt.y - 10}
+                    y={pt.length < avgCycleLength ? pt.y + 20 : pt.y - 12}
                     textAnchor="middle"
-                    fontSize="10.5"
+                    fontSize="12"
                     fontWeight="700"
                     fill="var(--brun)"
                   >
-                    {pt.length}j
+                    {pt.length} j
                   </text>
                   <text
                     x={pt.x}
                     y={svgH - 8}
                     textAnchor="middle"
-                    fontSize="9.5"
+                    fontSize="11"
                     fontWeight="600"
                     fill="var(--brun2)"
                   >
-                    {pt.label}
+                    {pt.label.toLowerCase()}
                   </text>
                 </g>
               ))}
@@ -347,28 +222,23 @@ export function InsightsModal({
 
         {/* Répartition des humeurs */}
         <div
-          style={{
-            borderRadius: 18,
-            background: 'var(--bg)',
-            border: '1px solid var(--border)',
-            padding: '13px 14px',
-            marginBottom: 16
-          }}
+          className="panel"
+          style={{ marginBottom: 16 }}
         >
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--brun)', marginBottom: 10 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--brun)', marginBottom: 12 }}>
             Répartition des humeurs
           </div>
 
           {moodBreakdown.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--brun2)' }}>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--brun2)' }}>
               Notez votre humeur dans le journal pour voir vos tendances apparaître ici.
             </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {moodBreakdown.map((item) => (
                 <div key={item.mood} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                    <span style={{ fontWeight: 700, color: 'var(--brun)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontWeight: 700, color: 'var(--brun)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       <span
                         style={{
                           width: 9,
@@ -381,7 +251,7 @@ export function InsightsModal({
                       {item.label}
                     </span>
                     <span style={{ color: 'var(--brun2)', fontWeight: 600 }}>
-                      {item.pct}% · {item.count} j
+                      {item.pct} % · {item.count} j
                     </span>
                   </div>
                   <div
@@ -409,12 +279,12 @@ export function InsightsModal({
           )}
         </div>
 
-        {/* Symptômes par phase */}
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--brun)', marginBottom: 10 }}>
+        {/* Symptômes par phase (sans objet sous contraception hormonale) */}
+        {snapshot.showOvulation && <div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--brun)', marginBottom: 12 }}>
             Symptômes par phase
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 9 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
             {phaseSymptomMatrix.map((phase) => {
               const avgPain = painByPhaseMap.get(phase.phaseId) ?? 0;
               return (
@@ -425,35 +295,35 @@ export function InsightsModal({
                     background: 'var(--bg)',
                     border: '1px solid var(--border)',
                     borderTop: `3px solid ${phase.color}`,
-                    padding: '10px 11px',
+                    padding: 12,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 6
+                    gap: 8
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brun)' }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--brun)' }}>
                       {phase.label}
                     </span>
                     {avgPain > 0 && (
                       <span
                         style={{
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: 700,
-                          padding: '1px 6px',
+                          padding: '2px 8px',
                           borderRadius: 99,
                           background: 'var(--card)',
                           border: '1px solid var(--border)',
                           color: 'var(--brun2)'
                         }}
                       >
-                        {avgPain}/10
+                        {String(avgPain).replace('.', ',')}/10
                       </span>
                     )}
                   </div>
 
                   {phase.topSymptoms.length === 0 ? (
-                    <span style={{ fontSize: 11.5, color: 'var(--brun2)' }}>
+                    <span style={{ fontSize: 12, color: 'var(--brun2)' }}>
                       Aucun signe noté
                     </span>
                   ) : (
@@ -466,7 +336,7 @@ export function InsightsModal({
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             gap: 4,
-                            fontSize: 11.5
+                            fontSize: 12
                           }}
                         >
                           <span
@@ -480,8 +350,8 @@ export function InsightsModal({
                           >
                             {sym.label}
                           </span>
-                          <span style={{ color: 'var(--brun2)', fontSize: 10.5, flex: 'none' }}>
-                            {sym.pct}%
+                          <span style={{ color: 'var(--brun2)', fontSize: 12, flex: 'none' }}>
+                            {sym.pct} %
                           </span>
                         </div>
                       ))}
@@ -491,8 +361,7 @@ export function InsightsModal({
               );
             })}
           </div>
-        </div>
-      </div>
-    </div>
+        </div>}
+    </Sheet>
   );
 }

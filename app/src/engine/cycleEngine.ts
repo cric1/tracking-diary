@@ -61,6 +61,37 @@ export function sortPeriods(periods: PeriodRecord[]): PeriodRecord[] {
   return [...periods].sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
+/** Au-delà, des règles sans date de fin ne sont plus considérées « en cours » mais « à clôturer ». */
+export const MAX_ACTIVE_PERIOD_DAYS = 10;
+/** Un saignement plus rapproché que cela n'ouvre pas un nouveau cycle (spotting, jour oublié). */
+export const MIN_CYCLE_DAYS = 15;
+
+const FERTILE_DAYS_BEFORE = 5;
+const FERTILE_DAYS_AFTER = 1;
+
+/**
+ * Regroupe les saignements notés en épisodes ouvrant réellement un cycle :
+ * - deux blocs séparés de 1 ou 2 jours forment les mêmes règles ;
+ * - un saignement isolé moins de 15 jours après le début précédent ne redémarre pas le cycle.
+ */
+export function getCycleEpisodes(periods: PeriodRecord[]): PeriodRecord[] {
+  const episodes: PeriodRecord[] = [];
+  for (const p of sortPeriods(periods)) {
+    const last = episodes[episodes.length - 1];
+    if (!last || diffDays(last.startDate, p.startDate) >= MIN_CYCLE_DAYS) {
+      episodes.push({ ...p });
+    } else if (last.endDate && diffDays(last.endDate, p.startDate) <= 3) {
+      last.endDate = p.endDate && p.endDate < last.endDate ? last.endDate : p.endDate;
+    }
+  }
+  return episodes;
+}
+
+export function isOpenPeriodActive(p: PeriodRecord, todayIso: string): boolean {
+  const d = diffDays(p.startDate, todayIso);
+  return !p.endDate && d >= 0 && d < MAX_ACTIVE_PERIOD_DAYS;
+}
+
 /**
  * Calcule la durée prédite du cycle par moyenne pondérée (WMA)
  * sur les 6 derniers cycles complets, en filtrant les cycles extrêmes (<18j ou >55j).
@@ -76,7 +107,7 @@ export function computeCycleStats(
   completedCyclesCount: number;
   regularityLabel: string;
 } {
-  const sorted = sortPeriods(periods);
+  const sorted = getCycleEpisodes(periods);
   const rawLengths: number[] = [];
 
   for (let i = 1; i < sorted.length; i++) {
@@ -165,10 +196,10 @@ export function buildPhases(cycleLength: number, periodLength: number): PhaseInf
       shortRange: `J 1–${periodLength}`,
       startDay: 1,
       endDay: periodLength,
-      color: '#C84B78',
-      bg: '#FCE5EB',
-      softBg: '#FDF1F4',
-      ink: '#B03965',
+      color: '#C44674',
+      bg: 'var(--ph-regles-bg)',
+      softBg: 'var(--ph-regles-soft)',
+      ink: 'var(--ph-regles-ink)',
       summary: 'Début d’un nouveau cycle.',
       bodyNote: 'Les niveaux d’œstrogènes et de progestérone sont au plus bas. Il est normal de ressentir davantage de fatigue ou des crampes.',
       tip: 'Privilégiez le repos, la chaleur douce et une bonne hydratation.'
@@ -180,9 +211,9 @@ export function buildPhases(cycleLength: number, periodLength: number): PhaseInf
       startDay: follStart,
       endDay: follEnd,
       color: '#F2B0C3',
-      bg: '#FCE8EE',
-      softBg: '#FEF4F7',
-      ink: '#94435C',
+      bg: 'var(--ph-foll-bg)',
+      softBg: 'var(--ph-foll-soft)',
+      ink: 'var(--ph-foll-ink)',
       summary: 'L’énergie remonte progressivement.',
       bodyNote: 'Les œstrogènes augmentent doucement et préparent la maturation d’un ovule. L’humeur et la concentration sont souvent plus légères.',
       tip: 'Un bon moment pour les activités qui demandent de l’élan.'
@@ -194,9 +225,9 @@ export function buildPhases(cycleLength: number, periodLength: number): PhaseInf
       startDay: ovuStart,
       endDay: ovuEnd,
       color: '#94BC88',
-      bg: '#E3F0DF',
-      softBg: '#F1F8EE',
-      ink: '#466B3D',
+      bg: 'var(--ph-ovu-bg)',
+      softBg: 'var(--ph-ovu-soft)',
+      ink: 'var(--ph-ovu-ink)',
       summary: 'Pic du cycle et fenêtre fertile estimée.',
       bodyNote: 'Un pic hormonal déclenche la libération d’un ovule. Ce calcul reste une estimation et ne constitue pas un moyen de contraception.',
       tip: 'Restez à l’écoute de vos signes (énergie, légère sensibilité).'
@@ -208,9 +239,9 @@ export function buildPhases(cycleLength: number, periodLength: number): PhaseInf
       startDay: lutStart,
       endDay: cycleLength,
       color: '#EFC95C',
-      bg: '#FEF3CA',
-      softBg: '#FEF9E6',
-      ink: '#876512',
+      bg: 'var(--ph-lut-bg)',
+      softBg: 'var(--ph-lut-soft)',
+      ink: 'var(--ph-lut-ink)',
       summary: 'Phase plus calme avant les prochaines règles.',
       bodyNote: 'La progestérone domine puis redescend en fin de phase, ce qui peut parfois amener sensibilité, ballonnements ou besoin de calme.',
       tip: 'Allégez votre rythme et notez vos symptômes pour repérer vos tendances.'
@@ -233,11 +264,11 @@ export function getCycleSnapshot(data: AppData, todayIso = toIsoDate(new Date())
   const phases = buildPhases(stats.cycleLength, stats.periodLength);
 
   // Dernière période commencée <= aujourd'hui
-  const pastOrCurrent = sorted.filter((p) => p.startDate <= todayIso);
-  const latest = pastOrCurrent[pastOrCurrent.length - 1];
+  const latest = sorted.filter((p) => p.startDate <= todayIso).pop();
+  const episode = getCycleEpisodes(sorted.filter((p) => p.startDate <= todayIso)).pop();
 
-  let cycleStart = latest ? latest.startDate : addDays(todayIso, -14);
-  let cycleDay = diffDays(cycleStart, todayIso) + 1;
+  const cycleStart = episode ? episode.startDate : todayIso;
+  const cycleDay = diffDays(cycleStart, todayIso) + 1;
 
   // Vérifier si les règles sont en cours
   let isPeriodActive = false;
@@ -247,7 +278,7 @@ export function getCycleSnapshot(data: AppData, todayIso = toIsoDate(new Date())
   if (latest) {
     const daysSinceStart = diffDays(latest.startDate, todayIso) + 1;
     // Règles en cours uniquement si aucune date de fin n'a été marquée (ou fin dans le futur)
-    if (!latest.endDate && daysSinceStart >= 1 && daysSinceStart <= 8) {
+    if (isOpenPeriodActive(latest, todayIso)) {
       isPeriodActive = true;
       activePeriodDay = daysSinceStart;
       activePeriodId = latest.id;
@@ -258,25 +289,21 @@ export function getCycleSnapshot(data: AppData, todayIso = toIsoDate(new Date())
     }
   }
 
-  // Si on dépasse la durée prévue sans avoir noté de nouvelles règles, on garde le jour réel (ex. Jour 30)
-  // mais les prochaines règles sont dues bientôt / en retard
-  let nextPeriodDate = addDays(cycleStart, stats.cycleLength);
-  let daysUntilNextPeriod = diffDays(todayIso, nextPeriodDate);
-  if (daysUntilNextPeriod < -14) {
-    // Recaler sur le cycle virtuel le plus proche si l'utilisateur n'a pas saisi depuis longtemps
-    const cyclesElapsed = Math.floor((cycleDay - 1) / stats.cycleLength);
-    cycleStart = addDays(cycleStart, cyclesElapsed * stats.cycleLength);
-    cycleDay = diffDays(cycleStart, todayIso) + 1;
-    nextPeriodDate = addDays(cycleStart, stats.cycleLength);
-    daysUntilNextPeriod = diffDays(todayIso, nextPeriodDate);
-  }
+  // Le jour réel et le retard réel sont toujours conservés : on ne simule jamais un cycle non noté.
+  const nextPeriodDate = addDays(cycleStart, stats.cycleLength);
+  const daysUntilNextPeriod = diffDays(todayIso, nextPeriodDate);
+  const unclosedPeriod =
+    latest && !latest.endDate && !isPeriodActive
+      ? { id: latest.id, startDate: latest.startDate }
+      : undefined;
 
   const ovuPhase = phases.find((p) => p.id === 'ovulation')!;
   const ovuCenterDay = Math.round((ovuPhase.startDay + ovuPhase.endDay) / 2);
   const ovulationDate = addDays(cycleStart, ovuCenterDay - 1);
   const daysUntilOvulation = diffDays(todayIso, ovulationDate);
-  const fertileStart = addDays(ovulationDate, -3);
-  const fertileEnd = addDays(ovulationDate, 2);
+  // Fenêtre fertile : les 5 jours avant l'ovulation et le jour même (Wilcox 1995), +1 j de marge
+  const fertileStart = addDays(ovulationDate, -FERTILE_DAYS_BEFORE);
+  const fertileEnd = addDays(ovulationDate, FERTILE_DAYS_AFTER);
 
   const clampedDay = Math.min(Math.max(1, cycleDay), stats.cycleLength);
   const currentPhase: PhaseInfo = isPeriodActive
@@ -284,6 +311,10 @@ export function getCycleSnapshot(data: AppData, todayIso = toIsoDate(new Date())
     : getPhaseForDay(phases, clampedDay);
 
   return {
+    hasData: Boolean(latest),
+    isLate: Boolean(latest) && !isPeriodActive && daysUntilNextPeriod < 0,
+    unclosedPeriod,
+    showOvulation: data.settings.showOvulation ?? !data.pill.enabled,
     today: todayIso,
     cycleDay: Math.max(1, cycleDay),
     cycleLength: stats.cycleLength,
@@ -320,9 +351,10 @@ export function getCalendarDayKind(
         return 'period_logged';
       }
     } else {
-      const solidEnd = snapshot.today < addDays(p.startDate, snapshot.periodLength - 1)
-        ? snapshot.today
-        : addDays(p.startDate, snapshot.periodLength - 1);
+      const solidEnd =
+        isOpenPeriodActive(p, snapshot.today) || snapshot.today < addDays(p.startDate, snapshot.periodLength - 1)
+          ? snapshot.today
+          : addDays(p.startDate, snapshot.periodLength - 1);
       const predictedEnd = addDays(p.startDate, snapshot.periodLength - 1);
       if (iso >= p.startDate && iso <= solidEnd) {
         return 'period_logged';
@@ -333,35 +365,31 @@ export function getCalendarDayKind(
     }
   }
 
-  // 2. Prédictions dynamiques pour n'importe quel mois futur (pas limité à 6 cycles)
-  const sorted = sortPeriods(data.periods);
-  const past = sorted.filter((p) => p.startDate <= snapshot.today);
-  const anchorStart = past.length > 0 ? past[past.length - 1].startDate : addDays(snapshot.today, -14);
-  const ovuPhase = snapshot.phases.find((p) => p.id === 'ovulation')!;
-  const ovuOffset = Math.round((ovuPhase.startDay + ovuPhase.endDay) / 2) - 1;
+  if (!snapshot.hasData) return 'none';
 
-  const delta = diffDays(anchorStart, iso);
-  if (delta >= 0) {
-    const k = Math.floor(delta / snapshot.cycleLength);
-    const dayInCycle = delta - k * snapshot.cycleLength; // 0-indexed
+  // 2. Prédictions, jamais dans le passé pour les règles. En cas de retard, on projette depuis aujourd'hui.
+  const cycleStart = addDays(snapshot.nextPeriodDate, -snapshot.cycleLength);
+  const projectionStart =
+    snapshot.nextPeriodDate > snapshot.today ? snapshot.nextPeriodDate : snapshot.today;
+  const projected = iso >= projectionStart;
+  if (projected && snapshot.isPeriodActive && projectionStart === snapshot.today) return 'none';
+  const dayInCycle = projected
+    ? diffDays(projectionStart, iso) % snapshot.cycleLength
+    : diffDays(cycleStart, iso);
+  if (dayInCycle < 0) return 'none';
+  if (projected && dayInCycle < snapshot.periodLength) return 'period_predicted';
 
-    if (k >= 1 && dayInCycle < snapshot.periodLength) {
-      return 'period_predicted';
-    }
-    if (iso >= addDays(snapshot.today, -14)) {
-      if (dayInCycle === ovuOffset) {
-        return 'ovulation_predicted';
-      }
-      if (dayInCycle >= ovuOffset - 3 && dayInCycle <= ovuOffset + 2) {
-        return 'fertile_predicted';
-      }
+  if (snapshot.showOvulation) {
+    const ovuOffset = diffDays(cycleStart, snapshot.ovulationDate);
+    if (dayInCycle === ovuOffset) return 'ovulation_predicted';
+    if (dayInCycle >= ovuOffset - FERTILE_DAYS_BEFORE && dayInCycle <= ovuOffset + FERTILE_DAYS_AFTER) {
+      return 'fertile_predicted';
     }
   }
-
   return 'none';
 }
 
-const PAIN_LABELS: Record<PainId, string> = {
+export const PAIN_LABELS: Record<PainId, string> = {
   crampes: 'Crampes',
   dos: 'Mal de dos',
   tete: 'Mal de tête',
@@ -369,12 +397,18 @@ const PAIN_LABELS: Record<PainId, string> = {
   ballonnements: 'Ballonnements'
 };
 
-const SIGN_LABELS: Record<SignId, string> = {
+export const SIGN_LABELS: Record<SignId, string> = {
   acne: 'Acné',
   nausees: 'Nausées',
   fringales: 'Fringales',
   sommeil: 'Mauvais sommeil',
-  energie: 'Regain d’énergie'
+  energie: 'Regain d’énergie',
+  anxiete: 'Anxiété',
+  concentration: 'Concentration difficile',
+  libido: 'Libido en hausse',
+  transit: 'Transit perturbé',
+  caillots: 'Caillots',
+  bouffees: 'Bouffées de chaleur'
 };
 
 /**
@@ -385,7 +419,7 @@ export function startPeriodToday(periods: PeriodRecord[], todayIso: string): Per
   const sorted = sortPeriods(periods);
   // Si déjà en cours aujourd'hui, ne rien dupliquer
   const active = sorted.find(
-    (p) => !p.endDate && diffDays(p.startDate, todayIso) >= 0 && diffDays(p.startDate, todayIso) <= 8
+    (p) => isOpenPeriodActive(p, todayIso)
   );
   if (active) return sorted;
 
@@ -413,7 +447,7 @@ export function endActivePeriodToday(periods: PeriodRecord[], todayIso: string):
   const sorted = sortPeriods(periods);
   const active = [...sorted]
     .reverse()
-    .find((p) => !p.endDate && diffDays(p.startDate, todayIso) >= 0 && diffDays(p.startDate, todayIso) <= 8);
+    .find((p) => isOpenPeriodActive(p, todayIso));
   if (!active) return sorted;
   return sorted.map((p) => (p.id === active.id ? { ...p, endDate: todayIso } : p));
 }
@@ -439,7 +473,7 @@ export function toggleSinglePeriodDay(
 ): PeriodRecord[] {
   // Repérer si une période en cours (sans endDate) existait avant l'édition
   const ongoingBefore = periods.find(
-    (p) => !p.endDate && diffDays(p.startDate, todayIso) >= 0 && diffDays(p.startDate, todayIso) <= 7
+    (p) => isOpenPeriodActive(p, todayIso)
   );
 
   // Déplier toutes les périodes en un ensemble de dates individuelles
@@ -447,10 +481,10 @@ export function toggleSinglePeriodDay(
   for (const p of periods) {
     const end = p.endDate
       ? p.endDate
-      : todayIso < addDays(p.startDate, defaultPeriodLength - 1)
+      : isOpenPeriodActive(p, todayIso)
         ? todayIso
         : addDays(p.startDate, defaultPeriodLength - 1);
-    const span = Math.max(0, Math.min(14, diffDays(p.startDate, end)));
+    const span = Math.max(0, Math.min(60, diffDays(p.startDate, end)));
     for (let i = 0; i <= span; i++) {
       daySet.add(addDays(p.startDate, i));
     }
@@ -480,7 +514,7 @@ export function toggleSinglePeriodDay(
 
   // Préserver l'état « en cours » si on n'a pas retiré aujourd'hui
   if (ongoingBefore && iso !== todayIso) {
-    const stillActive = rebuilt.find((p) => p.endDate === todayIso && diffDays(p.startDate, todayIso) <= 7);
+    const stillActive = rebuilt.find((p) => p.endDate === todayIso && diffDays(p.startDate, todayIso) < MAX_ACTIVE_PERIOD_DAYS);
     if (stillActive) {
       stillActive.endDate = undefined;
     }
@@ -497,7 +531,7 @@ export function getCycleHistoryBars(
   todayIso: string,
   defaultPeriodLength: number
 ): CycleHistoryBar[] {
-  const sorted = sortPeriods(periods);
+  const sorted = getCycleEpisodes(periods);
   const bars: CycleHistoryBar[] = [];
 
   for (let i = 0; i < sorted.length; i++) {
@@ -505,10 +539,10 @@ export function getCycleHistoryBars(
     const next = sorted[i + 1];
     const isOngoing = !next;
     const cycleLength = next
-      ? Math.max(15, Math.min(60, diffDays(cur.startDate, next.startDate)))
+      ? diffDays(cur.startDate, next.startDate)
       : Math.max(1, diffDays(cur.startDate, todayIso) + 1);
     const periodLength = cur.endDate
-      ? Math.max(1, Math.min(12, diffDays(cur.startDate, cur.endDate) + 1))
+      ? diffDays(cur.startDate, cur.endDate) + 1
       : isOngoing
         ? Math.max(1, Math.min(defaultPeriodLength, diffDays(cur.startDate, todayIso) + 1))
         : defaultPeriodLength;
@@ -570,6 +604,7 @@ export function computePersonalTrends(data: AppData, snapshot: CycleSnapshot): S
   for (const e of entries) {
     for (const p of e.pains) addHit(`p:${p}`, PAIN_LABELS[p], e.date);
     for (const s of e.signs) addHit(`s:${s}`, SIGN_LABELS[s], e.date);
+    for (const c of e.customSigns ?? []) addHit(`c:${c.toLowerCase()}`, c, e.date);
   }
 
   return Object.values(counts)
@@ -581,7 +616,7 @@ export function computePersonalTrends(data: AppData, snapshot: CycleSnapshot): S
         detail = `Souvent avant les règles (${item.prePeriod}×)`;
       } else {
         const topPhase = (Object.entries(item.byPhase) as [PhaseId, number][]).sort((a, b) => b[1] - a[1])[0];
-        if (topPhase && topPhase[1] >= 2) {
+        if (topPhase && topPhase[1] >= 2 && (snapshot.showOvulation || topPhase[0] === 'regles')) {
           const phNames: Record<PhaseId, string> = {
             regles: 'pendant les règles',
             folliculaire: 'en phase folliculaire',
@@ -593,4 +628,68 @@ export function computePersonalTrends(data: AppData, snapshot: CycleSnapshot): S
       }
       return { label: item.label, detail, count: item.total };
     });
+}
+
+/** Note des règles complètes (durée habituelle) à partir d'un jour passé, sans dépasser aujourd'hui. */
+export function addPeriodFrom(
+  periods: PeriodRecord[],
+  startIso: string,
+  todayIso: string,
+  periodLength: number
+): PeriodRecord[] {
+  let next = periods;
+  for (let i = 0; i < periodLength; i++) {
+    const day = addDays(startIso, i);
+    if (day > todayIso) break;
+    if (!isPeriodDay(next, day, todayIso)) next = toggleSinglePeriodDay(next, day, todayIso, periodLength);
+  }
+  // Début récent et durée habituelle pas encore atteinte : les règles sont en cours
+  if (addDays(startIso, periodLength - 1) > todayIso) {
+    next = next.map((p) => (p.endDate === todayIso ? { ...p, endDate: undefined } : p));
+  }
+  return sortPeriods(next);
+}
+
+/** Vrai si ce jour appartient à des règles notées (ou en cours). */
+export function isPeriodDay(periods: PeriodRecord[], iso: string, todayIso: string): boolean {
+  return periods.some(
+    (p) =>
+      iso >= p.startDate &&
+      (p.endDate ? iso <= p.endDate : isOpenPeriodActive(p, todayIso) && iso <= todayIso)
+  );
+}
+
+/** Clôture des règles restées ouvertes. */
+export function closePeriod(periods: PeriodRecord[], id: string, endIso: string): PeriodRecord[] {
+  return periods.map((p) =>
+    p.id === id ? { ...p, endDate: endIso < p.startDate ? p.startDate : endIso } : p
+  );
+}
+
+export interface CycleFlag {
+  id: 'court' | 'long' | 'variable' | 'regles-longues';
+  text: string;
+}
+
+/**
+ * Compare les 6 derniers cycles aux repères FIGO 2018 (24–38 jours, règles ≤ 8 jours, écart ≤ 9 jours).
+ * Factuel, jamais diagnostique ; rien n'est signalé avec moins de 3 cycles complets, ni pour un cas isolé,
+ * ni sous pilule (saignements de retrait, repères non applicables).
+ */
+export function getCycleFlags(data: AppData): CycleFlag[] {
+  if (data.pill.enabled) return [];
+  const eps = getCycleEpisodes(data.periods).slice(-7);
+  const lengths = eps.slice(1).map((e, i) => diffDays(eps[i].startDate, e.startDate));
+  if (lengths.length < 3) return [];
+  const flags: CycleFlag[] = [];
+  const short = lengths.filter((l) => l < 24).length;
+  const long = lengths.filter((l) => l > 38).length;
+  const spread = Math.max(...lengths) - Math.min(...lengths);
+  const longBleeds = eps.filter((e) => e.endDate && diffDays(e.startDate, e.endDate) + 1 > 8).length;
+  const n = lengths.length;
+  if (short >= 2) flags.push({ id: 'court', text: `${short} de vos ${n} derniers cycles ont duré moins de 24 jours.` });
+  if (long >= 2) flags.push({ id: 'long', text: `${long} de vos ${n} derniers cycles ont duré plus de 38 jours.` });
+  if (spread > 9) flags.push({ id: 'variable', text: `Écart de ${spread} jours entre votre cycle le plus court et le plus long.` });
+  if (longBleeds >= 2) flags.push({ id: 'regles-longues', text: `${longBleeds} épisodes de règles ont duré plus de 8 jours.` });
+  return flags;
 }

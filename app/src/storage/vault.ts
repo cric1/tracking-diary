@@ -24,7 +24,19 @@ const VALID_COLOR_MODES = new Set<ColorMode>(['light', 'dark', 'auto']);
 const VALID_MOODS = new Set<MoodId>(['joie', 'calme', 'fatigue', 'irritee', 'triste']);
 const VALID_FLOWS = new Set<FlowId>(['aucun', 'traces', 'leger', 'moyen', 'abondant']);
 const VALID_PAINS = new Set<PainId>(['crampes', 'dos', 'tete', 'seins', 'ballonnements']);
-const VALID_SIGNS = new Set<SignId>(['acne', 'nausees', 'fringales', 'sommeil', 'energie']);
+const VALID_SIGNS = new Set<SignId>([
+  'acne',
+  'nausees',
+  'fringales',
+  'sommeil',
+  'energie',
+  'anxiete',
+  'concentration',
+  'libido',
+  'transit',
+  'caillots',
+  'bouffees'
+]);
 
 export interface RecoverySnapshotMeta {
   id: string;
@@ -327,31 +339,25 @@ export function validateAndMigrateData(raw: unknown, fallbackFactory: () => AppD
         )
       );
     }
-    if (typeof rawSettings.otaManifestUrl === 'string' && rawSettings.otaManifestUrl.trim()) {
-      settings.otaManifestUrl = rawSettings.otaManifestUrl.trim();
+    if (isIsoDate(rawSettings.lastBackupIso)) settings.lastBackupIso = rawSettings.lastBackupIso;
+    if (typeof rawSettings.showOvulation === 'boolean') settings.showOvulation = rawSettings.showOvulation;
+    if (typeof rawSettings.journalReminderMinutes === 'number') {
+      settings.journalReminderMinutes = clampInt(rawSettings.journalReminderMinutes, 0, 1439, 20 * 60);
     }
 
-    // Graceful migration for legacy plaintext `appLockPin` and hashed PIN fields
-    const legacyPin =
-      typeof rawSettings.appLockPin === 'string' ? rawSettings.appLockPin.trim() : '';
-    const hasLegacyPin = legacyPin.length > 0;
-    const hasHashedPin =
-      typeof rawSettings.appLockPinHash === 'string' &&
-      rawSettings.appLockPinHash.trim().length > 0 &&
-      typeof rawSettings.appLockPinSalt === 'string' &&
-      rawSettings.appLockPinSalt.trim().length > 0;
-
+    // PIN haché, ou ancien PIN en clair (haché ensuite au démarrage)
+    const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+    const hash = text(rawSettings.appLockHash);
+    const salt = text(rawSettings.appLockSalt);
+    const legacyPin = text(rawSettings.appLockPin);
+    const hasHashedPin = Boolean(hash && salt);
+    const hasLegacyPin = Boolean(legacyPin);
+    delete settings.appLockPin;
     if (hasHashedPin) {
-      (settings as unknown as Record<string, unknown>).appLockPinHash =
-        (rawSettings.appLockPinHash as string).trim();
-      (settings as unknown as Record<string, unknown>).appLockPinSalt =
-        (rawSettings.appLockPinSalt as string).trim();
-      // Drop legacy cleartext PIN once hashed credentials exist
-      delete settings.appLockPin;
+      settings.appLockHash = hash;
+      settings.appLockSalt = salt;
     } else if (hasLegacyPin) {
       settings.appLockPin = legacyPin;
-    } else {
-      delete settings.appLockPin;
     }
 
     if (typeof rawSettings.appLockEnabled === 'boolean') {
@@ -420,6 +426,15 @@ export function saveRecoverySnapshot(data: AppData, force = false): void {
     localStorage.setItem(SNAPSHOTS_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Ignore storage quota or unavailable localStorage errors
+  }
+}
+
+/** Efface tous les points de récupération (« Tout effacer » doit réellement tout effacer). */
+export function clearRecoverySnapshots(): void {
+  try {
+    localStorage.removeItem(SNAPSHOTS_STORAGE_KEY);
+  } catch {
+    // Stockage indisponible
   }
 }
 
@@ -571,4 +586,16 @@ export async function decryptVerifiedBackup(payload: string, passphrase: string)
   }
 
   return inner.data as unknown as AppData;
+}
+
+/** Lit les sauvegardes v1 (premières versions de l'app, sans somme de contrôle). */
+export async function decryptLegacyBackup(payload: string, passphrase: string): Promise<unknown> {
+  const parsed = JSON.parse(payload) as { salt: string; iv: string; data: string };
+  const key = await deriveBackupKey(passphrase, fromBase64(parsed.salt), 120_000);
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromBase64(parsed.iv) as BufferSource },
+    key,
+    fromBase64(parsed.data) as BufferSource
+  );
+  return JSON.parse(new TextDecoder().decode(plain));
 }

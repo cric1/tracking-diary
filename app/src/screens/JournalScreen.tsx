@@ -1,35 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import { PastelSlider } from '../components/PastelSlider';
-import { addDays, formatDateFr, parseIsoDate, toIsoDate } from '../engine/cycleEngine';
+import { Sheet } from '../components/Sheet';
+import { CardTitle, ScreenHeader } from '../components/ui';
+import { addDays, diffDays, formatDateFr, formatShortDateFr, PAIN_LABELS, parseIsoDate, SIGN_LABELS } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { FlowId, JournalEntry, MoodId, PainId, SignId } from '../types/cycle';
 import { hapticTap } from '../utils/haptics';
+import { FLOW_LABELS, MOOD_LABELS } from '../utils/labels';
+
+const DROP = 'M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z';
 
 function DropSvg({ fillPct }: { fillPct: number }) {
   return (
     <svg aria-hidden="true" width="22" height="26" viewBox="0 0 30 34">
-      <path
-        d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z"
-        fill="#FFFFFF"
-        stroke={COLORS.fonce}
-        strokeWidth="2"
-      />
-      {fillPct > 0 && (
-        <path
-          d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z"
-          fill={COLORS.fonce}
-          style={{ clipPath: `inset(${100 - fillPct}% 0 0 0)` }}
-        />
-      )}
+      <path d={DROP} fill="var(--card)" stroke={COLORS.fonce} strokeWidth="2" />
+      {fillPct > 0 && <path d={DROP} fill={COLORS.fonce} style={{ clipPath: `inset(${100 - fillPct}% 0 0 0)` }} />}
     </svg>
   );
 }
 
 function FaceSvg({ bg, mouth, eyes = 'M12 16.5h.1M24 16.5h.1' }: { bg: string; mouth: string; eyes?: string }) {
+  // Teintes fixes : le visage reste un pastel clair à traits foncés dans les deux modes
   return (
-    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 36 36" fill="none" stroke={COLORS.brun} strokeLinecap="round">
+    <svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#4A332D" strokeLinecap="round">
       <circle cx="18" cy="18" r="16" fill={bg} stroke="none" />
       <path d={eyes} strokeWidth="3" />
       <path d={mouth} strokeWidth="2" />
@@ -39,569 +34,400 @@ function FaceSvg({ bg, mouth, eyes = 'M12 16.5h.1M24 16.5h.1' }: { bg: string; m
 
 const WEEKDAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
+const MOODS: { id: MoodId; label: string; bg: string; mouth: string; eyes?: string }[] = [
+  { id: 'joie', label: 'Joie', bg: '#FBE7A3', mouth: 'M11 22q7 6 14 0' },
+  { id: 'calme', label: 'Calme', bg: '#CFE5C8', mouth: 'M13 23q5 2.5 10 0', eyes: 'M10 17q2.5 1.8 5 0M21 17q2.5 1.8 5 0' },
+  { id: 'fatigue', label: 'Fatigue', bg: '#CBE2F4', mouth: 'M14 24h8', eyes: 'M10 17h5M21 17h5' },
+  { id: 'irritee', label: 'Irritée', bg: '#F2B0C3', mouth: 'M12 24l3-2 3 2 3-2 3 2', eyes: 'M10 14l5 2.5M26 14l-5 2.5' },
+  { id: 'triste', label: 'Triste', bg: '#B9D0E6', mouth: 'M12 25q6-5 12 0' }
+];
+
+const FLOWS: { id: FlowId; label: string; pct: number }[] = [
+  { id: 'aucun', label: 'Aucun', pct: 0 },
+  { id: 'traces', label: 'Traces', pct: 22 },
+  { id: 'leger', label: 'Léger', pct: 45 },
+  { id: 'moyen', label: 'Moyen', pct: 70 },
+  { id: 'abondant', label: 'Abondant', pct: 100 }
+];
+
+const PAINS = Object.keys(PAIN_LABELS) as PainId[];
+const SIGNS = Object.keys(SIGN_LABELS) as SignId[];
+
+function painWord(n: number): string {
+  if (n === 0) return 'Aucune';
+  if (n <= 3) return 'Légère';
+  if (n <= 6) return 'Modérée';
+  return n <= 8 ? 'Forte' : 'Intense';
+}
+
+function describe(e: JournalEntry): string {
+  return [
+    e.mood && MOOD_LABELS[e.mood],
+    e.flow !== 'aucun' && FLOW_LABELS[e.flow],
+    e.pains.length > 0 && `${e.pains.map((p) => PAIN_LABELS[p]).join(', ')} (${e.painIntensity}/10)`,
+    ...e.signs.map((s) => SIGN_LABELS[s]),
+    ...(e.customSigns ?? [])
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function normalize(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function JournalHistory({ entries, onPick, onClose }: { entries: JournalEntry[]; onPick: (iso: string) => void; onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(40);
+  const results = useMemo(() => {
+    const q = normalize(query.trim());
+    return entries.filter((e) => !q || normalize(`${formatDateFr(e.date, true)} ${describe(e)} ${e.note}`).includes(q));
+  }, [entries, query]);
+
+  return (
+    <Sheet title="Tout mon journal" subtitle={`${entries.length} journée${entries.length > 1 ? 's' : ''} notée${entries.length > 1 ? 's' : ''}`} onClose={onClose}>
+      <input
+        type="search"
+        className="field"
+        aria-label="Rechercher dans le journal"
+        placeholder="Rechercher : crampes, octobre, un mot…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {results.length === 0 ? (
+        <p style={{ fontSize: 14, color: 'var(--brun2)', textAlign: 'center', margin: '24px 0' }}>
+          {entries.length === 0 ? 'Votre journal est encore vide.' : 'Aucune journée ne correspond.'}
+        </p>
+      ) : (
+        <div style={{ marginTop: 8 }}>
+          {results.slice(0, limit).map((e) => (
+            <button key={e.date} type="button" className="row-btn" onClick={() => onPick(e.date)} style={{ borderBottom: '1px solid var(--border)', padding: '12px 0' }}>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>
+                  {formatDateFr(e.date, true)} {e.date.slice(0, 4)}
+                </span>
+                <span style={{ display: 'block', fontSize: 13, color: 'var(--brun2)' }}>{describe(e)}</span>
+                {e.note && <span style={{ display: 'block', fontSize: 13, marginTop: 2 }}>« {e.note} »</span>}
+              </span>
+              <Icon name="right" size={16} color="var(--brun2)" />
+            </button>
+          ))}
+          {results.length > limit && (
+            <button type="button" className="btn" style={{ width: '100%', marginTop: 12 }} onClick={() => setLimit((n) => n + 60)}>
+              Afficher plus
+            </button>
+          )}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 export function JournalScreen({
   dateIso,
+  todayIso,
   allJournal,
-  existingEntry,
   customTags,
   theme,
   onChangeDate,
   onAddCustomTag,
-  onSave
+  onRemoveCustomTag,
+  onSave,
+  onClearDay
 }: {
   dateIso: string;
+  todayIso: string;
   allJournal: Record<string, JournalEntry>;
-  existingEntry?: JournalEntry;
   customTags: string[];
   theme: PastelTheme;
   onChangeDate: (iso: string) => void;
   onAddCustomTag: (tag: string) => void;
-  onSave: (entry: JournalEntry, silent?: boolean) => void;
+  onRemoveCustomTag: (tag: string) => void;
+  onSave: (entry: JournalEntry) => void;
+  onClearDay: (iso: string) => void;
 }) {
-  const todayIso = toIsoDate(new Date());
-  const [newTagInput, setNewTagInput] = useState('');
-  const selectedPillRef = useRef<HTMLButtonElement | null>(null);
+  const [newTag, setNewTag] = useState('');
+  const [managingTags, setManagingTags] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const stripRef = useRef<HTMLDivElement | null>(null);
 
-  // Frise de 29 jours glissable au doigt (scroll-snap horizontal natif, fluide à 60fps)
-  const slideDays = Array.from({ length: 29 }, (_, i) => addDays(todayIso, i - 14));
+  const days = useMemo(() => {
+    // De 4 semaines avant (ou plus si une date ancienne est ouverte) jusqu'à aujourd'hui
+    const monthAgo = addDays(todayIso, -27);
+    const start = dateIso < monthAgo ? addDays(dateIso, -7) : monthAgo;
+    return Array.from({ length: diffDays(start, todayIso) + 1 }, (_, i) => addDays(start, i));
+  }, [dateIso, todayIso]);
 
   useEffect(() => {
-    selectedPillRef.current?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  }, [dateIso]);
+    const strip = stripRef.current;
+    const pill = strip?.querySelector<HTMLElement>('[aria-current="date"]');
+    if (strip && pill) strip.scrollLeft = pill.offsetLeft - strip.clientWidth / 2 + pill.clientWidth / 2;
+  }, [dateIso, days]);
 
-  // Source de vérité unique directement depuis existingEntry (zéro décalage ou clignotement au changement de date)
-  const mood = existingEntry?.mood;
-  const flow: FlowId = existingEntry?.flow ?? 'aucun';
-  const pains: PainId[] = existingEntry?.pains ?? [];
-  const painIntensity = existingEntry?.painIntensity ?? 0;
-  const signs: SignId[] = existingEntry?.signs ?? [];
-  const customSigns: string[] = existingEntry?.customSigns ?? [];
-  const note = existingEntry?.note ?? '';
-  const hasAnyData = Boolean(existingEntry);
-
-  const commit = (patch: Partial<JournalEntry>, silent = true) => {
-    onSave(
-      {
-        date: dateIso,
-        mood,
-        flow,
-        pains,
-        painIntensity,
-        signs,
-        customSigns,
-        note,
-        ...patch,
-        updatedAt: new Date().toISOString()
-      },
-      silent
-    );
+  const entry: JournalEntry = allJournal[dateIso] ?? {
+    date: dateIso,
+    flow: 'aucun',
+    pains: [],
+    painIntensity: 0,
+    signs: [],
+    customSigns: [],
+    note: '',
+    updatedAt: ''
   };
+  const { mood, flow, pains, painIntensity, signs, note } = entry;
+  const customSigns = entry.customSigns ?? [];
+  const hasEntry = Boolean(allJournal[dateIso]);
 
-  // Frise glissable déjà construite ci-dessus (slideDays)
+  const commit = (patch: Partial<JournalEntry>) => onSave({ ...entry, ...patch, updatedAt: new Date().toISOString() });
+  const toggle = <T extends string>(list: T[], id: T): T[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-  const togglePain = (id: PainId) => {
-    hapticTap();
-    const next = pains.includes(id) ? pains.filter((x) => x !== id) : [...pains, id];
-    const nextInt = next.length === 0 ? 0 : painIntensity === 0 ? 3 : painIntensity;
-    commit({ pains: next, painIntensity: nextInt });
-  };
-
-  const toggleSign = (id: SignId) => {
-    hapticTap();
-    const next = signs.includes(id) ? signs.filter((x) => x !== id) : [...signs, id];
-    commit({ signs: next });
-  };
-
-  const toggleCustomSign = (tag: string) => {
-    hapticTap();
-    const next = customSigns.includes(tag) ? customSigns.filter((x) => x !== tag) : [...customSigns, tag];
-    commit({ customSigns: next });
-  };
-
-  const handleAddTag = () => {
-    const clean = newTagInput.trim();
+  const addTag = () => {
+    const clean = newTag.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!clean) return;
     hapticTap();
-    onAddCustomTag(clean);
-    const next = customSigns.includes(clean) ? customSigns : [...customSigns, clean];
-    setNewTagInput('');
-    commit({ customSigns: next });
+    const existing = customTags.find((t) => normalize(t) === normalize(clean)) ?? clean;
+    onAddCustomTag(existing);
+    if (!customSigns.includes(existing)) commit({ customSigns: [...customSigns, existing] });
+    setNewTag('');
   };
 
-  const moods: { id: MoodId; label: string; bg: string; mouth: string; eyes?: string }[] = [
-    { id: 'joie', label: 'Joie', bg: COLORS.jaune, mouth: 'M11 22q7 6 14 0' },
-    { id: 'calme', label: 'Calme', bg: COLORS.sauge, mouth: 'M13 23q5 2.5 10 0', eyes: 'M10 17q2.5 1.8 5 0M21 17q2.5 1.8 5 0' },
-    { id: 'fatigue', label: 'Fatigue', bg: COLORS.bleu, mouth: 'M14 24h8', eyes: 'M10 17h5M21 17h5' },
-    { id: 'irritee', label: 'Irritée', bg: COLORS.roseMid, mouth: 'M12 24l3-2 3 2 3-2 3 2', eyes: 'M10 14l5 2.5M26 14l-5 2.5' },
-    { id: 'triste', label: 'Triste', bg: '#D2E4F2', mouth: 'M12 25q6-5 12 0' }
-  ];
+  const goTo = (delta: number) => {
+    hapticTap();
+    const next = addDays(dateIso, delta);
+    onChangeDate(next > todayIso ? todayIso : next);
+  };
 
-  const flows: { id: FlowId; label: string; pct: number }[] = [
-    { id: 'aucun', label: 'Aucun', pct: 0 },
-    { id: 'traces', label: 'Traces', pct: 22 },
-    { id: 'leger', label: 'Léger', pct: 45 },
-    { id: 'moyen', label: 'Moyen', pct: 70 },
-    { id: 'abondant', label: 'Abondant', pct: 100 }
-  ];
+  const selected = (on: boolean) => ({
+    borderColor: on ? theme.accent : 'var(--border)',
+    background: on ? theme.accentSoft : 'var(--bg)',
+    color: on ? theme.accentInk : 'var(--brun)'
+  });
 
-  const painList: { id: PainId; label: string }[] = [
-    { id: 'crampes', label: 'Crampes' },
-    { id: 'dos', label: 'Dos' },
-    { id: 'tete', label: 'Tête' },
-    { id: 'seins', label: 'Seins' },
-    { id: 'ballonnements', label: 'Ballonnements' }
-  ];
+  const chip = (key: string, label: string, on: boolean, onClick: () => void) => (
+    <button
+      key={key}
+      type="button"
+      className={on ? 'chip pop-active' : 'chip'}
+      aria-pressed={on}
+      onClick={() => {
+        hapticTap();
+        onClick();
+      }}
+      style={selected(on)}
+    >
+      {label}
+    </button>
+  );
 
-  const signList: { id: SignId; label: string }[] = [
-    { id: 'acne', label: 'Acné' },
-    { id: 'nausees', label: 'Nausées' },
-    { id: 'fringales', label: 'Fringales' },
-    { id: 'sommeil', label: 'Mauvais sommeil' },
-    { id: 'energie', label: 'Énergie' }
-  ];
+  const tile = (key: string, label: string, on: boolean, art: React.ReactNode, onClick: () => void) => (
+    <button
+      key={key}
+      type="button"
+      aria-pressed={on}
+      className={on ? 'tile pop-active' : 'tile'}
+      onClick={() => {
+        hapticTap();
+        onClick();
+      }}
+      style={{ minHeight: 68, padding: '8px 0', borderRadius: 12, borderWidth: 1.5, borderStyle: 'solid', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontWeight: 600, ...selected(on) }}
+    >
+      {art}
+      {label}
+    </button>
+  );
+  const grid5 = { display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4, margin: '0 -8px' } as const;
 
   return (
     <div className="screen-enter">
-      <div
-        style={{
-          background: 'var(--hdr-jour)',
-          padding: '18px 18px 12px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>{formatDateFr(dateIso, true)}</div>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: 'var(--brun)' }}>
-              Mon journal
-            </h1>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {dateIso !== todayIso && (
-              <button
-                type="button"
-                onClick={() => {
-                  hapticTap();
-                  onChangeDate(todayIso);
-                }}
-                style={{
-                  height: 32,
-                  padding: '0 10px',
-                  borderRadius: 11,
-                  border: `1px solid var(--border)`,
-                  background: 'var(--card)',
-                  color: 'var(--brun)',
-                  fontSize: 11.5,
-                  fontWeight: 700
-                }}
-              >
-                Aujourd’hui
+      <div style={{ background: 'var(--hdr-jour)' }}>
+        <ScreenHeader
+          title="Mon journal"
+          bg="transparent"
+          sub={dateIso === todayIso ? `Aujourd’hui, ${formatShortDateFr(dateIso)}` : formatDateFr(dateIso, true)}
+          right={
+            <>
+              <button type="button" className="round-btn" aria-label="Rechercher dans tout le journal" onClick={() => setShowHistory(true)}>
+                <Icon name="search" size={18} />
               </button>
-            )}
-            <button
-              type="button"
-              aria-label="Semaine précédente"
-              onClick={() => {
-                hapticTap();
-                onChangeDate(addDays(dateIso, -7));
-              }}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: '50%',
-                border: `1px solid var(--border)`,
-                background: 'var(--card)',
-                color: 'var(--brun)',
-                display: 'grid',
-                placeItems: 'center'
-              }}
-            >
-              <Icon name="left" size={15} />
-            </button>
-            <button
-              type="button"
-              aria-label="Semaine suivante"
-              onClick={() => {
-                hapticTap();
-                onChangeDate(addDays(dateIso, 7));
-              }}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: '50%',
-                border: `1px solid var(--border)`,
-                background: 'var(--card)',
-                color: 'var(--brun)',
-                display: 'grid',
-                placeItems: 'center'
-              }}
-            >
-              <Icon name="right" size={15} />
-            </button>
-          </div>
-        </div>
+              <button type="button" className="round-btn" aria-label="Jour précédent" onClick={() => goTo(-1)}>
+                <Icon name="left" size={18} />
+              </button>
+              <button type="button" className="round-btn" aria-label="Jour suivant" disabled={dateIso >= todayIso} onClick={() => goTo(1)}>
+                <Icon name="right" size={18} />
+              </button>
+            </>
+          }
+        />
 
-        {/* Frise horizontale glissable au doigt (slide dates natif avec snap) */}
-        <div
-          className="no-scrollbar"
-          style={{
-            display: 'flex',
-            gap: 7,
-            marginTop: 12,
-            overflowX: 'auto',
-            scrollSnapType: 'x proximity',
-            WebkitOverflowScrolling: 'touch',
-            touchAction: 'pan-x',
-            padding: '2px 2px 4px'
-          }}
-        >
-          {slideDays.map((iso) => {
-            const dt = parseIsoDate(iso);
-            const selected = iso === dateIso;
+        <div ref={stripRef} className="no-scrollbar" style={{ position: 'relative', display: 'flex', gap: 8, overflowX: 'auto', padding: '0 16px 12px' }}>
+          {days.map((iso) => {
+            const on = iso === dateIso;
             const isToday = iso === todayIso;
-            const hasLog = Boolean(allJournal[iso]);
             return (
               <button
                 key={iso}
-                ref={selected ? selectedPillRef : null}
                 type="button"
+                aria-current={on ? 'date' : undefined}
+                aria-label={`${formatDateFr(iso, true)}${allJournal[iso] ? ', rempli' : ''}`}
                 onClick={() => {
                   hapticTap();
                   onChangeDate(iso);
                 }}
-                style={{
-                  flex: 'none',
-                  width: 48,
-                  padding: '8px 4px',
-                  scrollSnapAlign: 'center',
-                  borderRadius: 15,
-                  border: `1.5px solid ${selected ? theme.accent : isToday ? theme.accentBorder : 'transparent'}`,
-                  background: selected ? 'var(--card)' : 'var(--pill-date-bg)',
-                  boxShadow: selected ? 'var(--shadow)' : 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 2,
-                  color: 'var(--brun)'
-                }}
+                style={{ flex: 'none', width: 48, padding: '8px 4px', borderRadius: 12, border: `1.5px solid ${on ? theme.accent : isToday ? theme.accentBorder : 'transparent'}`, background: on ? 'var(--card)' : 'var(--pill-date-bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, color: 'var(--brun)' }}
               >
-                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--brun2)' }}>
-                  {WEEKDAYS_SHORT[dt.getDay()]}
-                </span>
-                <span style={{ fontSize: 14, fontWeight: 700, color: selected ? theme.accent : 'var(--brun)' }}>
-                  {dt.getDate()}
-                </span>
-                <span
-                  style={{
-                    width: 4,
-                    height: 4,
-                    borderRadius: '50%',
-                    background: hasLog ? theme.accent : 'transparent'
-                  }}
-                />
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>{WEEKDAYS_SHORT[parseIsoDate(iso).getDay()]}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: on ? theme.accentInk : undefined }}>{Number(iso.slice(8))}</span>
+                <span style={{ width: 5, height: 5, borderRadius: '50%', background: allJournal[iso] ? theme.accent : 'transparent' }} />
               </button>
             );
           })}
         </div>
       </div>
 
-      <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {/* Humeur */}
-        <section className="card" style={{ padding: '13px 14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.jaune, display: 'grid', placeItems: 'center' }}>
-              <Icon name="jour" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
-            </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Comment je me sens</h2>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5 }}>
-            {moods.map((m) => {
-              const on = mood === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={on ? 'pop-active' : undefined}
-                  aria-pressed={on}
-                  onClick={() => {
-                    hapticTap();
-                    commit({ mood: on ? undefined : m.id });
-                  }}
-                  style={{
-                    minHeight: 62,
-                    padding: '6px 2px',
-                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
-                    borderRadius: 14,
-                    background: on ? theme.accentSoft : 'var(--bg)',
-                    color: on ? theme.accentDark : 'var(--brun)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
-                    fontSize: 11,
-                    fontWeight: 600
-                  }}
-                >
-                  <FaceSvg bg={m.bg} mouth={m.mouth} eyes={m.eyes} />
-                  <span>{m.label}</span>
-                </button>
-              );
-            })}
+      <div className="page">
+        <section className="card" style={{ padding: 16 }}>
+          <CardTitle icon="jour" bg={COLORS.jaune} ink={COLORS.jauneDark}>
+            Comment je me sens
+          </CardTitle>
+          <div style={grid5}>
+            {MOODS.map((m) => tile(m.id, m.label, mood === m.id, <FaceSvg bg={m.bg} mouth={m.mouth} eyes={m.eyes} />, () => commit({ mood: mood === m.id ? undefined : m.id })))}
           </div>
         </section>
 
-        {/* Flux menstruel */}
-        <section className="card" style={{ padding: '13px 14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.rose, display: 'grid', placeItems: 'center' }}>
-              <Icon name="drop" size={13} color={COLORS.fonce} strokeWidth={2.1} />
-            </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Flux menstruel</h2>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 5 }}>
-            {flows.map((f) => {
-              const on = flow === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={on ? 'pop-active' : undefined}
-                  aria-pressed={on}
-                  onClick={() => {
-                    hapticTap();
-                    commit({ flow: f.id });
-                  }}
-                  style={{
-                    minHeight: 62,
-                    padding: '6px 2px',
-                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
-                    borderRadius: 14,
-                    background: on ? theme.accentSoft : 'var(--bg)',
-                    color: on ? theme.accentDark : 'var(--brun)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
-                    fontSize: 11,
-                    fontWeight: 600
-                  }}
-                >
-                  <DropSvg fillPct={f.pct} />
-                  <span>{f.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        <section className="card" style={{ padding: 16 }}>
+          <CardTitle icon="drop" bg={COLORS.rose} ink={COLORS.fonceDark}>
+            Flux menstruel
+          </CardTitle>
+          <div style={grid5}>{FLOWS.map((f) => tile(f.id, f.label, flow === f.id, <DropSvg fillPct={f.pct} />, () => commit({ flow: f.id })))}</div>
         </section>
 
-        {/* Douleurs */}
-        <section className="card" style={{ padding: '13px 14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.sauge, display: 'grid', placeItems: 'center' }}>
-              <Icon name="plus" size={13} color={COLORS.saugeDark} strokeWidth={2.1} />
-            </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Douleurs</h2>
+        <section className="card" style={{ padding: 16 }}>
+          <CardTitle icon="plus" bg={COLORS.sauge} ink={COLORS.saugeDark}>
+            Douleurs
+          </CardTitle>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {PAINS.map((id) =>
+              chip(id, PAIN_LABELS[id], pains.includes(id), () => {
+                const next = toggle(pains, id);
+                commit({ pains: next, painIntensity: next.length === 0 ? 0 : painIntensity || 3 });
+              })
+            )}
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {painList.map((p) => {
-              const on = pains.includes(p.id);
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={on ? 'pop-active' : undefined}
-                  aria-pressed={on}
-                  onClick={() => togglePain(p.id)}
-                  style={{
-                    minHeight: 34,
-                    padding: '0 12px',
-                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
-                    borderRadius: 99,
-                    background: on ? theme.accentSoft : 'var(--bg)',
-                    color: on ? theme.accentDark : 'var(--brun)',
-                    fontSize: 12.5,
-                    fontWeight: 600
-                  }}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
-          <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid var(--border)` }}>
-            <PastelSlider
-              id="intensite"
-              label="Intensité"
-              value={painIntensity}
-              min={0}
-              max={10}
-              unit=" / 10"
-              disabled={pains.length === 0}
-              disabledHint="Sélectionnez une douleur ci-dessus"
-              valueBadge={
-                painIntensity === 0
-                  ? 'Aucune'
-                  : painIntensity <= 3
-                    ? 'Légère'
-                    : painIntensity <= 6
-                      ? 'Modérée'
-                      : painIntensity <= 8
-                        ? 'Forte'
-                        : 'Intense'
-              }
-              accent={theme.accent}
-              trackSoft={theme.accentSoft}
-              ticks={['0', 'Légère', 'Modérée', 'Forte', '10']}
-              onChange={(v) => commit({ painIntensity: v })}
-            />
-          </div>
+          {/* L'intensité n'apparaît que lorsqu'elle sert */}
+          {pains.length > 0 && (
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+              <PastelSlider
+                id="intensite"
+                label="Intensité"
+                value={painIntensity}
+                min={0}
+                max={10}
+                unit=" / 10"
+                valueBadge={painWord(painIntensity)}
+                accent={theme.accent}
+                accentInk={theme.accentInk}
+                trackSoft={theme.accentSoft}
+                onChange={(v) => commit({ painIntensity: v })}
+              />
+            </div>
+          )}
         </section>
 
-        {/* Autres signes + tags personnalisés */}
-        <section className="card" style={{ padding: '13px 14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.bleu, display: 'grid', placeItems: 'center' }}>
-              <Icon name="check" size={13} color={COLORS.bleuInk} strokeWidth={2.1} />
-            </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Autres signes</h2>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {signList.map((s) => {
-              const on = signs.includes(s.id);
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={on ? 'pop-active' : undefined}
-                  aria-pressed={on}
-                  onClick={() => toggleSign(s.id)}
-                  style={{
-                    minHeight: 34,
-                    padding: '0 12px',
-                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
-                    borderRadius: 99,
-                    background: on ? theme.accentSoft : 'var(--bg)',
-                    color: on ? theme.accentDark : 'var(--brun)',
-                    fontSize: 12.5,
-                    fontWeight: 600
-                  }}
-                >
-                  {s.label}
+        <section className="card" style={{ padding: 16 }}>
+          <CardTitle
+            icon="check"
+            bg={COLORS.bleu}
+            ink={COLORS.bleuInk}
+            right={
+              customTags.length > 0 && (
+                <button type="button" className="link-btn" aria-pressed={managingTags} onClick={() => setManagingTags((v) => !v)}>
+                  {managingTags ? 'Terminer' : 'Gérer'}
                 </button>
-              );
-            })}
-            {customTags.map((tag) => {
-              const on = customSigns.includes(tag);
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  className={on ? 'pop-active' : undefined}
-                  aria-pressed={on}
-                  onClick={() => toggleCustomSign(tag)}
-                  style={{
-                    minHeight: 34,
-                    padding: '0 12px',
-                    border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
-                    borderRadius: 99,
-                    background: on ? theme.accentSoft : 'var(--bg)',
-                    color: on ? theme.accentDark : 'var(--brun)',
-                    fontSize: 12.5,
-                    fontWeight: 600
-                  }}
-                >
-                  {tag}
-                </button>
-              );
-            })}
-          </div>
-          <div style={{ display: 'flex', gap: 6, marginTop: 9 }}>
-            <input
-              type="text"
-              value={newTagInput}
-              onChange={(e) => setNewTagInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+              )
+            }
+          >
+            Autres signes
+          </CardTitle>
+          {managingTags ? (
+            <>
+              <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--brun2)' }}>
+                Retirer un signe de la liste ne touche pas aux journées déjà notées.
+              </p>
+              {customTags.map((tag) => (
+                <div key={tag} className="row-btn">
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>{tag}</span>
+                  <button
+                    type="button"
+                    className="round-btn hit"
+                    aria-label={`Retirer ${tag}`}
+                    onClick={() => {
+                      hapticTap();
+                      onRemoveCustomTag(tag);
+                      if (customTags.length === 1) setManagingTags(false);
+                    }}
+                  >
+                    <Icon name="trash" size={16} />
+                  </button>
+                </div>
+              ))}
+            </>
+          ) : (
+            <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {SIGNS.map((id) => chip(id, SIGN_LABELS[id], signs.includes(id), () => commit({ signs: toggle(signs, id) })))}
+                {/* Inclut les signes retirés de la liste mais présents ce jour-là */}
+                {Array.from(new Set([...customTags, ...customSigns])).map((tag) =>
+                  chip(`c-${tag}`, tag, customSigns.includes(tag), () => commit({ customSigns: toggle(customSigns, tag) }))
+                )}
+              </div>
+              <form
+                style={{ display: 'flex', gap: 8, marginTop: 12 }}
+                onSubmit={(e) => {
                   e.preventDefault();
-                  handleAddTag();
-                }
-              }}
-              placeholder="Ajouter un signe perso (ex. Migraine)"
-              style={{
-                flex: 1,
-                height: 34,
-                borderRadius: 11,
-                border: `1px solid var(--border)`,
-                background: 'var(--bg)',
-                padding: '0 10px',
-                fontSize: 12
-              }}
-            />
-            <button
-              type="button"
-              disabled={newTagInput.trim().length === 0}
-              onClick={handleAddTag}
-              style={{
-                height: 34,
-                padding: '0 12px',
-                borderRadius: 11,
-                border: 0,
-                background: theme.accentSoft,
-                color: theme.accentDark,
-                fontSize: 12,
-                fontWeight: 700
-              }}
-            >
-              + Ajouter
-            </button>
-          </div>
+                  addTag();
+                }}
+              >
+                <input
+                  className="field"
+                  value={newTag}
+                  maxLength={40}
+                  onChange={(e) => setNewTag(e.target.value)}
+                  aria-label="Nouveau signe personnel"
+                  placeholder="Un signe à vous (ex. migraine)"
+                  enterKeyHint="done"
+                />
+                <button type="submit" className="btn" disabled={!newTag.trim()} style={{ border: 0, background: theme.accentSoft, color: theme.accentInk }}>
+                  Ajouter
+                </button>
+              </form>
+            </>
+          )}
         </section>
 
-        {/* Note libre */}
-        <div className="card" style={{ padding: '11px 14px' }}>
-          <label htmlFor="note" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--brun)', marginBottom: 6 }}>
+        <section className="card" style={{ padding: 16 }}>
+          <CardTitle icon="file" bg={COLORS.jaune} ink={COLORS.jauneDark}>
             Note personnelle
-          </label>
+          </CardTitle>
           <textarea
-            id="note"
+            aria-label="Note personnelle"
+            className="field"
+            rows={3}
             value={note}
             onChange={(e) => commit({ note: e.target.value })}
-            placeholder="Ajouter une note sur ma journée..."
-            style={{
-              width: '100%',
-              height: 54,
-              border: `1px solid var(--border)`,
-              borderRadius: 12,
-              background: 'var(--bg)',
-              padding: '8px 10px',
-              fontSize: 13,
-              color: 'var(--brun)',
-              resize: 'none'
-            }}
+            placeholder="Ce que vous voulez retenir de cette journée"
+            style={{ height: 'auto', minHeight: 84, padding: '12px 16px', lineHeight: 1.45, resize: 'vertical' }}
           />
-        </div>
+        </section>
 
-        {/* Statut d'auto-sauvegarde + effacer journée */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px', fontSize: 12, color: 'var(--brun2)' }}>
-          <span>{hasAnyData ? 'Enregistré automatiquement ✓' : 'Touchez un élément pour commencer'}</span>
-          {hasAnyData && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, fontSize: 13, color: 'var(--brun2)' }}>
+          <span>{hasEntry ? 'Enregistré automatiquement' : 'Tout s’enregistre au fur et à mesure'}</span>
+          {hasEntry && (
             <button
               type="button"
+              className="link-btn"
               onClick={() => {
                 hapticTap();
-                commit(
-                  { mood: undefined, flow: 'aucun', pains: [], painIntensity: 0, signs: [], customSigns: [], note: '' },
-                  false
-                );
-              }}
-              style={{
-                border: 0,
-                background: 'transparent',
-                color: COLORS.fonce,
-                fontSize: 12,
-                fontWeight: 700,
-                padding: '4px 6px'
+                onClearDay(dateIso);
               }}
             >
               Effacer ce jour
@@ -609,6 +435,18 @@ export function JournalScreen({
           )}
         </div>
       </div>
+
+      {showHistory && (
+        <JournalHistory
+          entries={Object.values(allJournal).sort((a, b) => b.date.localeCompare(a.date))}
+          onClose={() => setShowHistory(false)}
+          onPick={(iso) => {
+            setShowHistory(false);
+            onChangeDate(iso);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
     </div>
   );
 }

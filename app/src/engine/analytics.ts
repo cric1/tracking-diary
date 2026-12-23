@@ -1,12 +1,18 @@
-import { buildPhases, diffDays, getPhaseForDay, parseIsoDate, sortPeriods } from './cycleEngine';
+import {
+  buildPhases,
+  diffDays,
+  getCycleEpisodes,
+  getPhaseForDay,
+  PAIN_LABELS,
+  parseIsoDate,
+  SIGN_LABELS
+} from './cycleEngine';
 import type {
   AppData,
   CycleSnapshot,
   MoodId,
-  PainId,
   PeriodRecord,
-  PhaseId,
-  SignId
+  PhaseId
 } from '../types/cycle';
 
 export interface CyclePoint {
@@ -68,22 +74,6 @@ const MOOD_META: Record<MoodId, { label: string; color: string }> = {
   fatigue: { label: 'Fatigue', color: '#9CC6E4' },
   irritee: { label: 'Irritée', color: '#F2B0C3' },
   triste: { label: 'Triste', color: '#8FAFD0' }
-};
-
-const PAIN_LABELS: Record<PainId, string> = {
-  crampes: 'Crampes',
-  dos: 'Mal de dos',
-  tete: 'Mal de tête',
-  seins: 'Seins sensibles',
-  ballonnements: 'Ballonnements'
-};
-
-const SIGN_LABELS: Record<SignId, string> = {
-  acne: 'Acné',
-  nausees: 'Nausées',
-  fringales: 'Fringales',
-  sommeil: 'Mauvais sommeil',
-  energie: 'Regain d’énergie'
 };
 
 function formatChartLabel(iso: string): string {
@@ -168,31 +158,38 @@ function computeCleanPercentages(counts: number[]): number[] {
 }
 
 function buildDailyGuidance(snapshot: CycleSnapshot): string {
-  if (snapshot.daysUntilNextPeriod < -3) {
-    return 'Vos règles ont quelques jours de retard — un petit décalage arrive souvent avec la fatigue, le stress ou un changement de rythme. Restez sereine et prenez soin de vous en douceur.';
+  if (!snapshot.hasData) return 'Notez le début de vos dernières règles pour obtenir vos premières estimations.';
+  if (snapshot.daysUntilNextPeriod < -7) {
+    return 'Aucun début de règles noté depuis la date prévue. Si elles sont venues, ajoutez-les au calendrier. Sinon, un test de grossesse ou un avis professionnel peut aider à y voir clair, selon votre situation.';
   }
-
+  if (snapshot.isLate) {
+    const n = Math.abs(snapshot.daysUntilNextPeriod);
+    return `${n} jour${n > 1 ? 's' : ''} de retard sur l’estimation. Un écart de quelques jours d’un cycle à l’autre est courant.`;
+  }
   if (snapshot.daysUntilNextPeriod <= 0 && !snapshot.isPeriodActive) {
-    return 'Vos prochaines règles peuvent arriver d’un moment à l’autre. Gardez un rythme apaisé et prévoyez un peu de confort pour les prochains jours.';
+    return 'Vos règles sont attendues aujourd’hui, à quelques jours près.';
   }
-
+  if (!snapshot.showOvulation) {
+    return snapshot.isPeriodActive
+      ? 'Saignement en cours. Noter le flux et les douleurs aide à suivre leur évolution d’un mois à l’autre.'
+      : 'Sous contraception hormonale, les phases du cycle naturel ne s’appliquent généralement pas : l’app ne les affiche pas.';
+  }
   switch (snapshot.currentPhase.id) {
     case 'regles':
-      return 'Phase des règles : accordez-vous de la douceur, du repos et une bonne hydratation. Votre corps entame un nouveau cycle à son rythme.';
+      return 'Règles en cours. Fatigue et crampes sont fréquentes ; la chaleur et le repos soulagent souvent.';
     case 'folliculaire':
-      return 'Phase folliculaire : votre énergie remonte doucement jour après jour. C’est un beau moment pour avancer sur vos envies avec légèreté.';
+      return 'Phase folliculaire : les œstrogènes remontent. L’énergie revient souvent, mais chaque cycle est différent.';
     case 'ovulation':
-      return 'Autour de l’ovulation : votre élan et votre clarté sont souvent à leur sommet. Profitez de cette belle énergie tout en restant à l’écoute de vos ressentis.';
+      return 'Ovulation estimée autour de ces jours-ci. La date réelle peut varier de plusieurs jours.';
     case 'luteale':
-      if (snapshot.daysUntilNextPeriod <= 4) {
-        return 'Fin de phase lutéale : vos règles approchent dans quelques jours. Ralentissez si vous en ressentez le besoin et chouchoutez votre sommeil.';
-      }
-      return 'Phase lutéale : le rythme s’apaise naturellement. Favorisez les moments calmes, les repas réconfortants et notez vos ressentis au fil des jours.';
+      return snapshot.daysUntilNextPeriod <= 4
+        ? 'Vos règles approchent. C’est souvent le moment où les symptômes prémenstruels se font sentir.'
+        : 'Phase lutéale : la progestérone domine. Noter vos ressentis aide à repérer ce qui revient chaque mois.';
   }
 }
 
 export function computeCycleAnalytics(data: AppData, snapshot: CycleSnapshot): CycleAnalytics {
-  const sortedPeriods = sortPeriods(data.periods);
+  const sortedPeriods = getCycleEpisodes(data.periods);
 
   // 1. Completed cycles (up to last 8, chronological order)
   const completed: CyclePoint[] = [];
@@ -200,9 +197,9 @@ export function computeCycleAnalytics(data: AppData, snapshot: CycleSnapshot): C
     const cur = sortedPeriods[i];
     const next = sortedPeriods[i + 1];
     const length = diffDays(cur.startDate, next.startDate);
-    if (length >= 15 && length <= 60) {
+    {
       const periodLength = cur.endDate
-        ? Math.max(1, Math.min(12, diffDays(cur.startDate, cur.endDate) + 1))
+        ? diffDays(cur.startDate, cur.endDate) + 1
         : data.settings.defaultPeriodLength;
       completed.push({
         label: formatChartLabel(cur.startDate),

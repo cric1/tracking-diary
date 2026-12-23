@@ -1,185 +1,254 @@
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { LockScreen } from './components/LockScreen';
 import { Onboarding } from './components/Onboarding';
 import { computeCycleAnalytics } from './engine/analytics';
 import {
-  addDays,
+  addPeriodFrom,
+  closePeriod,
   computePersonalTrends,
+  diffDays,
   endActivePeriodToday,
+  getCycleFlags,
   getCycleHistoryBars,
   getCycleSnapshot,
+  isPeriodDay,
   startPeriodToday,
-  toIsoDate,
   toggleSinglePeriodDay
 } from './engine/cycleEngine';
-import { syncAllReminders, updateAndroidWidgetSummary } from './notifications/reminders';
+import { onReminderAction, syncAllReminders, updateAndroidWidgetSummary } from './notifications/reminders';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JournalScreen } from './screens/JournalScreen';
 import { PillScreen } from './screens/PillScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { mergeRestored } from './storage/backup';
+import { clearExports } from './storage/files';
 import { clearAppData, createInitialData, loadAppData, saveAppData } from './storage/store';
-import { hashPin, verifyPin } from './storage/vault';
-import { THEMES } from './theme/themes';
-import type { AppData, FlowId, JournalEntry, PillConfig, TabId } from './types/cycle';
-import { checkAndApplyOtaUpdate, initOta } from './updater/ota';
+import { hashPin, saveRecoverySnapshot, verifyPin } from './storage/vault';
+import { getTheme } from './theme/themes';
+import type { AppData, FlowId, JournalEntry, PeriodRecord, PillConfig, TabId } from './types/cycle';
+import { checkForUpdate, confirmBundleWorks } from './updater/ota';
+import { closeTopmost } from './utils/backStack';
+import { applySystemBars } from './utils/systemBars';
+import { useToday } from './utils/useToday';
 
 interface ToastState {
   message: string;
-  undoLabel?: string;
-  onUndo?: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+const LOCK_AFTER_MS = 45_000;
+
+function useDarkMode(mode: AppData['settings']['colorMode']): boolean {
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setSystemDark(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const dark = mode === 'dark' || (mode === 'auto' && systemDark);
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute('data-color-mode', dark ? 'dark' : 'light');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1D1618' : '#FFFBF9');
+    applySystemBars(dark);
+  }, [dark]);
+  return dark;
 }
 
 export function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>('accueil');
-  const [journalDate, setJournalDate] = useState<string>(() => toIsoDate(new Date()));
+  const todayIso = useToday();
+  const [journalDate, setJournalDate] = useState<string>(todayIso);
+  const [calendarEdit, setCalendarEdit] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  const [covered, setCovered] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const backgroundAtRef = useRef<number | null>(null);
+  const dataRef = useRef<AppData | null>(null);
+  const savedRef = useRef<AppData | null>(null);
+  dataRef.current = data;
+
+  const hasLock = Boolean(
+    data?.settings.appLockEnabled && data.settings.appLockHash && data.settings.appLockSalt
+  );
+  const hasLockRef = useRef(hasLock);
+  hasLockRef.current = hasLock;
 
   useEffect(() => {
-    initOta();
-    loadAppData().then(async (loaded) => {
-      // Migration automatique d'un ancien PIN en clair vers PBKDF2-SHA256
-      if (loaded.settings.appLockEnabled && loaded.settings.appLockPin && !loaded.settings.appLockHash) {
-        const { hash, salt } = await hashPin(loaded.settings.appLockPin);
-        loaded = {
-          ...loaded,
-          settings: {
-            ...loaded.settings,
-            appLockPin: undefined,
-            appLockHash: hash,
-            appLockSalt: salt
-          }
-        };
+    void (async () => {
+      let loaded = await loadAppData();
+      const s = loaded.settings;
+      if (s.appLockEnabled && s.appLockPin && !s.appLockHash) {
+        // Ancien PIN en clair : on le remplace par son empreinte
+        const { hash, salt } = await hashPin(s.appLockPin);
+        loaded = { ...loaded, settings: { ...s, appLockPin: undefined, appLockHash: hash, appLockSalt: salt } };
       }
+      setUnlocked(!(loaded.settings.appLockEnabled && loaded.settings.appLockHash));
       setData(loaded);
-      const hasLock = loaded.settings.appLockEnabled && Boolean(loaded.settings.appLockHash && loaded.settings.appLockSalt);
-      if (!hasLock) {
-        setUnlocked(true);
-      }
-      // Vérification silencieuse de mise à jour OTA au lancement sur Android
-      checkAndApplyOtaUpdate(loaded.settings.otaManifestUrl, true);
-    });
+    })();
   }, []);
 
-  // Verrouillage automatique au retour après 45 s en arrière-plan sur Android
+  // Une fois l'app réellement affichée : valider ce bundle, nettoyer, puis chercher une mise à jour
+  const ready = data !== null;
+  useEffect(() => {
+    if (!ready) return;
+    void confirmBundleWorks();
+    void clearExports();
+    void checkForUpdate();
+  }, [ready]);
+
+  const flush = useCallback(() => {
+    const current = dataRef.current;
+    if (!current || current === savedRef.current) return;
+    savedRef.current = current;
+    void saveAppData(current);
+  }, []);
+
+  // Enregistrement automatique, et immédiat dès que l'app passe en arrière-plan
+  useEffect(() => {
+    if (!data) return;
+    const t = window.setTimeout(flush, 250);
+    return () => window.clearTimeout(t);
+  }, [data, flush]);
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, [flush]);
+
+  // Verrouillage au retour et voile dans l'aperçu des applications récentes
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const handle = CapApp.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) {
+        flush();
         backgroundAtRef.current = Date.now();
-      } else {
-        if (
-          backgroundAtRef.current &&
-          Date.now() - backgroundAtRef.current > 45_000 &&
-          data?.settings.appLockEnabled &&
-          data.settings.appLockHash
-        ) {
-          setUnlocked(false);
-        }
-        backgroundAtRef.current = null;
+        if (hasLockRef.current) setCovered(true);
+        return;
       }
+      const since = backgroundAtRef.current;
+      backgroundAtRef.current = null;
+      if (hasLockRef.current && since !== null && Date.now() - since > LOCK_AFTER_MS) setUnlocked(false);
+      setCovered(false);
     });
     return () => {
       handle.then((h) => h.remove());
     };
-  }, [data?.settings.appLockEnabled, data?.settings.appLockHash]);
+  }, [flush]);
 
-  const showToast = (next: ToastState) => {
+  // Bouton Retour d'Android : feuille ouverte → accueil → quitter
+  const tabRef = useRef(activeTab);
+  tabRef.current = activeTab;
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = CapApp.addListener('backButton', () => {
+      if (closeTopmost()) return;
+      if (tabRef.current !== 'accueil') setActiveTab('accueil');
+      else void CapApp.minimizeApp();
+    });
+    return () => {
+      handle.then((h) => h.remove());
+    };
+  }, []);
+
+  // Chaque écran s'ouvre en haut (le calendrier se positionne lui-même sur le mois courant)
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
+  const showToast = useCallback((next: ToastState) => {
     setToast(next);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
-  };
+    toastTimerRef.current = window.setTimeout(() => setToast(null), next.onAction ? 6000 : 2400);
+  }, []);
 
-  const todayIso = toIsoDate(new Date());
-  const snapshot = useMemo(
-    () => (data ? getCycleSnapshot(data, todayIso) : null),
-    [data, todayIso]
-  );
-  const trends = useMemo(
-    () => (data && snapshot ? computePersonalTrends(data, snapshot) : []),
-    [data, snapshot]
-  );
-  const analytics = useMemo(
-    () => (data && snapshot ? computeCycleAnalytics(data, snapshot) : null),
-    [data, snapshot]
-  );
+  const markPillTaken = useCallback((date: string) => {
+    setData((prev) =>
+      !prev || prev.pill.takenDates.includes(date)
+        ? prev
+        : { ...prev, pill: { ...prev.pill, takenDates: [...prev.pill.takenDates, date] } }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    return onReminderAction((kind, date, action) => {
+      if (action === 'taken') {
+        markPillTaken(date);
+        showToast({ message: 'C’est noté ✓' });
+      } else if (kind === 'pill' || kind === 'refill') {
+        setActiveTab('pilule');
+      } else if (kind === 'journal') {
+        setJournalDate(date);
+        setActiveTab('journal');
+      } else {
+        setActiveTab('calendrier');
+      }
+    });
+  }, [ready, markPillTaken, showToast]);
+
+  const snapshot = useMemo(() => (data ? getCycleSnapshot(data, todayIso) : null), [data, todayIso]);
+  const trends = useMemo(() => (data && snapshot ? computePersonalTrends(data, snapshot) : []), [data, snapshot]);
+  const analytics = useMemo(() => (data && snapshot ? computeCycleAnalytics(data, snapshot) : null), [data, snapshot]);
+  const flags = useMemo(() => (data ? getCycleFlags(data) : []), [data]);
   const historyBars = useMemo(
-    () =>
-      data
-        ? getCycleHistoryBars(data.periods, todayIso, data.settings.defaultPeriodLength)
-        : [],
+    () => (data ? getCycleHistoryBars(data.periods, todayIso, data.settings.defaultPeriodLength) : []),
     [data, todayIso]
   );
 
-  // Appliquer le mode sombre doux (Clair / Sombre / Auto) sur :root
+  const reminderFingerprint =
+    data && snapshot
+      ? JSON.stringify([
+          data.settings.onboardingDone,
+          data.pill,
+          data.settings.periodReminder2Days,
+          data.settings.journalReminderMinutes,
+          Boolean(data.journal[todayIso]),
+          snapshot.showOvulation,
+          snapshot.nextPeriodDate,
+          snapshot.isPeriodActive,
+          snapshot.periodLength,
+          todayIso
+        ])
+      : '';
   useEffect(() => {
-    const mode = data?.settings.colorMode ?? 'light';
-    const apply = () => {
-      const resolved =
-        mode === 'auto'
-          ? window.matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
-          : mode;
-      document.documentElement.setAttribute('data-color-mode', resolved);
-    };
-    apply();
-    if (mode === 'auto') {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      mq.addEventListener('change', apply);
-      return () => mq.removeEventListener('change', apply);
-    }
-  }, [data?.settings.colorMode]);
-
-  // Persister localement (léger debounce pour éviter de saturer lors de la saisie texte)
-  useEffect(() => {
-    if (!data) return;
+    if (!reminderFingerprint) return;
+    // Regroupe les changements rapides (saisie d'un texte, glissement d'un curseur)
     const t = window.setTimeout(() => {
-      saveAppData(data);
-    }, 150);
+      if (!data || !snapshot) return;
+      void syncAllReminders(data, snapshot);
+      void updateAndroidWidgetSummary(data, snapshot);
+    }, 600);
     return () => window.clearTimeout(t);
-  }, [data]);
-
-  // Synchroniser rappels Android & widget uniquement quand les données pertinentes changent
-  const reminderFingerprint = data && snapshot
-    ? JSON.stringify({
-        pill: data.pill,
-        period2d: data.settings.periodReminder2Days,
-        nextPeriod: snapshot.nextPeriodDate,
-        cycleDay: snapshot.cycleDay,
-        phase: snapshot.currentPhase.id,
-        active: snapshot.isPeriodActive
-      })
-    : '';
-
-  useEffect(() => {
-    if (!data || !snapshot) return;
-    syncAllReminders(data, snapshot);
-    updateAndroidWidgetSummary(snapshot);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reminderFingerprint]);
 
-  if (!data || !snapshot || !analytics) {
-    return null;
-  }
+  const dark = useDarkMode(data?.settings.colorMode ?? 'auto');
 
-  const theme = THEMES[data.settings.theme] || THEMES.rose;
+  if (!data || !snapshot || !analytics) return null;
 
-  // Écran de verrouillage pastel avec pavé numérique et vérification PBKDF2-SHA256
-  if (data.settings.appLockEnabled && data.settings.appLockHash && data.settings.appLockSalt && !unlocked) {
-    const expectedHash = data.settings.appLockHash;
-    const expectedSalt = data.settings.appLockSalt;
+  const theme = getTheme(data.settings.theme, dark);
+
+  if (hasLock && !unlocked) {
+    const { appLockHash = '', appLockSalt = '' } = data.settings;
     return (
       <LockScreen
         theme={theme}
-        onVerify={(pin) => verifyPin(pin, expectedHash, expectedSalt)}
+        onVerify={(pin) => verifyPin(pin, appLockHash, appLockSalt)}
         onUnlocked={() => setUnlocked(true)}
       />
     );
@@ -188,31 +257,24 @@ export function App() {
   if (!data.settings.onboardingDone) {
     return (
       <Onboarding
-        onComplete={({ lastPeriodStart, cycleLength, periodLength, enablePill, theme: chosenTheme }) => {
-          const safeStart = lastPeriodStart || todayIso;
+        dark={dark}
+        todayIso={todayIso}
+        onRestore={(restored) => {
+          setData(mergeRestored(data, restored));
+          setUnlocked(true);
+        }}
+        onComplete={({ lastPeriodStart, cycleLength, periodLength, pill, theme: chosenTheme }) => {
           const fresh = createInitialData(todayIso);
-          const endDate =
-            safeStart <= addDays(todayIso, -(periodLength - 1))
-              ? addDays(safeStart, periodLength - 1)
-              : undefined;
           setData({
             ...fresh,
-            periods: [
-              {
-                id: `p-${Date.now()}`,
-                startDate: safeStart,
-                endDate
-              }
-            ],
-            pill: {
-              ...fresh.pill,
-              enabled: enablePill
-            },
+            periods: lastPeriodStart ? addPeriodFrom([], lastPeriodStart, todayIso, periodLength) : [],
+            pill: { ...fresh.pill, ...pill },
             settings: {
               ...fresh.settings,
               onboardingDone: true,
               defaultCycleLength: cycleLength,
               defaultPeriodLength: periodLength,
+              colorMode: 'auto',
               theme: chosenTheme
             }
           });
@@ -222,155 +284,124 @@ export function App() {
     );
   }
 
-  const handleStartPeriod = () => {
-    let snapshotBefore: AppData['periods'] | null = null;
-    setData((prev) => {
-      if (!prev) return prev;
-      const nextPeriods = startPeriodToday(prev.periods, todayIso);
-      if (nextPeriods === prev.periods) return prev;
-      snapshotBefore = prev.periods;
-      return { ...prev, periods: nextPeriods };
-    });
+  /** Modifie les règles avec possibilité d'annuler. */
+  const changePeriods = (next: PeriodRecord[], message: string) => {
+    const before = data.periods;
+    setData((prev) => (prev ? { ...prev, periods: next } : prev));
     showToast({
-      message: 'Début des règles enregistré',
-      undoLabel: 'Annuler',
-      onUndo: () => {
-        if (snapshotBefore) {
-          const restore = snapshotBefore;
-          setData((prev) => (prev ? { ...prev, periods: restore } : prev));
-        }
-        setToast(null);
-      }
+      message,
+      actionLabel: 'Annuler',
+      onAction: () => setData((prev) => (prev ? { ...prev, periods: before } : prev))
     });
   };
 
-  const handleEndPeriod = () => {
-    let snapshotBefore: AppData['periods'] | null = null;
-    setData((prev) => {
-      if (!prev) return prev;
-      const nextPeriods = endActivePeriodToday(prev.periods, todayIso);
-      if (nextPeriods === prev.periods) return prev;
-      snapshotBefore = prev.periods;
-      return { ...prev, periods: nextPeriods };
-    });
-    showToast({
-      message: 'Fin des règles enregistrée',
-      undoLabel: 'Annuler',
-      onUndo: () => {
-        if (snapshotBefore) {
-          const restore = snapshotBefore;
-          setData((prev) => (prev ? { ...prev, periods: restore } : prev));
-        }
-        setToast(null);
-      }
-    });
-  };
+  const handleUpdatePill = (patch: Partial<PillConfig>) =>
+    setData((prev) => (prev ? { ...prev, pill: { ...prev.pill, ...patch } } : prev));
 
-  const handleTogglePeriodDate = (iso: string) => {
-    const prevPeriods = data.periods;
-    setData((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        periods: toggleSinglePeriodDay(prev.periods, iso, todayIso, prev.settings.defaultPeriodLength)
-      };
-    });
-    showToast({
-      message: 'Calendrier mis à jour',
-      undoLabel: 'Annuler',
-      onUndo: () => {
-        setData((prev) => (prev ? { ...prev, periods: prevPeriods } : prev));
-        setToast(null);
-      }
-    });
-  };
+  const handleUpdateSettings = (patch: Partial<AppData['settings']>) =>
+    setData((prev) => (prev ? { ...prev, settings: { ...prev.settings, ...patch } } : prev));
 
-  const handleQuickFlow = (flow: FlowId) => {
-    setData((prev) => {
-      if (!prev) return prev;
-      const cur = prev.journal[todayIso];
-      const next: JournalEntry = {
-        date: todayIso,
-        mood: cur?.mood,
-        flow,
-        pains: cur?.pains ?? [],
-        painIntensity: cur?.painIntensity ?? 0,
-        signs: cur?.signs ?? [],
-        customSigns: cur?.customSigns ?? [],
-        note: cur?.note ?? '',
-        updatedAt: new Date().toISOString()
-      };
-      return { ...prev, journal: { ...prev.journal, [todayIso]: next } };
-    });
-    showToast({ message: `Flux « ${flow} » noté ✓` });
-  };
-
-  const handleQuickTogglePill = () => {
-    const already = data.pill.takenDates.includes(todayIso);
-    handleUpdatePill({
-      takenDates: already
-        ? data.pill.takenDates.filter((d) => d !== todayIso)
-        : Array.from(new Set([...data.pill.takenDates, todayIso]))
-    });
-    showToast({ message: already ? 'Prise annulée' : 'Pilule cochée pour aujourd’hui ✓' });
-  };
-
-  const handleSaveJournal = (entry: JournalEntry, silent = false) => {
+  const handleSaveJournal = (entry: JournalEntry) => {
     const isEmpty =
       !entry.mood &&
       entry.flow === 'aucun' &&
       entry.pains.length === 0 &&
       entry.signs.length === 0 &&
-      (!entry.customSigns || entry.customSigns.length === 0) &&
+      !entry.customSigns?.length &&
       !entry.note.trim();
-
+    const previousFlow: FlowId = data.journal[entry.date]?.flow ?? 'aucun';
     setData((prev) => {
       if (!prev) return prev;
-      const nextJournal = { ...prev.journal };
-      if (isEmpty) {
-        delete nextJournal[entry.date];
-      } else {
-        nextJournal[entry.date] = entry;
-      }
-      return { ...prev, journal: nextJournal };
+      const journal = { ...prev.journal };
+      if (isEmpty) delete journal[entry.date];
+      else journal[entry.date] = entry;
+      return { ...prev, journal };
     });
-    if (!silent) showToast({ message: isEmpty ? 'Journée vidée' : 'Journal enregistré ✓' });
+
+    // Un flux noté hors des règles : proposer de l'ajouter au cycle (les traces n'en font pas partie)
+    const bleeding = entry.flow === 'leger' || entry.flow === 'moyen' || entry.flow === 'abondant';
+    if (bleeding && entry.flow !== previousFlow && !isPeriodDay(data.periods, entry.date, todayIso)) {
+      showToast({
+        message: 'Flux noté. Jour de règles?',
+        actionLabel: 'Ajouter',
+        onAction: () => {
+          const next =
+            entry.date === todayIso
+              ? startPeriodToday(data.periods, todayIso)
+              : toggleSinglePeriodDay(data.periods, entry.date, todayIso, snapshot.periodLength);
+          setData((prev) => (prev ? { ...prev, periods: next } : prev));
+        }
+      });
+    }
   };
 
-  const handleAddCustomTag = (tag: string) => {
+  const handleClearJournalDay = (iso: string) => {
+    const before = data.journal[iso];
+    if (!before) return;
     setData((prev) => {
       if (!prev) return prev;
-      const existing = prev.settings.customSignTags ?? [];
-      if (existing.includes(tag)) return prev;
-      return {
-        ...prev,
-        settings: { ...prev.settings, customSignTags: [...existing, tag] }
-      };
+      const journal = { ...prev.journal };
+      delete journal[iso];
+      return { ...prev, journal };
+    });
+    showToast({
+      message: 'Journée effacée',
+      actionLabel: 'Annuler',
+      onAction: () => setData((prev) => (prev ? { ...prev, journal: { ...prev.journal, [iso]: before } } : prev))
     });
   };
 
-  const handleUpdatePill = (patch: Partial<PillConfig>) => {
-    setData((prev) => (prev ? { ...prev, pill: { ...prev.pill, ...patch } } : prev));
+  const handleQuickFlow = (flow: FlowId) => {
+    const cur = data.journal[todayIso];
+    handleSaveJournal({
+      date: todayIso,
+      mood: cur?.mood,
+      flow: cur?.flow === flow ? 'aucun' : flow,
+      pains: cur?.pains ?? [],
+      painIntensity: cur?.painIntensity ?? 0,
+      signs: cur?.signs ?? [],
+      customSigns: cur?.customSigns ?? [],
+      note: cur?.note ?? '',
+      updatedAt: new Date().toISOString()
+    });
   };
 
-  const handleUpdateSettings = (patch: Partial<AppData['settings']>) => {
-    setData((prev) => (prev ? { ...prev, settings: { ...prev.settings, ...patch } } : prev));
-  };
+  const daysSinceBackup = data.settings.lastBackupIso ? diffDays(data.settings.lastBackupIso, todayIso) : null;
+  const backupDue =
+    (daysSinceBackup === null || daysSinceBackup > 30) &&
+    (snapshot.completedCyclesCount > 0 || Object.keys(data.journal).length >= 10);
 
   return (
     <div className="app-shell">
+      {covered && <div className="privacy-cover" aria-hidden="true" />}
+
       {activeTab === 'accueil' && (
         <HomeScreen
           data={data}
           snapshot={snapshot}
           trends={trends}
           analytics={analytics}
+          flags={flags}
           historyBars={historyBars}
+          backupDue={backupDue}
           theme={theme}
-          onStartPeriod={handleStartPeriod}
-          onEndPeriod={handleEndPeriod}
+          onStartPeriod={() =>
+            changePeriods(startPeriodToday(data.periods, todayIso), 'Début des règles noté')
+          }
+          onEndPeriod={() => changePeriods(endActivePeriodToday(data.periods, todayIso), 'Fin des règles notée')}
+          onClosePeriod={(id, endIso) => changePeriods(closePeriod(data.periods, id, endIso), 'Fin des règles notée')}
           onQuickFlow={handleQuickFlow}
-          onQuickTogglePill={handleQuickTogglePill}
+          onQuickTogglePill={() => {
+            if (data.pill.takenDates.includes(todayIso)) {
+              handleUpdatePill({ takenDates: data.pill.takenDates.filter((d) => d !== todayIso) });
+            } else {
+              markPillTaken(todayIso);
+            }
+          }}
+          onEditCalendar={() => {
+            setCalendarEdit(true);
+            setActiveTab('calendrier');
+          }}
           onNavigate={(tab) => {
             if (tab === 'journal') setJournalDate(todayIso);
             setActiveTab(tab);
@@ -383,52 +414,71 @@ export function App() {
           data={data}
           snapshot={snapshot}
           theme={theme}
+          initialEdit={calendarEdit}
           onSelectDateForJournal={(iso) => {
             setJournalDate(iso);
             setActiveTab('journal');
           }}
-          onTogglePeriodDate={handleTogglePeriodDate}
+          onTogglePeriodDate={(iso) =>
+            changePeriods(
+              toggleSinglePeriodDay(data.periods, iso, todayIso, snapshot.periodLength),
+              isPeriodDay(data.periods, iso, todayIso) ? 'Jour retiré' : 'Jour de règles ajouté'
+            )
+          }
+          onAddPeriodFrom={(iso) =>
+            changePeriods(addPeriodFrom(data.periods, iso, todayIso, snapshot.periodLength), 'Règles ajoutées')
+          }
         />
       )}
 
       {activeTab === 'journal' && (
         <JournalScreen
-          dateIso={journalDate}
+          dateIso={journalDate > todayIso ? todayIso : journalDate}
+          todayIso={todayIso}
           allJournal={data.journal}
-          existingEntry={data.journal[journalDate]}
           customTags={data.settings.customSignTags ?? []}
           theme={theme}
           onChangeDate={setJournalDate}
-          onAddCustomTag={handleAddCustomTag}
+          onAddCustomTag={(tag) =>
+            handleUpdateSettings({
+              customSignTags: Array.from(new Set([...(data.settings.customSignTags ?? []), tag]))
+            })
+          }
+          onRemoveCustomTag={(tag) =>
+            handleUpdateSettings({ customSignTags: (data.settings.customSignTags ?? []).filter((t) => t !== tag) })
+          }
           onSave={handleSaveJournal}
+          onClearDay={handleClearJournalDay}
         />
       )}
 
       {activeTab === 'pilule' && (
-        <PillScreen
-          pill={data.pill}
-          todayIso={todayIso}
-          theme={theme}
-          onUpdatePill={handleUpdatePill}
-        />
+        <PillScreen pill={data.pill} todayIso={todayIso} theme={theme} onUpdatePill={handleUpdatePill} />
       )}
 
       {activeTab === 'reglages' && (
         <SettingsScreen
           data={data}
           snapshot={snapshot}
-          historyBars={historyBars}
           trends={trends}
+          flags={flags}
+          daysSinceBackup={daysSinceBackup}
+          backupDue={backupDue}
+          todayIso={todayIso}
+          dark={dark}
           theme={theme}
           onBack={() => setActiveTab('accueil')}
           onUpdateSettings={handleUpdateSettings}
-          onTogglePillEnabled={() => handleUpdatePill({ enabled: !data.pill.enabled })}
+          onUpdatePill={handleUpdatePill}
           onRestoreData={(restored) => {
-            setData(restored);
-            showToast({ message: 'Données restaurées ✓' });
+            const before = data;
+            saveRecoverySnapshot(before, true);
+            setData(mergeRestored(before, restored));
+            showToast({ message: 'Données restaurées', actionLabel: 'Annuler', onAction: () => setData(before) });
           }}
           onClearAll={async () => {
             const fresh = await clearAppData();
+            savedRef.current = fresh;
             setData(fresh);
             setUnlocked(true);
             setActiveTab('accueil');
@@ -437,26 +487,27 @@ export function App() {
       )}
 
       {toast && (
-        <div className="toast-bar" role="status" aria-live="polite" onClick={() => setToast(null)}>
+        <div className="toast-bar" role="status" aria-live="polite">
           <span>{toast.message}</span>
-          {toast.undoLabel && toast.onUndo && (
+          {toast.actionLabel && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toast.onUndo?.();
+              className="hit"
+              onClick={() => {
+                toast.onAction?.();
+                setToast(null);
               }}
               style={{
                 border: 0,
-                background: 'rgba(255,255,255,0.16)',
+                background: 'rgba(255,255,255,0.18)',
                 color: '#FFFFFF',
                 borderRadius: 10,
-                padding: '4px 10px',
-                fontSize: 12,
+                padding: '6px 12px',
+                fontSize: 13,
                 fontWeight: 700
               }}
             >
-              {toast.undoLabel}
+              {toast.actionLabel}
             </button>
           )}
         </div>
@@ -468,6 +519,8 @@ export function App() {
         theme={theme}
         onSelect={(tab) => {
           if (tab === 'journal') setJournalDate(todayIso);
+          setCalendarEdit(false);
+          if (tab === activeTab) window.scrollTo({ top: 0, behavior: 'smooth' });
           setActiveTab(tab);
         }}
       />

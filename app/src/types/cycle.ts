@@ -3,7 +3,18 @@ export type PhaseId = 'regles' | 'folliculaire' | 'ovulation' | 'luteale';
 export type MoodId = 'joie' | 'calme' | 'fatigue' | 'irritee' | 'triste';
 export type FlowId = 'aucun' | 'traces' | 'leger' | 'moyen' | 'abondant';
 export type PainId = 'crampes' | 'dos' | 'tete' | 'seins' | 'ballonnements';
-export type SignId = 'acne' | 'nausees' | 'fringales' | 'sommeil' | 'energie';
+export type SignId =
+  | 'acne'
+  | 'nausees'
+  | 'fringales'
+  | 'sommeil'
+  | 'energie'
+  | 'anxiete'
+  | 'concentration'
+  | 'libido'
+  | 'transit'
+  | 'caillots'
+  | 'bouffees';
 
 export type ThemeId = 'rose' | 'sauge' | 'bleu' | 'jaune';
 export type ColorMode = 'light' | 'dark' | 'auto';
@@ -48,6 +59,10 @@ export interface AppSettings {
   theme: ThemeId;
   colorMode?: ColorMode;
   periodReminder2Days: boolean;
+  /** Rappel du journal en minutes depuis minuit ; absent = désactivé. */
+  journalReminderMinutes?: number;
+  /** Affichage ovulation/fenêtre fertile ; absent = affiché seulement sans pilule. */
+  showOvulation?: boolean;
   cloudBackupEnabled: boolean;
   lastBackupAt?: string;
   lastBackupIso?: string;
@@ -56,7 +71,6 @@ export interface AppSettings {
   appLockHash?: string;
   appLockSalt?: string;
   customSignTags?: string[];
-  otaManifestUrl?: string;
 }
 
 export interface AppData {
@@ -83,6 +97,13 @@ export interface PhaseInfo {
 }
 
 export interface CycleSnapshot {
+  /** Faux tant qu'aucun début de règles n'est noté : aucune prédiction ne doit être affichée. */
+  hasData: boolean;
+  /** Règles prévues dépassées sans nouveau début noté. */
+  isLate: boolean;
+  /** Règles jamais clôturées, au-delà de la durée plausible : à confirmer avec la personne. */
+  unclosedPeriod?: { id: string; startDate: string };
+  showOvulation: boolean;
   today: string;
   cycleDay: number;
   cycleLength: number;

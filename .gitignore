@@ -7,3 +7,6 @@ app/android/app/build/
 app/android/local.properties
 *.apk
 *.aab
+*.keystore
+*.jks
+app/tsconfig.tsbuildinfo

@@ -15,7 +15,10 @@ export type IconName =
   | 'drop'
   | 'lock'
   | 'spark'
-  | 'close';
+  | 'close'
+  | 'search'
+  | 'trash'
+  | 'file';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: (
@@ -67,7 +70,15 @@ const PATHS: Record<IconName, React.ReactNode> = {
   spark: (
     <path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
   ),
-  close: <path d="M6 6l12 12M18 6 6 18" />
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4 4" />
+    </>
+  ),
+  trash: <path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5" />,
+  file: <path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20zM14 3.5V8h4M10 12.5h5M10 16h5" />
 };
 
 export function Icon({
