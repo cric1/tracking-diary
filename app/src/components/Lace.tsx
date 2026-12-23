@@ -44,7 +44,7 @@ function buildLace(): string {
 
 const MASK = `url("data:image/svg+xml,${encodeURIComponent(buildLace())}")`;
 
-/** Bande de dentelle sur ruban pastel, à placer tout en haut d'une carte. */
+/** Bande de dentelle sur fond neutre, à placer tout en haut d'une carte. */
 export function Lace() {
   return (
     <div aria-hidden="true" className="lace">

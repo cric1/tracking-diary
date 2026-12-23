@@ -19,7 +19,7 @@
   --hdr-jour: linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 58%, var(--bg) 100%);
   --hdr-pil: linear-gradient(180deg, #D3E9CD 0%, #ECF6E9 52%, var(--bg) 100%);
   --hdr-set: linear-gradient(180deg, #FAD8E1 0%, #FDEEF2 52%, var(--bg) 100%);
-  --lace: #FFFFFF; --lace-ribbon: #F3B9CA;
+  --lace: #FFFFFF; --lace-ribbon: #EAE1DB;
   --rose: #FCE5EB; --rose-bd: #F5D5DE; --fonce: #C44674; --fonce-ink: #A83560;
   --bleu-soft: #EDF5FC; --bleu: #E0EFFA; --bleu-bd: #C9E0F1; --bleu-ink: #356286;
   --sauge: #E3F0DF; --sauge-bd: #CFE2C9; --sauge-ink: #426639;
@@ -54,7 +54,7 @@
   --hdr-jour: linear-gradient(180deg, #352D1E 0%, #29221B 58%, var(--bg) 100%);
   --hdr-pil: linear-gradient(180deg, #213023 0%, #202621 52%, var(--bg) 100%);
   --hdr-set: linear-gradient(180deg, #38222B 0%, #2A1D22 52%, var(--bg) 100%);
-  --lace: #F3DCE3; --lace-ribbon: #6B3447;
+  --lace: #7C6A6B; --lace-ribbon: #332829;
   --rose: #46252F; --rose-bd: #6B3A4A; --fonce: #C44674; --fonce-ink: #F7A8C2;
   --bleu-soft: #1F2B36; --bleu: #22374A; --bleu-bd: #38566F; --bleu-ink: #A6D0F0;
   --sauge: #2A3B28; --sauge-bd: #45603F; --sauge-ink: #B0D6A4;
@@ -343,19 +343,19 @@ a:focus-visible,
   .wide-only { display: none; }
 }
 
-/* Dentelle en haut des mois : fil clair sur ruban pastel */
+/* Dentelle en haut des mois : fil clair sur fond neutre, discret */
 .lace {
-  margin: -16px -8px 12px;
-  height: 46px;
+  margin: -16px -8px 8px;
+  height: 28px;
   border-radius: 19px 19px 0 0;
   background: linear-gradient(180deg, var(--lace-ribbon) 55%, var(--card) 100%);
   overflow: hidden;
 }
 .lace > div {
-  height: 40px;
+  height: 25px;
   background: var(--lace);
-  -webkit-mask-size: 48px 40px;
-  mask-size: 48px 40px;
+  -webkit-mask-size: 30px 25px;
+  mask-size: 30px 25px;
   -webkit-mask-position: center top;
   mask-position: center top;
   -webkit-mask-repeat: repeat-x;
