@@ -3,7 +3,7 @@ const ROOT = path.join(__dirname, '..', 'ecrans');
 
 // Palette harmonieuse : rose pâle, bleu pâle, vert sauge pâle, rose foncé, brun doux, jaune pâle
 const C = {
-  bg: '#FFF6F4',
+  bg: '#FFFBF9',
   card: '#FFFFFF',
   rose: '#FCE5EB',
   roseMid: '#F2B0C3',
@@ -19,12 +19,12 @@ const C = {
   jauneDark: '#876512',
   brun: '#4A332D',
   brun2: '#7D635C',
-  border: '#F0DFDC'
+  border: '#F2E5E2'
 };
 
 // Motifs tout en douceur (très légers, jamais chargés)
 const softStripe = (c1, c2, w = 18) =>
-  `linear-gradient(to bottom, rgba(255,246,244,0) 35%, rgba(255,246,244,0.65) 78%, ${C.bg} 100%), repeating-linear-gradient(90deg, ${c1} 0 ${w}px, ${c2} ${w}px ${2 * w}px)`;
+  `linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, ${C.bg} 100%), repeating-linear-gradient(90deg, ${c1} 0 ${w}px, ${c2} ${w}px ${2 * w}px)`;
 const softDots = (bg, dot, s = 22, r = 1.6) =>
   `radial-gradient(circle, ${dot} ${r}px, transparent ${r + 0.5}px) 0 0 / ${s}px ${s}px, ${bg}`;
 
