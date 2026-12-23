@@ -3,14 +3,45 @@ package app.trackingdiary.android;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.view.View;
 import android.widget.RemoteViews;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+
 public class CycleWidgetProvider extends AppWidgetProvider {
+
+    static void refreshAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, CycleWidgetProvider.class));
+        if (ids.length > 0) new CycleWidgetProvider().onUpdate(context, manager, ids);
+    }
+
+    /** Jours entre deux dates « AAAA-MM-JJ », calculés en UTC pour ignorer les changements d'heure. */
+    private static int daysBetween(String from, String to) throws Exception {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return (int) Math.round((f.parse(to).getTime() - f.parse(from).getTime()) / 86400000.0);
+    }
+
+    private static String phaseFor(JSONArray phases, int day) {
+        if (phases == null || phases.length() == 0) return "";
+        for (int i = 0; i < phases.length(); i++) {
+            JSONObject phase = phases.optJSONObject(i);
+            if (phase != null && day <= phase.optInt("end")) return phase.optString("name");
+        }
+        JSONObject last = phases.optJSONObject(phases.length() - 1);
+        return last == null ? "" : last.optString("name");
+    }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
@@ -25,11 +56,15 @@ public class CycleWidgetProvider extends AppWidgetProvider {
         if (raw != null) {
             try {
                 JSONObject json = new JSONObject(raw);
-                boolean isPeriod = json.optBoolean("isPeriodActive", false);
-                int cycleDay = json.optInt("cycleDay", 1);
-                int periodDay = json.optInt("activePeriodDay", 1);
-                String phaseName = json.optString("phaseName", "");
-                int daysUntil = json.optInt("daysUntilNextPeriod", 0);
+                // Les dates sont recalculées ici : le widget reste juste même si l'app n'est pas ouverte
+                String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                int cycleDay = daysBetween(json.getString("cycleStart"), today) + 1;
+                int daysUntil = daysBetween(today, json.getString("nextPeriod"));
+                String periodStart = json.optString("periodStart", "");
+                int periodDay = periodStart.isEmpty() ? 0 : daysBetween(periodStart, today) + 1;
+                // Même limite que l'app : des règles jamais terminées ne durent pas indéfiniment
+                boolean isPeriod = periodDay >= 1 && periodDay <= 10;
+                String phaseName = isPeriod ? "" : phaseFor(json.optJSONArray("phases"), cycleDay);
 
                 dayLabel = isPeriod ? "Règles · Jour" : "Jour du cycle";
                 dayNumber = String.valueOf(isPeriod ? periodDay : cycleDay);
@@ -54,6 +89,7 @@ public class CycleWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_label, dayLabel);
             views.setTextViewText(R.id.widget_day, dayNumber);
             views.setTextViewText(R.id.widget_phase, phaseText);
+            views.setViewVisibility(R.id.widget_phase, phaseText.isEmpty() ? View.GONE : View.VISIBLE);
             views.setTextViewText(R.id.widget_next, nextText);
 
             Intent intent = new Intent(context, MainActivity.class);
