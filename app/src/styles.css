@@ -359,21 +359,12 @@ a:focus-visible,
 }
 
 .ring-chip {
-  margin-top: 4px;
+  margin-top: 8px;
   border: 0;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
-  padding: 4px 12px;
+  padding: 4px 16px;
   border-radius: 99px;
-  white-space: nowrap;
-}
-
-.ring-name {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font-size: 27px;
-  line-height: 1.15;
   white-space: nowrap;
 }
 
