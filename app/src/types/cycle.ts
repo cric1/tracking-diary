@@ -6,6 +6,7 @@ export type PainId = 'crampes' | 'dos' | 'tete' | 'seins' | 'ballonnements';
 export type SignId = 'acne' | 'nausees' | 'fringales' | 'sommeil' | 'energie';
 
 export type ThemeId = 'rose' | 'sauge' | 'bleu' | 'jaune';
+export type ColorMode = 'light' | 'dark' | 'auto';
 export type TabId = 'accueil' | 'calendrier' | 'journal' | 'pilule' | 'reglages';
 
 export interface PeriodRecord {
@@ -45,6 +46,7 @@ export interface AppSettings {
   defaultCycleLength: number; // e.g. 28
   defaultPeriodLength: number; // e.g. 5
   theme: ThemeId;
+  colorMode?: ColorMode;
   periodReminder2Days: boolean;
   cloudBackupEnabled: boolean;
   lastBackupAt?: string;

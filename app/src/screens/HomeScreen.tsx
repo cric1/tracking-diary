@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { CycleHistoryModal } from '../components/CycleHistoryModal';
 import { Icon } from '../components/Icons';
+import { PastelBurst } from '../components/PastelBurst';
 import { PhaseModal } from '../components/PhaseModal';
 import type { CycleHistoryBar } from '../engine/cycleEngine';
 import { formatDateFr, formatShortDateFr } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { AppData, CycleSnapshot, FlowId, PhaseInfo, SymptomTrend, TabId } from '../types/cycle';
+import { hapticMedium, hapticSuccess, hapticTap } from '../utils/haptics';
 
 function arcPath(cx: number, cy: number, r: number, dStart: number, dEnd: number, total: number, gapDeg = 6) {
   const a1 = ((dStart - 1) / total) * 360 - 90 + gapDeg / 2;
@@ -52,6 +54,9 @@ export function HomeScreen({
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseInfo | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
+  const [pillBurstKey, setPillBurstKey] = useState(0);
+  const [rippleKey, setRippleKey] = useState(0);
 
   const cx = 116;
   const cy = 116;
@@ -129,13 +134,16 @@ export function HomeScreen({
           </button>
         </div>
 
-        {/* Anneau SVG des 4 phases */}
+        {/* Anneau SVG des 4 phases avec onde + dessin animé */}
         <div style={{ position: 'relative', width: 232, height: 232, margin: '14px auto 8px' }}>
+          {rippleKey > 0 && <div key={rippleKey} className="ring-ripple" style={{ borderColor: theme.accent }} />}
           <svg width="232" height="232" viewBox="0 0 232 232" style={{ display: 'block' }}>
-            <circle cx={cx} cy={cy} r={r} fill="none" stroke="#F4ECEA" strokeWidth="15" />
-            {snapshot.phases.map((p) => (
+            <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--ring-track)" strokeWidth="15" />
+            {snapshot.phases.map((p, idx) => (
               <path
                 key={p.id}
+                className="ring-arc"
+                style={{ animationDelay: `${idx * 85}ms` }}
                 d={arcPath(cx, cy, r, p.startDay, p.endDay, snapshot.cycleLength)}
                 fill="none"
                 stroke={p.color}
@@ -144,7 +152,7 @@ export function HomeScreen({
               />
             ))}
             <circle className="ring-halo" cx={mx} cy={my} r="13" fill={snapshot.currentPhase.color} />
-            <circle cx={mx} cy={my} r="10" fill={COLORS.card} stroke={snapshot.currentPhase.color} strokeWidth="3.5" />
+            <circle cx={mx} cy={my} r="10" fill="var(--card)" stroke={snapshot.currentPhase.color} strokeWidth="3.5" />
             <circle cx={mx} cy={my} r="3.5" fill={snapshot.currentPhase.color} />
           </svg>
           <div
@@ -152,8 +160,8 @@ export function HomeScreen({
               position: 'absolute',
               inset: 30,
               borderRadius: '50%',
-              background: 'radial-gradient(circle at 50% 25%, #FFFFFF 0%, #FFF8F9 100%)',
-              boxShadow: '0 6px 22px rgba(74, 51, 45, 0.06)',
+              background: 'var(--ring-center)',
+              boxShadow: '0 6px 22px rgba(74, 51, 45, 0.08)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -202,74 +210,91 @@ export function HomeScreen({
 
       {/* Contenu principal */}
       <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
-        {/* Bouton principal (mode normal vs règles en cours + flux rapide 1-tap) */}
-        {snapshot.isPeriodActive ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* Bouton principal (mode normal vs règles en cours + flux rapide 1-tap + burst pastel) */}
+        <div className="stagger-1" style={{ position: 'relative' }}>
+          <PastelBurst triggerKey={burstKey} />
+          {snapshot.isPeriodActive ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button
+                type="button"
+                className="cta-btn"
+                onClick={() => {
+                  hapticSuccess();
+                  setBurstKey((k) => k + 1);
+                  setRippleKey((k) => k + 1);
+                  onEndPeriod();
+                }}
+                style={{
+                  background: `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
+                  boxShadow: '0 6px 18px rgba(200, 75, 120, 0.24)'
+                }}
+              >
+                <Icon name="check" size={18} color="#FFFFFF" strokeWidth={2.2} />
+                <span>Mes règles sont terminées</span>
+              </button>
+              {/* Flux rapide en 1 tap sans ouvrir le journal */}
+              <div className="card" style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--brun2)' }}>Flux :</span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {(
+                    [
+                      ['traces', 'Traces'],
+                      ['leger', 'Léger'],
+                      ['moyen', 'Moyen'],
+                      ['abondant', 'Abondant']
+                    ] as [FlowId, string][]
+                  ).map(([fid, label]) => {
+                    const on = todayEntry?.flow === fid;
+                    return (
+                      <button
+                        key={fid}
+                        type="button"
+                        className={on ? 'pop-active' : undefined}
+                        onClick={() => {
+                          hapticTap();
+                          onQuickFlow(fid);
+                        }}
+                        style={{
+                          height: 28,
+                          padding: '0 9px',
+                          borderRadius: 99,
+                          border: `1.5px solid ${on ? theme.accent : 'var(--border)'}`,
+                          background: on ? theme.accentSoft : 'var(--bg)',
+                          color: on ? theme.accentDark : 'var(--brun)',
+                          fontSize: 11,
+                          fontWeight: 700
+                        }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : (
             <button
               type="button"
               className="cta-btn"
-              onClick={onEndPeriod}
+              onClick={() => {
+                hapticMedium();
+                setBurstKey((k) => k + 1);
+                setRippleKey((k) => k + 1);
+                onStartPeriod();
+              }}
               style={{
                 background: `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
                 boxShadow: '0 6px 18px rgba(200, 75, 120, 0.24)'
               }}
             >
-              <Icon name="check" size={18} color="#FFFFFF" strokeWidth={2.2} />
-              <span>Mes règles sont terminées</span>
+              <Icon name="drop" size={18} color="#FFFFFF" strokeWidth={2.1} />
+              <span>Mes règles commencent</span>
             </button>
-            {/* Flux rapide en 1 tap sans ouvrir le journal */}
-            <div className="card" style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.brun2 }}>Flux :</span>
-              <div style={{ display: 'flex', gap: 4 }}>
-                {(
-                  [
-                    ['traces', 'Traces'],
-                    ['leger', 'Léger'],
-                    ['moyen', 'Moyen'],
-                    ['abondant', 'Abondant']
-                  ] as [FlowId, string][]
-                ).map(([fid, label]) => {
-                  const on = todayEntry?.flow === fid;
-                  return (
-                    <button
-                      key={fid}
-                      type="button"
-                      onClick={() => onQuickFlow(fid)}
-                      style={{
-                        height: 28,
-                        padding: '0 9px',
-                        borderRadius: 99,
-                        border: `1.5px solid ${on ? theme.accent : COLORS.border}`,
-                        background: on ? theme.accentSoft : COLORS.bg,
-                        color: on ? theme.accentDark : COLORS.brun,
-                        fontSize: 11,
-                        fontWeight: 700
-                      }}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="cta-btn"
-            onClick={onStartPeriod}
-            style={{
-              background: `linear-gradient(135deg, ${theme.accentLight} 0%, ${theme.accent} 52%, ${theme.accentDark} 100%)`,
-              boxShadow: '0 6px 18px rgba(200, 75, 120, 0.24)'
-            }}
-          >
-            <Icon name="drop" size={18} color="#FFFFFF" strokeWidth={2.1} />
-            <span>Mes règles commencent</span>
-          </button>
-        )}
+          )}
+        </div>
 
         {/* Les 4 phases du cycle cliquables (mini-fiches) */}
-        <section className="card" style={{ padding: '11px 12px' }}>
+        <section className="card stagger-2" style={{ padding: '11px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
             <span style={{ fontSize: 12.5, fontWeight: 700, color: COLORS.brun }}>Phases du cycle</span>
             <span style={{ fontSize: 11.5, color: COLORS.brun2 }}>
@@ -308,7 +333,7 @@ export function HomeScreen({
         </section>
 
         {/* Prochaines règles & Ovulation (cartes pastel douces v2.7) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+        <div className="stagger-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <div
             className="pastel-card"
             style={{
@@ -471,11 +496,12 @@ export function HomeScreen({
           </section>
         )}
 
-        {/* Petit rappel discret de pilule avec coche rapide 1-tap */}
+        {/* Petit rappel discret de pilule avec coche rapide 1-tap + burst */}
         {data.pill.enabled && (
           <div
-            className="pastel-card"
+            className="pastel-card stagger-5"
             style={{
+              position: 'relative',
               borderRadius: 18,
               background: '#FDF0F4',
               border: '1px solid #F5D5DE',
@@ -487,6 +513,7 @@ export function HomeScreen({
               color: COLORS.brun
             }}
           >
+            <PastelBurst triggerKey={pillBurstKey} />
             <button
               type="button"
               onClick={() => onNavigate('pilule')}
@@ -530,7 +557,12 @@ export function HomeScreen({
             </button>
             <button
               type="button"
-              onClick={onQuickTogglePill}
+              className={pillTakenToday ? 'pop-active' : undefined}
+              onClick={() => {
+                hapticSuccess();
+                if (!pillTakenToday) setPillBurstKey((k) => k + 1);
+                onQuickTogglePill();
+              }}
               style={{
                 flex: 'none',
                 height: 30,

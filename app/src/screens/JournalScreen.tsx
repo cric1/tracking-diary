@@ -5,6 +5,7 @@ import { addDays, formatDateFr, parseIsoDate, toIsoDate } from '../engine/cycleE
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { FlowId, JournalEntry, MoodId, PainId, SignId } from '../types/cycle';
+import { hapticTap } from '../utils/haptics';
 
 function DropSvg({ fillPct }: { fillPct: number }) {
   return (
@@ -100,6 +101,7 @@ export function JournalScreen({
   const weekStrip = Array.from({ length: 7 }, (_, i) => addDays(dateIso, i - 3));
 
   const togglePain = (id: PainId) => {
+    hapticTap();
     const next = pains.includes(id) ? pains.filter((x) => x !== id) : [...pains, id];
     const nextInt = next.length === 0 ? 0 : painIntensity === 0 ? 3 : painIntensity;
     setPains(next);
@@ -108,12 +110,14 @@ export function JournalScreen({
   };
 
   const toggleSign = (id: SignId) => {
+    hapticTap();
     const next = signs.includes(id) ? signs.filter((x) => x !== id) : [...signs, id];
     setSigns(next);
     commitAuto({ signs: next });
   };
 
   const toggleCustomSign = (tag: string) => {
+    hapticTap();
     const next = customSigns.includes(tag) ? customSigns.filter((x) => x !== tag) : [...customSigns, tag];
     setCustomSigns(next);
     commitAuto({ customSigns: next });
@@ -274,8 +278,10 @@ export function JournalScreen({
                 <button
                   key={m.id}
                   type="button"
+                  className={on ? 'pop-active' : undefined}
                   aria-pressed={on}
                   onClick={() => {
+                    hapticTap();
                     const nextMood = on ? undefined : m.id;
                     setMood(nextMood);
                     commitAuto({ mood: nextMood });
@@ -319,8 +325,10 @@ export function JournalScreen({
                 <button
                   key={f.id}
                   type="button"
+                  className={on ? 'pop-active' : undefined}
                   aria-pressed={on}
                   onClick={() => {
+                    hapticTap();
                     setFlow(f.id);
                     commitAuto({ flow: f.id });
                   }}

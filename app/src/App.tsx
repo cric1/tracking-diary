@@ -74,6 +74,26 @@ export function App() {
     [data, todayIso]
   );
 
+  // Appliquer le mode sombre doux (Clair / Sombre / Auto) sur :root
+  useEffect(() => {
+    const mode = data?.settings.colorMode ?? 'light';
+    const apply = () => {
+      const resolved =
+        mode === 'auto'
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+          : mode;
+      document.documentElement.setAttribute('data-color-mode', resolved);
+    };
+    apply();
+    if (mode === 'auto') {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener('change', apply);
+      return () => mq.removeEventListener('change', apply);
+    }
+  }, [data?.settings.colorMode]);
+
   // Persister localement (léger debounce pour éviter de saturer lors de la saisie texte)
   useEffect(() => {
     if (!data) return;

@@ -6,7 +6,8 @@ import { decryptBackup, encryptBackup } from '../storage/store';
 import { APP_BUNDLE_VERSION, checkAndApplyOtaUpdate, DEFAULT_OTA_MANIFEST_URL } from '../updater/ota';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS, THEMES } from '../theme/themes';
-import type { AppData, CycleSnapshot, SymptomTrend, ThemeId } from '../types/cycle';
+import type { AppData, ColorMode, CycleSnapshot, SymptomTrend, ThemeId } from '../types/cycle';
+import { hapticTap } from '../utils/haptics';
 
 function ToggleRow({
   checked,
@@ -228,7 +229,7 @@ export function SettingsScreen({
             </span>
             <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Ambiance pastel</h2>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 7 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 7, marginBottom: 12 }}>
             {(Object.keys(THEMES) as ThemeId[]).map((id) => {
               const t = THEMES[id];
               const on = data.settings.theme === id;
@@ -236,23 +237,63 @@ export function SettingsScreen({
                 <button
                   key={id}
                   type="button"
-                  onClick={() => onUpdateSettings({ theme: id })}
+                  className={on ? 'pop-active' : undefined}
+                  onClick={() => {
+                    hapticTap();
+                    onUpdateSettings({ theme: id });
+                  }}
                   style={{
                     padding: '9px 4px',
                     borderRadius: 14,
-                    border: `1.5px solid ${on ? t.accent : COLORS.border}`,
-                    background: on ? t.accentSoft : COLORS.bg,
+                    border: `1.5px solid ${on ? t.accent : 'var(--border)'}`,
+                    background: on ? t.accentSoft : 'var(--bg)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     gap: 5,
                     fontSize: 11,
                     fontWeight: 700,
-                    color: COLORS.brun
+                    color: on ? t.accentDark : 'var(--brun)'
                   }}
                 >
                   <span style={{ width: 20, height: 20, borderRadius: '50%', background: t.swatch }} />
                   <span>{t.name.split(' ')[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brun2)', marginBottom: 6 }}>
+            Apparence (Mode sombre doux)
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+            {(
+              [
+                ['light', 'Clair'],
+                ['dark', 'Sombre'],
+                ['auto', 'Auto']
+              ] as [ColorMode, string][]
+            ).map(([mode, label]) => {
+              const active = (data.settings.colorMode ?? 'light') === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  className={active ? 'pop-active' : undefined}
+                  onClick={() => {
+                    hapticTap();
+                    onUpdateSettings({ colorMode: mode });
+                  }}
+                  style={{
+                    height: 36,
+                    borderRadius: 12,
+                    border: `1.5px solid ${active ? theme.accent : 'var(--border)'}`,
+                    background: active ? theme.accentSoft : 'var(--bg)',
+                    color: active ? theme.accentDark : 'var(--brun)',
+                    fontSize: 12.5,
+                    fontWeight: 700
+                  }}
+                >
+                  {label}
                 </button>
               );
             })}

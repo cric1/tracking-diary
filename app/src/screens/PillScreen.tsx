@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icons';
+import { PastelBurst } from '../components/PastelBurst';
 import { addDays, diffDays, formatDateFr } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { PillConfig } from '../types/cycle';
+import { hapticSuccess, hapticTap } from '../utils/haptics';
 
 function Toggle({
   checked,
@@ -45,6 +47,7 @@ export function PillScreen({
   onUpdatePill: (patch: Partial<PillConfig>) => void;
 }) {
   const [confirmResetPack, setConfirmResetPack] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
   const takenToday = pill.takenDates.includes(todayIso);
   const totalPack = pill.activePills + pill.placeboPills;
   const rawIndex = Math.max(0, diffDays(pill.packStartDate, todayIso));
@@ -54,6 +57,12 @@ export function PillScreen({
   const pillsRemaining = Math.max(0, totalPack - currentPackDay + (takenToday ? 0 : 1));
 
   const toggleToday = () => {
+    if (!takenToday) {
+      hapticSuccess();
+      setBurstKey((k) => k + 1);
+    } else {
+      hapticTap();
+    }
     const nextDates = takenToday
       ? pill.takenDates.filter((d) => d !== todayIso)
       : Array.from(new Set([...pill.takenDates, todayIso]));
@@ -61,6 +70,7 @@ export function PillScreen({
   };
 
   const togglePackDay = (dayNum: number) => {
+    hapticTap();
     const dateForDay = addDays(currentPackStart, dayNum - 1);
     const isTaken = pill.takenDates.includes(dateForDay);
     const nextDates = isTaken
@@ -90,8 +100,9 @@ export function PillScreen({
       <div style={{ padding: '4px 18px 0', display: 'flex', flexDirection: 'column', gap: 11 }}>
         {/* Statut du jour */}
         <section
-          className="pastel-card"
+          className="pastel-card stagger-1"
           style={{
+            position: 'relative',
             background: '#FDF0F4',
             border: '1px solid #F5D5DE',
             padding: 14,
@@ -101,6 +112,7 @@ export function PillScreen({
             gap: 10
           }}
         >
+          <PastelBurst triggerKey={burstKey} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
             <span
               style={{
