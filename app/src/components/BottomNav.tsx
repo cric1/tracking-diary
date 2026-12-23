@@ -1,6 +1,5 @@
 import { Icon, type IconName } from './Icons';
 import type { PastelTheme } from '../theme/themes';
-import { COLORS } from '../theme/themes';
 import type { TabId } from '../types/cycle';
 
 export function BottomNav({
@@ -45,14 +44,14 @@ export function BottomNav({
               padding: '7px 4px',
               fontSize: 11,
               fontWeight: isOn ? 700 : 600,
-              color: isOn ? theme.accent : COLORS.brun2,
+              color: isOn ? theme.accent : 'var(--brun2)',
               background: isOn ? theme.accentSoft : 'transparent'
             }}
           >
             <Icon
               name={t.icon}
               size={20}
-              color={isOn ? theme.accent : COLORS.brun2}
+              color={isOn ? theme.accent : 'var(--brun2)'}
               strokeWidth={isOn ? 2.1 : 1.75}
             />
             <span>{t.label}</span>

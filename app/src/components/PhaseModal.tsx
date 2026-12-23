@@ -24,7 +24,7 @@ export function PhaseModal({
                 background: phase.color
               }}
             />
-            <h2 className="font-display" style={{ margin: 0, fontSize: 19, color: COLORS.brun }}>
+            <h2 className="font-display" style={{ margin: 0, fontSize: 19, color: 'var(--brun)' }}>
               Phase {phase.nom.toLowerCase()}
             </h2>
           </div>
@@ -36,9 +36,9 @@ export function PhaseModal({
               width: 34,
               height: 34,
               borderRadius: '50%',
-              border: `1px solid ${COLORS.border}`,
-              background: COLORS.bg,
-              color: COLORS.brun,
+              border: `1px solid var(--border)`,
+              background: 'var(--bg)',
+              color: 'var(--brun)',
               display: 'grid',
               placeItems: 'center'
             }}
@@ -65,9 +65,9 @@ export function PhaseModal({
               style={{
                 fontSize: 12,
                 fontWeight: 700,
-                color: COLORS.brun,
-                background: COLORS.bg,
-                border: `1px solid ${COLORS.border}`,
+                color: 'var(--brun)',
+                background: 'var(--bg)',
+                border: `1px solid var(--border)`,
                 padding: '4px 11px',
                 borderRadius: 99
               }}
@@ -77,10 +77,10 @@ export function PhaseModal({
           )}
         </div>
 
-        <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: COLORS.brun }}>
+        <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700, color: 'var(--brun)' }}>
           {phase.summary}
         </p>
-        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: COLORS.brun2, lineHeight: 1.5 }}>
+        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--brun2)', lineHeight: 1.5 }}>
           {phase.bodyNote}
         </p>
 

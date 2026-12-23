@@ -27,7 +27,7 @@ function Toggle({
         <span style={{ fontSize: 12, color: 'var(--brun2)' }}>{sub}</span>
       </div>
       <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onToggle} className="toggle-btn">
-        <span className="toggle-track" style={{ background: checked ? accent : '#D5C5C1' }}>
+        <span className="toggle-track" style={{ background: checked ? accent : 'var(--toggle-off)' }}>
           <span className="toggle-thumb" style={{ left: checked ? 23 : 3 }} />
         </span>
       </button>
@@ -107,12 +107,12 @@ export function PillScreen({
     <div className="screen-enter">
       <div
         style={{
-          background: `linear-gradient(180deg, #D3E9CD 0%, #ECF6E9 52%, var(--bg) 100%)`,
+          background: 'var(--hdr-pil)',
           padding: '18px 20px 14px'
         }}
       >
-        <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>Votre routine quotidienne</div>
-        <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>Votre routine quotidienne</div>
+        <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: 'var(--brun)' }}>
           Rappel pilule
         </h1>
       </div>

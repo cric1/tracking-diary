@@ -33,11 +33,11 @@ function ToggleRow({
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '6px 0' }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 13.5, fontWeight: 600, color: COLORS.brun }}>{label}</span>
-        <span style={{ fontSize: 12, color: COLORS.brun2 }}>{sub}</span>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--brun)' }}>{label}</span>
+        <span style={{ fontSize: 12, color: 'var(--brun2)' }}>{sub}</span>
       </div>
       <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onToggle} className="toggle-btn">
-        <span className="toggle-track" style={{ background: checked ? accent : '#D5C5C1' }}>
+        <span className="toggle-track" style={{ background: checked ? accent : 'var(--toggle-off)' }}>
           <span className="toggle-thumb" style={{ left: checked ? 23 : 3 }} />
         </span>
       </button>
@@ -163,7 +163,7 @@ export function SettingsScreen({
     <div className="screen-enter">
       <div
         style={{
-          background: `linear-gradient(180deg, #FAD8E1 0%, #FDEEF2 52%, ${COLORS.bg} 100%)`,
+          background: 'var(--hdr-set)',
           padding: '18px 20px 14px',
           display: 'flex',
           alignItems: 'center',
@@ -178,9 +178,9 @@ export function SettingsScreen({
             width: 38,
             height: 38,
             borderRadius: '50%',
-            border: `1px solid ${COLORS.border}`,
-            background: COLORS.card,
-            color: COLORS.brun,
+            border: `1px solid var(--border)`,
+            background: 'var(--card)',
+            color: 'var(--brun)',
             display: 'grid',
             placeItems: 'center',
             boxShadow: 'var(--shadow)'
@@ -189,8 +189,8 @@ export function SettingsScreen({
           <Icon name="left" size={18} />
         </button>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>Préférences et confidentialité</div>
-          <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>Préférences et confidentialité</div>
+          <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: 'var(--brun)' }}>
             Réglages
           </h1>
         </div>
@@ -203,10 +203,10 @@ export function SettingsScreen({
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.rose, display: 'grid', placeItems: 'center' }}>
               <Icon name="drop" size={13} color={COLORS.fonce} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Mon cycle</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Mon cycle</h2>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 10, borderBottom: `1px solid ${COLORS.border}` }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 10, borderBottom: `1px solid var(--border)` }}>
             <PastelSlider
               id="set-cycle"
               label="Durée par défaut du cycle"
@@ -289,7 +289,7 @@ export function SettingsScreen({
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.jaune, display: 'grid', placeItems: 'center' }}>
               <Icon name="spark" size={13} color={COLORS.jauneDark} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Ambiance pastel</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Ambiance pastel</h2>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 7, marginBottom: 12 }}>
             {(Object.keys(THEMES) as ThemeId[]).map((id) => {
@@ -446,10 +446,10 @@ export function SettingsScreen({
               style={{
                 flex: 1,
                 height: 38,
-                border: `1.5px solid ${COLORS.border}`,
+                border: `1.5px solid var(--border)`,
                 borderRadius: 12,
-                background: COLORS.bg,
-                color: COLORS.brun,
+                background: 'var(--bg)',
+                color: 'var(--brun)',
                 fontSize: 12.5,
                 fontWeight: 700,
                 display: 'grid',
@@ -530,7 +530,7 @@ export function SettingsScreen({
             <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.sauge, display: 'grid', placeItems: 'center' }}>
               <Icon name="lock" size={13} color={COLORS.saugeDark} strokeWidth={2.1} />
             </span>
-            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Confidentialité</h2>
+            <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Confidentialité</h2>
           </div>
 
           <ToggleRow
@@ -630,10 +630,10 @@ export function SettingsScreen({
               style={{
                 flex: 1,
                 height: 40,
-                border: `1.5px solid ${COLORS.border}`,
+                border: `1.5px solid var(--border)`,
                 borderRadius: 12,
-                background: COLORS.bg,
-                color: COLORS.brun,
+                background: 'var(--bg)',
+                color: 'var(--brun)',
                 fontSize: 12.5,
                 fontWeight: 700
               }}
@@ -674,11 +674,11 @@ export function SettingsScreen({
               <span style={{ width: 24, height: 24, borderRadius: 8, background: COLORS.rose, display: 'grid', placeItems: 'center' }}>
                 <Icon name="spark" size={13} color={COLORS.fonce} strokeWidth={2.1} />
               </span>
-              <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: COLORS.brun }}>Mises à jour (OTA)</h2>
+              <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--brun)' }}>Mises à jour (OTA)</h2>
             </div>
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.brun2 }}>v{APP_BUNDLE_VERSION}</span>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--brun2)' }}>v{APP_BUNDLE_VERSION}</span>
           </div>
-          <p style={{ margin: '0 0 8px', fontSize: 12, color: COLORS.brun2 }}>
+          <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--brun2)' }}>
             Met à jour l’app directement sans retélécharger l’APK.
           </p>
           <input
@@ -690,8 +690,8 @@ export function SettingsScreen({
               width: '100%',
               height: 36,
               borderRadius: 11,
-              border: `1px solid ${COLORS.border}`,
-              background: COLORS.bg,
+              border: `1px solid var(--border)`,
+              background: 'var(--bg)',
               padding: '0 10px',
               fontSize: 11.5,
               marginBottom: 8
@@ -721,7 +721,7 @@ export function SettingsScreen({
             {checkingOta ? 'Vérification...' : 'Vérifier les mises à jour'}
           </button>
           {otaStatus && (
-            <div style={{ marginTop: 7, fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>{otaStatus}</div>
+            <div style={{ marginTop: 7, fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>{otaStatus}</div>
           )}
         </section>
       </div>

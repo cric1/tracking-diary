@@ -89,7 +89,7 @@ export function HomeScreen({
           ? `Dans ${snapshot.daysUntilOvulation} jours`
           : 'Passée';
 
-  const softStripeBg = `linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, ${COLORS.bg} 100%), repeating-linear-gradient(90deg, ${theme.stripeA} 0 20px, ${theme.stripeB} 20px 40px)`;
+  const softStripeBg = `var(--hdr-home-fade), repeating-linear-gradient(90deg, ${theme.stripeA} 0 20px, ${theme.stripeB} 20px 40px)`;
 
   const pillTakenToday = data.pill.takenDates.includes(snapshot.today);
   const todayEntry = data.journal[snapshot.today];
@@ -112,10 +112,10 @@ export function HomeScreen({
       <div style={{ background: softStripeBg, padding: '18px 20px 8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2, letterSpacing: '0.02em' }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)', letterSpacing: '0.02em' }}>
               Tracking Diary
             </div>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 20, color: COLORS.brun }}>
+            <h1 className="font-display" style={{ margin: 0, fontSize: 20, color: 'var(--brun)' }}>
               {formatDateFr(snapshot.today, true)}
             </h1>
           </div>
@@ -127,9 +127,9 @@ export function HomeScreen({
               width: 40,
               height: 40,
               borderRadius: '50%',
-              background: COLORS.card,
-              border: `1px solid ${COLORS.border}`,
-              color: COLORS.brun,
+              background: 'var(--card)',
+              border: `1px solid var(--border)`,
+              color: 'var(--brun)',
               display: 'grid',
               placeItems: 'center',
               boxShadow: 'var(--shadow)'
@@ -181,7 +181,7 @@ export function HomeScreen({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
-                color: COLORS.brun2
+                color: 'var(--brun2)'
               }}
             >
               {snapshot.isPeriodActive ? 'Règles · Jour' : 'Jour du cycle'}
@@ -301,8 +301,8 @@ export function HomeScreen({
         {/* Les 4 phases du cycle cliquables (mini-fiches) */}
         <section className="card stagger-2" style={{ padding: '11px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 700, color: COLORS.brun }}>Phases du cycle</span>
-            <span style={{ fontSize: 11.5, color: COLORS.brun2 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brun)' }}>Phases du cycle</span>
+            <span style={{ fontSize: 11.5, color: 'var(--brun2)' }}>
               Cycle de {snapshot.cycleLength} jours
             </span>
           </div>

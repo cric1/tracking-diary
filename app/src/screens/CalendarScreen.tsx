@@ -82,18 +82,18 @@ export function CalendarScreen({
           position: 'sticky',
           top: 0,
           zIndex: 20,
-          background: `linear-gradient(180deg, #D2E7F7 0%, #EBF4FC 60%, rgba(255,251,249,0.97) 100%)`,
+          background: 'var(--hdr-cal)',
           backdropFilter: 'blur(10px)',
           padding: '16px 18px 10px',
-          borderBottom: `1px solid ${COLORS.border}`
+          borderBottom: `1px solid var(--border)`
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: COLORS.brun2 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--brun2)' }}>
               {pastMonths + futureMonths + 1} mois disponibles
             </div>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+            <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: 'var(--brun)' }}>
               Calendrier
             </h1>
           </div>
@@ -105,9 +105,9 @@ export function CalendarScreen({
                 height: 34,
                 padding: '0 11px',
                 borderRadius: 12,
-                border: `1px solid ${COLORS.border}`,
-                background: COLORS.card,
-                color: COLORS.brun,
+                border: `1px solid var(--border)`,
+                background: 'var(--card)',
+                color: 'var(--brun)',
                 fontSize: 12,
                 fontWeight: 700,
                 boxShadow: 'var(--shadow)'
@@ -135,7 +135,7 @@ export function CalendarScreen({
         </div>
 
         {/* Légende compacte toujours visible */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', marginTop: 9, fontSize: 11.5, fontWeight: 600, color: COLORS.brun2 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', marginTop: 9, fontSize: 11.5, fontWeight: 600, color: 'var(--brun2)' }}>
           {legend.map((item) => (
             <span key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <span style={{ width: 12, height: 12, borderRadius: '50%', display: 'inline-block', ...item.style }} />
@@ -169,9 +169,9 @@ export function CalendarScreen({
           style={{
             height: 38,
             borderRadius: 14,
-            border: `1px dashed ${COLORS.border}`,
-            background: COLORS.card,
-            color: COLORS.brun2,
+            border: `1px dashed var(--border)`,
+            background: 'var(--card)',
+            color: 'var(--brun2)',
             fontSize: 12.5,
             fontWeight: 700
           }}
@@ -196,7 +196,7 @@ export function CalendarScreen({
               style={{
                 padding: '11px 10px 9px',
                 scrollMarginTop: 122,
-                borderColor: isCurrentMonth ? theme.accentBorder : COLORS.border
+                borderColor: isCurrentMonth ? theme.accentBorder : 'var(--border)'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 6px 7px' }}>
@@ -213,7 +213,7 @@ export function CalendarScreen({
                   >
                     <Icon name="cal" size={13} color={badgeInk} strokeWidth={2.1} />
                   </span>
-                  <h2 className="font-display" style={{ margin: 0, fontSize: 16, color: COLORS.brun }}>
+                  <h2 className="font-display" style={{ margin: 0, fontSize: 16, color: 'var(--brun)' }}>
                     {formatMonthYearFr(year, month)}
                   </h2>
                 </div>
@@ -240,7 +240,7 @@ export function CalendarScreen({
                   textAlign: 'center',
                   fontSize: 11.5,
                   fontWeight: 700,
-                  color: COLORS.brun2,
+                  color: 'var(--brun2)',
                   marginBottom: 2
                 }}
               >
@@ -259,7 +259,7 @@ export function CalendarScreen({
 
                   let bg = 'transparent';
                   let border = '0';
-                  let ink = COLORS.brun;
+                  let ink = 'var(--brun)';
                   let fw = 500;
 
                   if (kind === 'period_logged') {
@@ -279,6 +279,7 @@ export function CalendarScreen({
                   } else if (kind === 'fertile_predicted') {
                     bg = '#F4F9F2';
                     border = `1.5px dotted ${COLORS.saugeMid}`;
+                    ink = COLORS.saugeDark;
                     fw = 600;
                   }
 
@@ -305,7 +306,7 @@ export function CalendarScreen({
                           background: bg,
                           border,
                           opacity: editPeriodsMode && iso > snapshot.today ? 0.35 : 1,
-                          boxShadow: isToday ? `0 0 0 2px ${COLORS.brun}` : 'none'
+                          boxShadow: isToday ? `0 0 0 2px var(--brun)` : 'none'
                         }}
                       >
                         {dayNum}
@@ -337,9 +338,9 @@ export function CalendarScreen({
           style={{
             height: 38,
             borderRadius: 14,
-            border: `1px dashed ${COLORS.border}`,
-            background: COLORS.card,
-            color: COLORS.brun2,
+            border: `1px dashed var(--border)`,
+            background: 'var(--card)',
+            color: 'var(--brun2)',
             fontSize: 12.5,
             fontWeight: 700
           }}
@@ -383,9 +384,9 @@ export function CalendarScreen({
                     width: 30,
                     height: 30,
                     borderRadius: '50%',
-                    border: `1px solid ${COLORS.border}`,
-                    background: COLORS.bg,
-                    color: COLORS.brun,
+                    border: `1px solid var(--border)`,
+                    background: 'var(--bg)',
+                    color: 'var(--brun)',
                     display: 'grid',
                     placeItems: 'center'
                   }}
@@ -400,9 +401,9 @@ export function CalendarScreen({
                     width: 30,
                     height: 30,
                     borderRadius: '50%',
-                    border: `1px solid ${COLORS.border}`,
-                    background: COLORS.bg,
-                    color: COLORS.brun,
+                    border: `1px solid var(--border)`,
+                    background: 'var(--bg)',
+                    color: 'var(--brun)',
                     display: 'grid',
                     placeItems: 'center'
                   }}
@@ -418,9 +419,9 @@ export function CalendarScreen({
                   width: 32,
                   height: 32,
                   borderRadius: '50%',
-                  border: `1px solid ${COLORS.border}`,
-                  background: COLORS.bg,
-                  color: COLORS.brun,
+                  border: `1px solid var(--border)`,
+                  background: 'var(--bg)',
+                  color: 'var(--brun)',
                   display: 'grid',
                   placeItems: 'center'
                 }}
@@ -429,7 +430,7 @@ export function CalendarScreen({
               </button>
             </div>
             <div style={{ marginBottom: 12 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 18, color: COLORS.brun }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 18, color: 'var(--brun)' }}>
                 {formatDateFr(sheetDate, true)}
               </h3>
               <span
@@ -452,16 +453,16 @@ export function CalendarScreen({
               <div
                 style={{
                   borderRadius: 14,
-                  background: COLORS.bg,
-                  border: `1px solid ${COLORS.border}`,
+                  background: 'var(--bg)',
+                  border: `1px solid var(--border)`,
                   padding: '10px 12px',
                   fontSize: 13,
-                  color: COLORS.brun2,
+                  color: 'var(--brun2)',
                   marginBottom: 14
                 }}
               >
                 <div>
-                  <strong style={{ color: COLORS.brun }}>Journal noté :</strong>{' '}
+                  <strong style={{ color: 'var(--brun)' }}>Journal noté :</strong>{' '}
                   {[
                     sheetEntry.mood ? `Humeur (${sheetEntry.mood})` : null,
                     sheetEntry.flow !== 'aucun' ? `Flux ${sheetEntry.flow}` : null,
@@ -472,11 +473,11 @@ export function CalendarScreen({
                     .join(' · ') || 'Note enregistrée'}
                 </div>
                 {sheetEntry.note && (
-                  <div style={{ marginTop: 4, fontStyle: 'italic', color: COLORS.brun }}>« {sheetEntry.note} »</div>
+                  <div style={{ marginTop: 4, fontStyle: 'italic', color: 'var(--brun)' }}>« {sheetEntry.note} »</div>
                 )}
               </div>
             ) : (
-              <p style={{ margin: '0 0 14px', fontSize: 13, color: COLORS.brun2 }}>
+              <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--brun2)' }}>
                 Aucun symptôme enregistré pour cette journée.
               </p>
             )}
@@ -509,9 +510,9 @@ export function CalendarScreen({
                   style={{
                     height: 42,
                     borderRadius: 14,
-                    border: `1.5px solid ${COLORS.border}`,
-                    background: COLORS.bg,
-                    color: COLORS.brun,
+                    border: `1.5px solid var(--border)`,
+                    background: 'var(--bg)',
+                    color: 'var(--brun)',
                     fontSize: 13.5,
                     fontWeight: 700
                   }}

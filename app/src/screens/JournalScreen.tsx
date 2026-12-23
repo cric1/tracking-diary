@@ -164,14 +164,14 @@ export function JournalScreen({
     <div className="screen-enter">
       <div
         style={{
-          background: `linear-gradient(180deg, #FBEBA8 0%, #FDF6DA 58%, var(--bg) 100%)`,
+          background: 'var(--hdr-jour)',
           padding: '18px 18px 12px'
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.brun2 }}>{formatDateFr(dateIso, true)}</div>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: COLORS.brun }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brun2)' }}>{formatDateFr(dateIso, true)}</div>
+            <h1 className="font-display" style={{ margin: 0, fontSize: 21, color: 'var(--brun)' }}>
               Mon journal
             </h1>
           </div>
@@ -187,9 +187,9 @@ export function JournalScreen({
                   height: 32,
                   padding: '0 10px',
                   borderRadius: 11,
-                  border: `1px solid ${COLORS.border}`,
-                  background: COLORS.card,
-                  color: COLORS.brun,
+                  border: `1px solid var(--border)`,
+                  background: 'var(--card)',
+                  color: 'var(--brun)',
                   fontSize: 11.5,
                   fontWeight: 700
                 }}
@@ -208,9 +208,9 @@ export function JournalScreen({
                 width: 32,
                 height: 32,
                 borderRadius: '50%',
-                border: `1px solid ${COLORS.border}`,
-                background: COLORS.card,
-                color: COLORS.brun,
+                border: `1px solid var(--border)`,
+                background: 'var(--card)',
+                color: 'var(--brun)',
                 display: 'grid',
                 placeItems: 'center'
               }}
@@ -228,9 +228,9 @@ export function JournalScreen({
                 width: 32,
                 height: 32,
                 borderRadius: '50%',
-                border: `1px solid ${COLORS.border}`,
-                background: COLORS.card,
-                color: COLORS.brun,
+                border: `1px solid var(--border)`,
+                background: 'var(--card)',
+                color: 'var(--brun)',
                 display: 'grid',
                 placeItems: 'center'
               }}
@@ -275,19 +275,19 @@ export function JournalScreen({
                   scrollSnapAlign: 'center',
                   borderRadius: 15,
                   border: `1.5px solid ${selected ? theme.accent : isToday ? theme.accentBorder : 'transparent'}`,
-                  background: selected ? COLORS.card : 'rgba(255,255,255,0.62)',
+                  background: selected ? 'var(--card)' : 'var(--pill-date-bg)',
                   boxShadow: selected ? 'var(--shadow)' : 'none',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   gap: 2,
-                  color: COLORS.brun
+                  color: 'var(--brun)'
                 }}
               >
-                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.brun2 }}>
+                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--brun2)' }}>
                   {WEEKDAYS_SHORT[dt.getDay()]}
                 </span>
-                <span style={{ fontSize: 14, fontWeight: 700, color: selected ? theme.accent : COLORS.brun }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: selected ? theme.accent : 'var(--brun)' }}>
                   {dt.getDate()}
                 </span>
                 <span
@@ -437,6 +437,8 @@ export function JournalScreen({
               min={0}
               max={10}
               unit=" / 10"
+              disabled={pains.length === 0}
+              disabledHint="Sélectionnez une douleur ci-dessus"
               valueBadge={
                 painIntensity === 0
                   ? 'Aucune'
@@ -538,6 +540,7 @@ export function JournalScreen({
             />
             <button
               type="button"
+              disabled={newTagInput.trim().length === 0}
               onClick={handleAddTag}
               style={{
                 height: 34,
