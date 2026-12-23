@@ -1,0 +1,87 @@
+name: APK Android
+
+# Lent : seulement quand la partie native change. Le reste passe par l'OTA.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/android/**'
+      - 'app/capacitor.config.ts'
+      - 'app/package-lock.json'
+      - '.github/workflows/apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Numéro de version
+        run: |
+          N=$(git rev-list --count HEAD)
+          echo "VITE_APP_VERSION=1.1.$N" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=$((1000 + N))" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Installer, tester, compiler le web
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npx cap sync android
+
+      - name: Compiler l’APK
+        working-directory: app/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/tracking-diary.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+            ./gradlew assembleRelease
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/tracking-diary.apk"
+          else
+            echo "::warning::Aucune clé de signature : APK compilé pour vérification, mais non publié. Voir README, section Signature."
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/tracking-diary.apk"
+          fi
+
+      - name: Publier l’APK
+        if: env.SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VITE_APP_VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP/tracking-diary.apk" --clobber
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/tracking-diary.apk" --target "$GITHUB_SHA" --latest \
+              --title "Tracking Diary $VITE_APP_VERSION" --notes "APK Android. Les mises à jour courantes arrivent ensuite automatiquement."
+          fi

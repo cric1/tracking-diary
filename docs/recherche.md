@@ -36,3 +36,10 @@
 1. Style d'accueil : ruban, fanions ou fleur.
 2. Copie de sécurité seulement, ou synchronisation entre appareils.
 3. Nom de l'app.
+
+## Audit de décembre 2026
+- **Fenêtre fertile** : du 5e jour avant l'ovulation jusqu'au jour même ([Wilcox, NEJM 1995](https://www.ovid.com/journals/nejm/pdf/10.1056/nejm199512073332301~timing-of-sexual-intercourse-in-relation-to-ovulation---)) ; l'app ajoute un jour après par prudence. Elle varie beaucoup, même avec des cycles réguliers ([BMJ 2000](https://pmc.ncbi.nlm.nih.gov/articles/PMC27529)).
+- **Repères FIGO** : cycles de 24 à 38 jours, règles de 8 jours ou moins ([MSD](https://www.msdmanuals.com/professional/multimedia/table/normal-menstrual-parameters)).
+- **Pilule oubliée** : la conduite dépend du produit et du moment du cycle ([INSPQ 2024](https://www.inspq.qc.ca/sites/default/files/2024-05/3466-protocole-contraception-annexe10-outils-oubli-contraception.pdf)). L'app renvoie au feuillet, à la pharmacie ou à Info-Santé 811.
+- **Vie privée des apps de suivi** : [étude 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12131320/).
+- **Fichiers dans une WebView Android** : un lien `blob:` ne télécharge rien, d'où le passage par Filesystem et Share ([explication](https://proandroiddev.com/blob-downloads-not-working-in-android-web-view-heres-the-real-fix-243144a2a426)).

@@ -1,0 +1,70 @@
+name: Mise à jour OTA
+
+# Rapide (sans Android) : tests, bundle web, publication. Les téléphones se mettent à jour seuls.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '!app/android/**'
+      - 'site/**'
+      - '.github/workflows/ota.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-ota
+  cancel-in-progress: true
+
+jobs:
+  ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Nombre de commits : toujours croissant, identique dans les deux workflows
+      - name: Numéro de version
+        run: echo "VITE_APP_VERSION=1.1.$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Installer, tester, compiler
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Préparer le site et le bundle
+        run: |
+          mkdir -p _site/ota
+          ZIP="ota-$VITE_APP_VERSION.zip"
+          (cd app/dist && zip -qr "$GITHUB_WORKSPACE/_site/ota/$ZIP" .)
+          SHA=$(sha256sum "_site/ota/$ZIP" | cut -d' ' -f1)
+          jq -n --arg v "$VITE_APP_VERSION" --arg c "$SHA" \
+            --arg u "https://cric1.github.io/tracking-diary/ota/$ZIP" \
+            --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version:$v, url:$u, checksum:$c, publishedAt:$d}' > _site/ota/latest.json
+          sed "s/__VERSION__/$VITE_APP_VERSION/g" site/index.html > _site/index.html
+          cat _site/ota/latest.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
