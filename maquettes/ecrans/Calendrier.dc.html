@@ -2,37 +2,83 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Calendrier, mode pilule</title>
+<title>Calendrier</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
 body{margin:0}
-a{color:#B52E62}a:hover{color:#8C1F49}
+a{color:#C84B78}a:hover{color:#B03965}
 button{font-family:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #4B2C27;outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B78;outline-offset:2px}
 </style>
 </helmet>
-<div style="position: relative; width: 390px; height: 884px; box-sizing: border-box; overflow: hidden; font-family: 'Nunito', system-ui, sans-serif; font-weight: 500; font-size: 16px; line-height: 1.35; color: #4B2C27; background: #FFF3F2">
-<div style="background: radial-gradient(circle, #FFFFFFC0 2.8px, transparent 3.4px) 0 0 / 18px 18px, #CFE4F2; padding: 16px 20px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px"><h1 style="margin: 0; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 27px; background: #FFFBF9; border-radius: 16px; padding: 5px 14px">Calendrier</h1><div style="display: flex; gap: 6px"><button aria-label="Mois précédents" style="width: 46px; height: 46px; border: 0; border-radius: 50%; background: #FFFBF9; color: #4B2C27; display: grid; place-items: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m14.5 5-7 7 7 7"></path></svg></button><button aria-label="Mois suivants" style="width: 46px; height: 46px; border: 0; border-radius: 50%; background: #FFFBF9; color: #4B2C27; display: grid; place-items: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m9.5 5 7 7-7 7"></path></svg></button></div></div><div aria-hidden="true" style="height: 15px; background: radial-gradient(circle at 15px 0, #CFE4F2 14.5px, transparent 15px) 0 0 / 30px 15px repeat-x"></div>
-<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 10px"><section style="border-radius: 24px; padding: 6px; background: repeating-linear-gradient(90deg, #FBDDE2 0 10px, #FFEDEE 10px 20px)"><div style="border-radius: 19px; background: #FFFBF9; padding: 9px 8px 6px"><h2 style="margin: 0 0 4px 8px; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 20px">Décembre 2026</h2><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 14px; font-weight: 700; color: #74504A"><span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span></div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))"><sc-for list="{{dec}}" as="d" hint-placeholder-count="35"><div style="position: relative; height: 41px; display: grid; place-items: center"><div style="width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 700; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div><div aria-hidden="true" style="position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: {{d.pt}}"></div></div></sc-for></div></div></section><section style="border-radius: 24px; padding: 6px; background: linear-gradient(90deg, #A9C09D66 50%, transparent 50%) 0 0 / 12px 12px, linear-gradient(#A9C09D66 50%, transparent 50%) 0 0 / 12px 12px, #CDDCC4"><div style="border-radius: 19px; background: #FFFBF9; padding: 9px 8px 6px"><h2 style="margin: 0 0 4px 8px; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 20px">Janvier 2027</h2><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 14px; font-weight: 700; color: #74504A"><span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span></div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))"><sc-for list="{{jan}}" as="d" hint-placeholder-count="35"><div style="position: relative; height: 41px; display: grid; place-items: center"><div style="width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 700; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div><div aria-hidden="true" style="position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: {{d.pt}}"></div></div></sc-for></div></div></section>
-<ul style="list-style: none; margin: 0; padding: 0 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; font-size: 14px; font-weight: 700"><li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: #B52E62"></span>Règles notées</li><li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 2.5px dashed #B52E62"></span>Règles prévues</li><li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: #F3D566"></span>Pilule sans hormones</li><li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: #4A8DB8; transform: scale(.45)"></span>Pilule prise</li><li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 3px solid #4B2C27"></span>Aujourd’hui</li></ul></div><nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 78px; box-sizing: border-box; padding: 9px 12px; background: #FFFBF9; border-top: 2px dashed #EDB9C4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px"><a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"></path></svg><span>Accueil</span></a><a href="Calendrier.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #B52E62; background: #FBDDE2"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="4" y="5.5" width="16" height="14.5" rx="3"></rect><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"></path></svg><span>Calendrier</span></a><a href="Journal.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 20S4 15.4 4 9.6A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.2C20 15.4 12 20 12 20z"></path></svg><span>Journal</span></a><a href="Pilule.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-40 12 12)"></rect><path d="m9.4 9.2 5.2 5.8"></path></svg><span>Pilule</span></a></nav>
+<div style="position: relative; width: 390px; height: 856px; box-sizing: border-box; overflow: hidden; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.4; color: #4A332D; background: #FFFBF9">
+
+<div style="background: linear-gradient(180deg, #E3F0FA 0%, #FFFBF9 100%); padding: 18px 20px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+  <div>
+    <div style="font-size: 12px; font-weight: 600; color: #846B64">Vue sur plusieurs mois</div>
+    <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 21px; color: #4A332D">Calendrier</h1>
+  </div>
+  <div style="display: flex; gap: 6px"><button aria-label="Mois précédents" style="width: 36px; height: 36px; border: 1px solid #F2E5E2; border-radius: 50%; background: #FFFFFF; color: #4A332D; display: grid; place-items: center; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055)"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m14.5 6-6 6 6 6"></path></svg></button><button aria-label="Mois suivants" style="width: 36px; height: 36px; border: 1px solid #F2E5E2; border-radius: 50%; background: #FFFFFF; color: #4A332D; display: grid; place-items: center; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055)"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m9.5 6 6 6-6 6"></path></svg></button></div>
+</div>
+<div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
+  
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); overflow: hidden">
+  <div style="height: 4px; background: #F4B8C8"></div>
+  <div style="padding: 10px 10px 8px">
+    <h2 style="margin: 0 0 6px 6px; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 16px; color: #4A332D">Décembre 2026</h2>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: #846B64; margin-bottom: 2px">
+      <span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+      <sc-for list="{{dec}}" as="d" hint-placeholder-count="35"><div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div></sc-for>
+    </div>
+  </div>
+</section>
+  
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); overflow: hidden">
+  <div style="height: 4px; background: #9BC190"></div>
+  <div style="padding: 10px 10px 8px">
+    <h2 style="margin: 0 0 6px 6px; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 16px; color: #4A332D">Janvier 2027</h2>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: #846B64; margin-bottom: 2px">
+      <span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+      <sc-for list="{{jan}}" as="d" hint-placeholder-count="35"><div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div></sc-for>
+    </div>
+  </div>
+</section>
+  <ul style="list-style: none; margin: 2px 0 0; padding: 10px 12px; background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; font-size: 12px; font-weight: 600; color: #4A332D">
+    <li style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="flex: none; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; background: #C84B78"></span>Règles notées</li><li style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="flex: none; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; background: #FCE8EC; border: 2px dashed #C84B78"></span>Règles prévues</li><li style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="flex: none; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; background: #E4F0E0; border: 2px dashed #4D7244"></span>Ovulation prévue</li><li style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="flex: none; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; background: #F4F9F2; border: 1.5px dotted #9BC190"></span>Fenêtre fertile</li><li style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="flex: none; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; background: #FFFFFF; border: 2px solid #4A332D"></span>Aujourd’hui</li>
+  </ul>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 70px; box-sizing: border-box; padding: 8px 14px 10px; background: rgba(255,255,255,0.96); border-top: 1px solid #F2E5E2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11.2 12 4.5l8 6.7V19.5a1 1 0 0 1-1 1h-4.5v-5.5h-5v5.5H5a1 1 0 0 1-1-1z"></path></svg><span>Accueil</span></a><a href="Calendrier.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 700; color: #C84B78; background: #FCE8EC"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C84B78" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.5h17M8 3.5v3.5M16 3.5v3.5"></path></svg><span>Calendrier</span></a><a href="Journal.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 19.8S4.5 15.2 4.5 9.8a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.4-7.5 10-7.5 10z"></path></svg><span>Journal</span></a><a href="Pilule.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="8.2" width="18" height="7.6" rx="3.8" transform="rotate(-38 12 12)"></rect><path d="m9.5 9.3 5 5.4"></path></svg><span>Pilule</span></a></nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":884}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":856}}'>
 class Component extends DCLogic {
   renderVals() {
-    const M = {"r":["#B52E62","0","#FFFFFF"],"p":["#FFFFFF","2.5px dashed #B52E62","#B52E62"],"s":["#F3D566","0","#4B2C27"]};
-    const genre = { dec: (n) => n >= 8 && n <= 11 ? 'r' : n === 7 ? 's' : '', jan: (n) => n >= 5 && n <= 8 ? 'p' : n === 4 ? 's' : '' };
+    const M = {
+      r: ['#C84B78', '0', '#FFFFFF', 700],
+      p: ['#FCE8EC', '2px dashed #C84B78', '#B03965', 700],
+      o: ['#E4F0E0', '2px dashed #4D7244', '#4D7244', 700],
+      f: ['#F4F9F2', '1.5px dotted #9BC190', '#4A332D', 600]
+    };
+    const genre = {
+      dec: (n) => n >= 8 && n <= 12 ? 'r' : n === 22 ? 'o' : n >= 20 && n <= 25 ? 'f' : '',
+      jan: (n) => n >= 5 && n <= 9 ? 'p' : n === 19 ? 'o' : n >= 17 && n <= 22 ? 'f' : ''
+    };
     const mois = (k, vide) => [
-      ...Array.from({ length: vide }, () => ({ n: '', bg: 'transparent', bd: '0', ink: '#4B2C27', sh: 'none', pt: 'transparent' })),
+      ...Array.from({ length: vide }, () => ({ n: '', bg: 'transparent', bd: '0', ink: '#4A332D', fw: 500, sh: 'none' })),
       ...Array.from({ length: 31 }, (_, i) => {
-        const n = i + 1, s = M[genre[k](n)] || ['transparent', '0', '#4B2C27'], auj = k === 'dec' && n === 22;
-        return { n, bg: s[0], bd: s[1], ink: s[2], sh: auj ? '0 0 0 3px #4B2C27' : 'none', pt: k === 'dec' && n < 22 ? (genre[k](n) === 'r' ? '#FFFFFF' : '#4A8DB8') : 'transparent' };
-      })];
+        const n = i + 1, s = M[genre[k](n)] || ['transparent', '0', '#4A332D', 500], auj = k === 'dec' && n === 22;
+        return { n, bg: s[0], bd: s[1], ink: s[2], fw: auj ? 700 : s[3], sh: auj ? '0 0 0 2px #4A332D' : 'none' };
+      })
+    ];
     return { dec: mois('dec', 2), jan: mois('jan', 5) };
   }
 }

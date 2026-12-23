@@ -1,8 +1,36 @@
-require('./accueil');require('./autres');const L=require('./lib'),fs=require('fs');
-const f=L.ROOT+'/canvas.json',c=JSON.parse(fs.readFileSync(f));
-const T=[['Main','Accueil, mode pilule',896],['Calendrier','Calendrier, mode pilule',884],['Journal','Journal du jour',1112],['Pilule','Ma pilule et rappel',980],['Reglages','Réglages',884]];
-const U=[['AccueilNaturel','Accueil, cycle naturel',844],['CalendrierNaturel','Calendrier, cycle naturel',884]],V=[['StyleFanions','Accueil, style fanions',896],['StyleFleur','Accueil, style fleur',896]];
-c.boards={};c.order=[];const put=(a,x0,y)=>a.forEach(([n,t,h],i)=>{const k=n+'.dc.html';c.boards[k]={x:x0+i*470,y,w:390,h,title:t,radius:28,is_interactive:true};c.order.push(k)});
-put(T,0,0);put(U,0,1500);put(V,1060,1500);
-c.notes={t1:{x:0,y:-240,text:'L’app avec votre plaquette 24 + 4',kind:'title1',maxW:2270},t2:{x:0,y:1260,text:'Pour un cycle naturel',kind:'title1',maxW:860},t3:{x:1060,y:1260,text:'Deux autres styles d’accueil',kind:'title1',maxW:1210}};
-fs.writeFileSync(f,JSON.stringify(c,null,1));
+require('./accueil');
+require('./autres');
+const L = require('./lib'), fs = require('fs'), path = require('path');
+
+// Nettoyer les anciens écrans qui ne sont plus utilisés
+for (const old of ['AccueilNaturel.dc.html', 'CalendrierNaturel.dc.html', 'StyleFanions.dc.html', 'StyleFleur.dc.html']) {
+  const p = path.join(L.ROOT, old);
+  if (fs.existsSync(p)) fs.unlinkSync(p);
+}
+
+const f = path.join(L.ROOT, 'canvas.json');
+const c = { boards: {}, order: [], notes: {} };
+const T = [
+  ['Main', 'Accueil', 832],
+  ['Calendrier', 'Calendrier', 856],
+  ['Journal', 'Journal du jour', 964],
+  ['Pilule', 'Rappel pilule', 836],
+  ['Reglages', 'Réglages', 816]
+];
+T.forEach(([n, t, h], i) => {
+  const k = n + '.dc.html';
+  c.boards[k] = { x: i * 450, y: 0, w: 390, h, title: t, radius: 28, is_interactive: true };
+  c.order.push(k);
+});
+c.notes = {
+  t1: { x: 0, y: -180, text: 'Maquettes v2 — Plus simple, clair et vivant', kind: 'title1', maxW: 2200 }
+};
+fs.writeFileSync(f, JSON.stringify(c, null, 2));
+
+const out = path.join(__dirname, '..', 'apercu.html');
+L.preview(
+  T.map(([n, t]) => [n, t]),
+  out,
+  0.56
+);
+console.log('Generated 5 screens + apercu.html');

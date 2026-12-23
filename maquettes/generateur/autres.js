@@ -1,83 +1,332 @@
-const L=require('./lib');const {C,D}=L;
-const tete=(t,bg,fest,right='')=>`<div style="background: ${bg}; padding: 16px 20px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px"><h1 style="margin: 0; ${D}; font-size: 27px; background: ${C.blanc}; border-radius: 16px; padding: 5px 14px">${t}</h1>${right}</div>${L.feston(fest,30,15)}`;
-const bloc=(t,html,cadre)=>`<section style="border-radius: 24px; padding: 6px; background: ${cadre}"><div style="border-radius: 19px; background: ${C.blanc}; padding: 12px 14px 14px"><h2 style="margin: 0 0 9px; ${D}; font-size: 20px">${t}</h2>${html}</div></section>`;
-// Calendrier
-function cal(name,titre,nat,leg,marks){
- const cell=`<div style="position: relative; height: 41px; display: grid; place-items: center"><div style="width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 700; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div><div aria-hidden="true" style="position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: {{d.pt}}"></div></div>`;
- const mois=(t,k,bg)=>`<section style="border-radius: 24px; padding: 6px; background: ${bg}"><div style="border-radius: 19px; background: ${C.blanc}; padding: 9px 8px 6px"><h2 style="margin: 0 0 4px 8px; ${D}; font-size: 20px">${t}</h2><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 14px; font-weight: 700; color: ${C.brun2}">${['D','L','M','M','J','V','S'].map(x=>`<span>${x}</span>`).join('')}</div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))"><sc-for list="{{${k}}}" as="d" hint-placeholder-count="35">${cell}</sc-for></div></div></section>`;
- const fl=(n,l)=>`<button aria-label="${l}" style="width: 46px; height: 46px; border: 0; border-radius: 50%; background: ${C.blanc}; color: ${C.brun}; display: grid; place-items: center">${L.ic(n)}</button>`;
- L.doc(name,titre,390,884,{html:`${tete('Calendrier',L.pois(C.bleu,'#FFFFFFC0',18,2.8),C.bleu,`<div style="display: flex; gap: 6px">${fl('left','Mois précédents')}${fl('right','Mois suivants')}</div>`)}
-<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 10px">${mois('Décembre 2026','dec',L.ray(C.rose,'#FFEDEE',10))}${mois('Janvier 2027','jan',L.vichy(C.sauge,'#A9C09D66',12))}
-<ul style="list-style: none; margin: 0; padding: 0 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; font-size: 14px; font-weight: 700">${leg.map(([c,t])=>`<li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; ${c}"></span>${t}</li>`).join('')}</ul></div>${L.nav('Calendrier',nat)}`},`  renderVals() {
-    const M = ${JSON.stringify(marks.styles)};
-    const genre = { dec: (n) => ${marks.dec}, jan: (n) => ${marks.jan} };
+const L = require('./lib');
+const { C, D, CARD, SHADOW } = L;
+
+const header = (title, sub, tint, right = '') => `
+<div style="background: linear-gradient(180deg, ${tint} 0%, ${C.bg} 100%); padding: 18px 20px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+  <div>
+    ${sub ? `<div style="font-size: 12px; font-weight: 600; color: ${C.brun2}">${sub}</div>` : ''}
+    <h1 style="margin: 0; ${D}; font-size: 21px; color: ${C.brun}">${title}</h1>
+  </div>
+  ${right}
+</div>`;
+
+const sectionCard = (title, inner, dotColor) => `
+<section style="${CARD}; padding: 13px 14px">
+  <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
+    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: ${dotColor}"></span>
+    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: ${C.brun}">${title}</h2>
+  </div>
+  ${inner}
+</section>`;
+
+const toggleRow = (k, t, sub) => `
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0">
+  <div style="display: flex; flex-direction: column">
+    <span style="font-size: 13.5px; font-weight: 600; color: ${C.brun}">${t}</span>
+    <span style="font-size: 12px; color: ${C.brun2}">${sub}</span>
+  </div>
+  <button role="switch" aria-checked="{{${k}.on}}" aria-label="${t}" onClick="{{${k}.go}}" style="flex: none; width: 48px; height: 34px; padding: 3px 0; border: 0; background: transparent">
+    <span style="display: block; position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{${k}.bg}}">
+      <span style="position: absolute; top: 3px; left: {{${k}.x}}px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.15)"></span>
+    </span>
+  </button>
+</div>`;
+
+const swit = `const sw = (k) => ({ on: S[k], go: () => this.setState({ [k]: !S[k] }), bg: S[k] ? '${C.fonce}' : '#D5C5C1', x: S[k] ? 23 : 3 });`;
+
+// 1. CALENDRIER
+const cell = `<div style="height: 36px; display: grid; place-items: center"><div style="width: 33px; height: 33px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: {{d.fw}}; color: {{d.ink}}; background: {{d.bg}}; border: {{d.bd}}; box-shadow: {{d.sh}}">{{d.n}}</div></div>`;
+const moisCard = (titre, k, accent) => `
+<section style="${CARD}; overflow: hidden">
+  <div style="height: 4px; background: ${accent}"></div>
+  <div style="padding: 10px 10px 8px">
+    <h2 style="margin: 0 0 6px 6px; ${D}; font-size: 16px; color: ${C.brun}">${titre}</h2>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11.5px; font-weight: 700; color: ${C.brun2}; margin-bottom: 2px">
+      ${['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((x) => `<span>${x}</span>`).join('')}
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+      <sc-for list="{{${k}}}" as="d" hint-placeholder-count="35">${cell}</sc-for>
+    </div>
+  </div>
+</section>`;
+
+const navBtn = (n, l) =>
+  `<button aria-label="${l}" style="width: 36px; height: 36px; border: 1px solid ${C.border}; border-radius: 50%; background: ${C.card}; color: ${C.brun}; display: grid; place-items: center; ${SHADOW}">${L.ic(n, 17)}</button>`;
+
+const calLeg = [
+  [`background: ${C.fonce}`, 'Règles notées'],
+  [`background: ${C.rose}; border: 2px dashed ${C.fonce}`, 'Règles prévues'],
+  [`background: ${C.sauge}; border: 2px dashed ${C.saugeDark}`, 'Ovulation prévue'],
+  [`background: #F4F9F2; border: 1.5px dotted ${C.saugeMid}`, 'Fenêtre fertile'],
+  [`background: ${C.card}; border: 2px solid ${C.brun}`, 'Aujourd’hui']
+];
+
+L.doc(
+  'Calendrier',
+  'Calendrier',
+  390,
+  856,
+  {
+    html: `${header('Calendrier', 'Vue sur plusieurs mois', C.bleu, `<div style="display: flex; gap: 6px">${navBtn('left', 'Mois précédents')}${navBtn('right', 'Mois suivants')}</div>`)}
+<div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
+  ${moisCard('Décembre 2026', 'dec', C.roseMid)}
+  ${moisCard('Janvier 2027', 'jan', C.saugeMid)}
+  <ul style="list-style: none; margin: 2px 0 0; padding: 10px 12px; ${CARD}; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; font-size: 12px; font-weight: 600; color: ${C.brun}">
+    ${calLeg.map(([c, t]) => `<li style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="flex: none; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; ${c}"></span>${t}</li>`).join('')}
+  </ul>
+</div>
+${L.nav('Calendrier')}`
+  },
+  `  renderVals() {
+    const M = {
+      r: ['${C.fonce}', '0', '#FFFFFF', 700],
+      p: ['${C.rose}', '2px dashed ${C.fonce}', '${C.fonceDark}', 700],
+      o: ['${C.sauge}', '2px dashed ${C.saugeDark}', '${C.saugeDark}', 700],
+      f: ['#F4F9F2', '1.5px dotted ${C.saugeMid}', '${C.brun}', 600]
+    };
+    const genre = {
+      dec: (n) => n >= 8 && n <= 12 ? 'r' : n === 22 ? 'o' : n >= 20 && n <= 25 ? 'f' : '',
+      jan: (n) => n >= 5 && n <= 9 ? 'p' : n === 19 ? 'o' : n >= 17 && n <= 22 ? 'f' : ''
+    };
     const mois = (k, vide) => [
-      ...Array.from({ length: vide }, () => ({ n: '', bg: 'transparent', bd: '0', ink: '#4B2C27', sh: 'none', pt: 'transparent' })),
+      ...Array.from({ length: vide }, () => ({ n: '', bg: 'transparent', bd: '0', ink: '${C.brun}', fw: 500, sh: 'none' })),
       ...Array.from({ length: 31 }, (_, i) => {
-        const n = i + 1, s = M[genre[k](n)] || ['transparent', '0', '#4B2C27'], auj = k === 'dec' && n === 22;
-        return { n, bg: s[0], bd: s[1], ink: s[2], sh: auj ? '0 0 0 3px #4B2C27' : 'none', pt: ${nat?"'transparent'":"k === 'dec' && n < 22 ? (genre[k](n) === 'r' ? '#FFFFFF' : '#4A8DB8') : 'transparent'"} };
-      })];
+        const n = i + 1, s = M[genre[k](n)] || ['transparent', '0', '${C.brun}', 500], auj = k === 'dec' && n === 22;
+        return { n, bg: s[0], bd: s[1], ink: s[2], fw: auj ? 700 : s[3], sh: auj ? '0 0 0 2px ${C.brun}' : 'none' };
+      })
+    ];
     return { dec: mois('dec', 2), jan: mois('jan', 5) };
-  }`);
-}
-const r=[C.fonce,'0','#FFFFFF'],p=['#FFFFFF','2.5px dashed '+C.fonce,C.fonce];
-const lr=[`background: ${C.fonce}`,'Règles notées'],lp=[`border: 2.5px dashed ${C.fonce}`,'Règles prévues'],lt=[`border: 3px solid ${C.brun}`,'Aujourd’hui'];
-cal('Calendrier','Calendrier, mode pilule',0,[lr,lp,['background: #F3D566','Pilule sans hormones'],['background: #4A8DB8; transform: scale(.45)','Pilule prise'],lt],{styles:{r,p,s:['#F3D566','0',C.brun]},dec:"n >= 8 && n <= 11 ? 'r' : n === 7 ? 's' : ''",jan:"n >= 5 && n <= 8 ? 'p' : n === 4 ? 's' : ''"});
-cal('CalendrierNaturel','Calendrier, cycle naturel',1,[lr,lp,['border: 2.5px dashed #5F8152; background: #CDDCC4','Ovulation prévue'],['border: 2px dotted #7FA071','Fertilité estimée'],lt],{styles:{r,p,o:['#CDDCC4','2.5px dashed #4F7043',C.brun],f:['#FFFFFF','2px dotted #7FA071',C.brun]},dec:"n >= 8 && n <= 12 ? 'r' : n === 24 ? 'o' : n >= 19 && n <= 25 ? 'f' : ''",jan:"n >= 6 && n <= 10 ? 'p' : n === 22 ? 'o' : n >= 17 && n <= 23 ? 'f' : ''"});
-// Journal
-const goutte=k=>`<svg aria-hidden="true" width="30" height="34" viewBox="0 0 30 34"><path d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z" fill="#FFFFFF" stroke="${C.fonce}" stroke-width="2"></path>${k?`<path d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z" fill="${C.fonce}" style="clip-path: inset(${100-k}% 0 0 0)"></path>`:''}</svg>`;
-const vis=(bg,b,y='M12 17h.1M24 17h.1')=>`<svg aria-hidden="true" width="40" height="40" viewBox="0 0 36 36" fill="none" stroke="${C.brun}" stroke-linecap="round"><circle cx="18" cy="18" r="16" fill="${bg}" stroke="none"></circle><path d="${y}" stroke-width="3.4"></path><path d="${b}" stroke-width="2.2"></path></svg>`;
-const ligne=(k,items)=>`<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px">${items.map(([id,t,svg])=>`<button aria-pressed="{{${k}.${id}.on}}" onClick="{{${k}.${id}.go}}" style="min-height: 74px; padding: 5px 0; border: 2.5px solid {{${k}.${id}.bd}}; border-radius: 16px; background: {{${k}.${id}.bg}}; color: ${C.brun}; display: flex; flex-direction: column; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700">${svg}<span>${t}</span></button>`).join('')}</div>`;
-const puces=(k,items)=>`<div style="display: flex; flex-wrap: wrap; gap: 7px">${items.map(([id,t])=>`<button aria-pressed="{{${k}.${id}.on}}" onClick="{{${k}.${id}.go}}" style="min-height: 44px; padding: 0 14px; border: 2.5px solid {{${k}.${id}.bd}}; border-radius: 22px; background: {{${k}.${id}.bg}}; color: ${C.brun}; font-size: 15px; font-weight: 700">${t}</button>`).join('')}</div>`;
-L.doc('Journal','Journal du jour',390,1112,{html:`${tete('Mon journal',L.vichy('#FFF3CF','#FBE48F80',22),'#FBEDB0','<span style="font-weight: 800">22 décembre</span>')}
-<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 11px">
-${bloc('Humeur',ligne('hum',[['joie','Joie',vis('#FBE08A','M11 22q7 7 14 0')],['calme','Calme',vis('#CDDCC4','M13 23q5 3 10 0','M10 17q2.500 2 5 0M21 17q2.500 2 5 0')],['fat','Fatigue',vis('#CFE4F2','M14 25h8','M10 17h5M21 17h5')],['irr','Irritation',vis('#F9B9C6','M12 25l3-2 3 2 3-2 3 2','M10 14l5 3M26 14l-5 3')],['tri','Tristesse',vis('#B9D3E6','M12 26q6-6 12 0')]]),L.ray(C.rose,'#FFEDEE',10))}
-${bloc('Flux',ligne('flux',[['non','Aucun',goutte(0)],['tr','Traces',goutte(22)],['leg','Léger',goutte(42)],['moy','Moyen',goutte(66)],['ab','Abondant',goutte(100)]]),L.pois('#F3A9BC','#FFFFFFB0',14,2.2))}
-${bloc('Douleurs',puces('sy',[['cr','Crampes'],['dos','Dos'],['tete','Tête'],['seins','Seins'],['bal','Ballonnements']])+`<label for="intensite" style="display: flex; justify-content: space-between; font-weight: 700; margin-top: 10px"><span>Intensité</span><span>{{mal}} sur 10</span></label><input id="intensite" type="range" min="0" max="10" value="{{mal}}" onInput="{{bouge}}" style="width: 100%; height: 34px; margin: 0; accent-color: ${C.fonce}">`,L.vichy(C.sauge,'#A9C09D66',12))}
-${bloc('Autres signes',puces('sy',[['acne','Acné'],['nau','Nausées'],['frin','Fringales'],['som','Mauvais sommeil'],['ener','Regain d’énergie']]),L.ray(C.bleu,'#E4F0F8',10))}
-<label for="note" style="${D}; font-size: 18px; margin-bottom: -5px">Un petit mot</label><textarea id="note" placeholder="Ce que je veux retenir de ma journée" style="height: 62px; box-sizing: border-box; border: 2px dashed #D98BA3; border-radius: 18px; background: ${C.blanc}; padding: 10px 14px; font: inherit; color: inherit; resize: none"></textarea>
-<button onClick="{{garder}}" style="height: 56px; border: 0; border-radius: 28px; background: ${L.paill(C.fonce)}; color: #FFFFFF; font-size: 18px; font-weight: 800"><span style="background: ${C.fonce}; border-radius: 14px; padding: 5px 14px">{{btn}}</span></button></div>${L.nav('Journal')}`},`  state = { hum: 'calme', flux: 'non', sy: { dos: true, som: true }, mal: 3, ok: false };
+  }`
+);
+
+// 2. JOURNAL DU JOUR
+const goutte = (k) =>
+  `<svg aria-hidden="true" width="22" height="26" viewBox="0 0 30 34"><path d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z" fill="#FFFFFF" stroke="${C.fonce}" stroke-width="2"></path>${k ? `<path d="M15 2c6 8 11 13 11 19a11 11 0 0 1-22 0C4 15 9 10 15 2z" fill="${C.fonce}" style="clip-path: inset(${100 - k}% 0 0 0)"></path>` : ''}</svg>`;
+
+const vis = (bg, b, y = 'M12 16.5h.1M24 16.5h.1') =>
+  `<svg aria-hidden="true" width="32" height="32" viewBox="0 0 36 36" fill="none" stroke="${C.brun}" stroke-linecap="round"><circle cx="18" cy="18" r="16" fill="${bg}" stroke="none"></circle><path d="${y}" stroke-width="3"></path><path d="${b}" stroke-width="2"></path></svg>`;
+
+const ligne = (k, items) =>
+  `<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px">${items
+    .map(
+      ([id, t, svg]) =>
+        `<button aria-pressed="{{${k}.${id}.on}}" onClick="{{${k}.${id}.go}}" style="min-height: 62px; padding: 6px 2px; border: 1.5px solid {{${k}.${id}.bd}}; border-radius: 14px; background: {{${k}.${id}.bg}}; color: ${C.brun}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600">${svg}<span>${t}</span></button>`
+    )
+    .join('')}</div>`;
+
+const puces = (k, items) =>
+  `<div style="display: flex; flex-wrap: wrap; gap: 6px">${items
+    .map(
+      ([id, t]) =>
+        `<button aria-pressed="{{${k}.${id}.on}}" onClick="{{${k}.${id}.go}}" style="min-height: 34px; padding: 0 12px; border: 1.5px solid {{${k}.${id}.bd}}; border-radius: 99px; background: {{${k}.${id}.bg}}; color: ${C.brun}; font-size: 12.5px; font-weight: 600">${t}</button>`
+    )
+    .join('')}</div>`;
+
+L.doc(
+  'Journal',
+  'Journal du jour',
+  390,
+  964,
+  {
+    html: `${header('Mon journal', 'Mardi 22 décembre · Jour 15', C.jaune)}
+<div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 10px">
+  ${sectionCard(
+    'Comment je me sens',
+    ligne('hum', [
+      ['joie', 'Joie', vis(C.jaune, 'M11 22q7 6 14 0')],
+      ['calme', 'Calme', vis(C.sauge, 'M13 23q5 2.5 10 0', 'M10 17q2.5 1.8 5 0M21 17q2.5 1.8 5 0')],
+      ['fat', 'Fatigue', vis(C.bleu, 'M14 24h8', 'M10 17h5M21 17h5')],
+      ['irr', 'Irritée', vis(C.roseMid, 'M12 24l3-2 3 2 3-2 3 2', 'M10 14l5 2.5M26 14l-5 2.5')],
+      ['tri', 'Triste', vis('#D2E4F2', 'M12 25q6-5 12 0')]
+    ]),
+    C.jauneMid
+  )}
+  ${sectionCard(
+    'Flux menstruel',
+    ligne('flux', [
+      ['non', 'Aucun', goutte(0)],
+      ['tr', 'Traces', goutte(22)],
+      ['leg', 'Léger', goutte(45)],
+      ['moy', 'Moyen', goutte(70)],
+      ['ab', 'Abondant', goutte(100)]
+    ]),
+    C.fonce
+  )}
+  ${sectionCard(
+    'Douleurs',
+    puces('sy', [
+      ['cr', 'Crampes'],
+      ['dos', 'Dos'],
+      ['tete', 'Tête'],
+      ['seins', 'Seins'],
+      ['bal', 'Ballonnements']
+    ]) +
+      `<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid ${C.border}">
+        <label for="intensite" style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: ${C.brun2}; margin-bottom: 4px"><span>Intensité</span><span style="color: ${C.fonce}; font-weight: 700">{{mal}} / 10</span></label>
+        <input id="intensite" type="range" min="0" max="10" value="{{mal}}" onInput="{{bouge}}" style="width: 100%; height: 26px; margin: 0; accent-color: ${C.fonce}">
+      </div>`,
+    C.saugeMid
+  )}
+  ${sectionCard(
+    'Autres signes',
+    puces('sy', [
+      ['acne', 'Acné'],
+      ['nau', 'Nausées'],
+      ['frin', 'Fringales'],
+      ['som', 'Mauvais sommeil'],
+      ['ener', 'Énergie']
+    ]),
+    C.bleuMid
+  )}
+  <div style="${CARD}; padding: 11px 14px">
+    <label for="note" style="display: block; font-size: 13px; font-weight: 700; color: ${C.brun}; margin-bottom: 6px">Note personnelle</label>
+    <textarea id="note" placeholder="Ajouter une note sur ma journée..." style="width: 100%; height: 48px; box-sizing: border-box; border: 1px solid ${C.border}; border-radius: 12px; background: ${C.bg}; padding: 8px 10px; font: inherit; font-size: 13px; color: inherit; resize: none"></textarea>
+  </div>
+  <button onClick="{{garder}}" style="height: 46px; border: 0; border-radius: 15px; background: linear-gradient(135deg, #D55986, ${C.fonce}); color: #FFFFFF; font-size: 15px; font-weight: 700; box-shadow: 0 6px 16px rgba(200, 75, 120, 0.22)">{{btn}}</button>
+</div>
+${L.nav('Journal')}`
+  },
+  `  state = { hum: 'calme', flux: 'non', sy: { dos: true, som: true }, mal: 3, ok: false };
   renderVals() {
     const S = this.state;
-    const b = (on, go) => ({ on, go, bd: on ? '${C.fonce}' : 'transparent', bg: on ? '${C.rose}' : '#FFF3F2' });
+    const b = (on, go) => ({ on, go, bd: on ? '${C.fonce}' : '${C.border}', bg: on ? '${C.rose}' : '${C.bg}' });
     const un = (k, ids) => Object.fromEntries(ids.map((i) => [i, b(S[k] === i, () => this.setState({ [k]: i, ok: false }))]));
     const sy = Object.fromEntries(['cr','dos','tete','seins','bal','acne','nau','frin','som','ener'].map((i) => [i, b(!!S.sy[i], () => this.setState({ sy: { ...S.sy, [i]: !S.sy[i] }, ok: false }))]));
-    return { hum: un('hum', ['joie','calme','fat','irr','tri']), flux: un('flux', ['non','tr','leg','moy','ab']), sy, mal: S.mal,
-      bouge: (e) => this.setState({ mal: +e.target.value, ok: false }), garder: () => this.setState({ ok: true }), btn: S.ok ? 'C’est noté' : 'Enregistrer ma journée' };
-  }`);
-// Pilule
-const inter=(k,t,sub)=>`<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px"><span style="display: flex; flex-direction: column"><span style="font-weight: 800">${t}</span><span style="font-size: 14px">${sub}</span></span><button role="switch" aria-checked="{{${k}.on}}" aria-label="${t}" onClick="{{${k}.go}}" style="flex: none; width: 58px; height: 44px; padding: 5px 0; border: 0; background: transparent"><span style="display: block; position: relative; width: 58px; height: 34px; border-radius: 17px; background: {{${k}.bg}}"><span style="position: absolute; top: 4px; left: {{${k}.x}}px; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF"></span></span></button></div>`;
-const swit=`const sw = (k) => ({ on: S[k], go: () => this.setState({ [k]: !S[k] }), bg: S[k] ? '${C.fonce}' : '#A98C86', x: S[k] ? 28 : 4 });`;
-L.doc('Pilule','Ma pilule et rappel',390,980,{html:`${tete('Ma pilule',L.ray(C.sauge,'#DFE9D9',15),C.sauge,'<span style="font-weight: 800">12 de 28</span>')}
-<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 12px">
-<section aria-label="Plaquette" style="border-radius: 26px; padding: 12px; background: ${L.pois('#F9C6D0','#FFFFFFB0',18,2.8)}"><div style="border-radius: 18px; background: ${C.blanc}; padding: 12px 10px 10px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 0; justify-items: center"><sc-for list="{{pils}}" as="p" hint-placeholder-count="28"><div style="width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; background: {{p.bg}}; border: {{p.bd}}; color: ${C.brun}">{{p.t}}<sc-if value="{{p.ok}}" hint-placeholder-val="{{ false }}">${L.ic('check',20,'#4F7043',3)}</sc-if></div></sc-for></div>
-<div style="display: flex; justify-content: center; gap: 14px; margin-top: 9px"><span style="font-size: 14px; font-weight: 800; background: ${C.blanc}; border-radius: 12px; padding: 3px 12px">24 avec hormones, puis 4 sans hormones</span></div></section>
-<button onClick="{{prendre}}" style="height: 58px; border: 0; border-radius: 29px; background: ${L.paill(C.fonce)}; color: #FFFFFF; font-size: 18px; font-weight: 800"><span style="background: ${C.fonce}; border-radius: 14px; padding: 5px 14px">{{btn}}</span></button>
-${bloc('Mon rappel',`<div style="display: flex; align-items: center; justify-content: space-between; border-radius: 18px; background: ${C.jaune}; padding: 8px"><button aria-label="15 minutes plus tôt" onClick="{{moins}}" style="width: 50px; height: 50px; border: 0; border-radius: 50%; background: ${C.blanc}; color: ${C.brun}; font-size: 26px; font-weight: 800">−</button><span style="${D}; font-size: 38px">{{heure}}</span><button aria-label="15 minutes plus tard" onClick="{{plus}}" style="width: 50px; height: 50px; border: 0; border-radius: 50%; background: ${C.blanc}; color: ${C.brun}; font-size: 26px; font-weight: 800">+</button></div><div style="display: flex; flex-direction: column; gap: 4px; margin-top: 8px">${inter('actif','Chaque jour','Même pendant les 4 sans hormones')}${inter('relance','Me relancer','Aux 30 minutes, jusqu’à « prise »')}${inter('discret','Message discret','Affiche « Petit rappel du soir »')}</div>`,L.ray(C.bleu,'#E4F0F8',10))}
-${bloc('Pilule oubliée?',`<p style="margin: 0">Le bon geste dépend de votre marque et du nombre de pilules oubliées. Vérifiez le feuillet ou appelez votre pharmacie.</p>`,L.vichy('#FFF3CF','#FBE48F80',12))}
-</div>${L.nav('Pilule')}`},`  state = { prise: false, min: 1260, actif: true, relance: true, discret: true };
+    return {
+      hum: un('hum', ['joie','calme','fat','irr','tri']),
+      flux: un('flux', ['non','tr','leg','moy','ab']),
+      sy, mal: S.mal,
+      bouge: (e) => this.setState({ mal: +e.target.value, ok: false }),
+      garder: () => this.setState({ ok: true }),
+      btn: S.ok ? 'Enregistré ✓' : 'Enregistrer ma journée'
+    };
+  }`
+);
+
+// 3. RAPPEL PILULE (centré sur le rappel personnalisable, léger et clair)
+L.doc(
+  'Pilule',
+  'Rappel pilule',
+  390,
+  836,
+  {
+    html: `${header('Rappel pilule', 'Votre routine quotidienne', C.sauge)}
+<div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
+  <!-- Statut du jour -->
+  <section style="${CARD}; padding: 14px; background: linear-gradient(135deg, ${C.rose} 0%, ${C.card} 65%); display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <div>
+      <div style="font-size: 12px; font-weight: 600; color: ${C.brun2}">Aujourd’hui · 22 décembre</div>
+      <div style="${D}; font-size: 18px; color: ${C.brun}; margin-top: 2px">{{statutTxt}}</div>
+    </div>
+    <button onClick="{{prendre}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 13px; background: {{btnBg}}; color: {{btnInk}}; font-size: 13.5px; font-weight: 700">{{btn}}</button>
+  </section>
+
+  <!-- Heure et réglages du rappel -->
+  ${sectionCard(
+    'Heure et options du rappel',
+    `<div style="display: flex; align-items: center; justify-content: space-between; border-radius: 16px; background: ${C.jaune}; padding: 8px 10px; margin-bottom: 10px">
+      <button aria-label="15 minutes plus tôt" onClick="{{moins}}" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: ${C.card}; color: ${C.brun}; font-size: 20px; font-weight: 700">−</button>
+      <div style="text-align: center">
+        <div style="${D}; font-size: 28px; line-height: 1; color: ${C.brun}">{{heure}}</div>
+        <div style="font-size: 11px; font-weight: 600; color: ${C.jauneDark}; margin-top: 2px">Chaque jour</div>
+      </div>
+      <button aria-label="15 minutes plus tard" onClick="{{plus}}" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: ${C.card}; color: ${C.brun}; font-size: 20px; font-weight: 700">+</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      ${toggleRow('actif', 'Rappel quotidien activé', 'Notification chaque jour à l’heure choisie')}
+      ${toggleRow('relance', 'Relance si oubli', 'Rappelle aux 30 min tant que non cochée')}
+      ${toggleRow('discret', 'Notification discrète', 'Affiche « Petit rappel du soir »')}
+    </div>`,
+    C.jauneMid
+  )}
+
+  <!-- Suivi discret de la plaquette 24+4 -->
+  ${sectionCard(
+    'Ma plaquette (24 + 4)',
+    `<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; justify-items: center; padding: 2px 0 8px">
+      <sc-for list="{{pils}}" as="p" hint-placeholder-count="28">
+        <div style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: {{p.bg}}; border: {{p.bd}}; color: ${C.brun}">{{p.t}}<sc-if value="{{p.ok}}" hint-placeholder-val="{{ false }}">${L.ic('check', 15, C.saugeDark, 2.5)}</sc-if></div>
+      </sc-for>
+    </div>
+    <div style="display: flex; justify-content: center; gap: 14px; font-size: 11.5px; font-weight: 600; color: ${C.brun2}">
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: ${C.bleu}"></span>24 actives</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 9px; height: 9px; border-radius: 50%; background: ${C.jaune}"></span>4 sans hormones</span>
+    </div>`,
+    C.bleuMid
+  )}
+</div>
+${L.nav('Pilule')}`
+  },
+  `  state = { prise: false, min: 1260, actif: true, relance: true, discret: true };
   renderVals() {
     const S = this.state, pris = S.prise ? 12 : 11;
     ${swit}
-    const pils = Array.from({ length: 28 }, (_, i) => { const n = i + 1, c = n > 24 ? '#F3D566' : '#A9CDE4';
-      return n <= pris ? { t: '', ok: true, bg: '#EEF3EA', bd: '2px solid #A9C09D' } : { t: n, ok: false, bg: c, bd: n === 12 ? '3.5px solid ${C.brun}' : '0' }; });
+    const pils = Array.from({ length: 28 }, (_, i) => {
+      const n = i + 1, c = n > 24 ? '${C.jaune}' : '${C.bleu}';
+      return n <= pris
+        ? { t: '', ok: true, bg: '${C.sauge}', bd: '1.5px solid ${C.saugeMid}' }
+        : { t: n, ok: false, bg: c, bd: n === 12 ? '2px solid ${C.fonce}' : '1px solid rgba(74,51,45,0.08)' };
+    });
     const m = S.min % 60;
-    return { pils, btn: S.prise ? 'Prise aujourd’hui, annuler' : 'J’ai pris ma pilule', prendre: () => this.setState({ prise: !S.prise }),
-      heure: Math.floor(S.min / 60) + ' h ' + (m < 10 ? '0' + m : m), moins: () => this.setState({ min: (S.min + 1425) % 1440 }), plus: () => this.setState({ min: (S.min + 15) % 1440 }),
-      actif: sw('actif'), relance: sw('relance'), discret: sw('discret') };
-  }`);
-// Reglages
-const choix=(k,t,s)=>`<button aria-pressed="{{${k}.on}}" onClick="{{${k}.go}}" style="text-align: left; padding: 11px 14px; border: 3px solid {{${k}.bd}}; border-radius: 18px; background: {{${k}.bg}}; color: ${C.brun}; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 800">${t}</span><span style="font-size: 14px">${s}</span></button>`;
-const val=(t,v)=>`<div style="display: flex; justify-content: space-between; align-items: center; min-height: 40px"><span style="font-weight: 700">${t}</span><span style="${D}; font-size: 18px">${v}</span></div>`;
-L.doc('Reglages','Réglages',390,884,{html:`${tete('Réglages',L.pois('#F9C6D0','#FFFFFFB0',20,3),'#F9C6D0')}
-<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 12px">
-${bloc('Mon cycle',`<div style="display: flex; flex-direction: column; gap: 8px">${choix('pilule','Je prends la pilule','Suit la plaquette, sans ovulation prévue')}${choix('naturel','Cycle naturel','Estime l’ovulation et les 4 phases')}</div><sc-if value="{{pilule.on}}" hint-placeholder-val="{{ true }}"><div style="margin-top: 6px">${val('Plaquette','24 + 4')}${val('Début de la plaquette','11 décembre')}</div></sc-if><sc-if value="{{naturel.on}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 6px">${val('Durée du cycle','29 jours')}${val('Durée des règles','5 jours')}</div></sc-if>`,L.ray(C.rose,'#FFEDEE',10))}
-${bloc('Sauvegarde en ligne',`<div style="display: flex; gap: 12px; align-items: center"><span style="flex: none; width: 52px; height: 52px; border-radius: 50%; background: ${C.bleu}; display: grid; place-items: center">${L.ic('cloud',30)}</span><p style="margin: 0; font-size: 15px">Chiffrée sur le téléphone avant l’envoi. Sans votre phrase secrète, personne ne peut la lire.</p></div><div style="margin-top: 6px">${inter('sauve','Sauvegarde automatique','Dernière copie aujourd’hui à 20 h 10')}</div>`,L.pois(C.bleu,'#FFFFFFC0',14,2.2))}
-${bloc('Confidentialité',`${inter('verrou','Verrouiller l’app','Empreinte ou code du téléphone')}<div style="display: flex; gap: 8px; margin-top: 8px"><button style="flex: 1; min-height: 46px; border: 2px solid ${C.brun}; border-radius: 23px; background: transparent; color: ${C.brun}; font-size: 15px; font-weight: 800">Exporter</button><button style="flex: 1; min-height: 46px; border: 2px solid ${C.fonce}; border-radius: 23px; background: transparent; color: ${C.fonce}; font-size: 15px; font-weight: 800">Tout effacer</button></div>`,L.vichy(C.sauge,'#A9C09D66',12))}
-</div>${L.nav('')}`},`  state = { mode: 'pilule', sauve: true, verrou: true };
+    return {
+      pils,
+      statutTxt: S.prise ? 'Pilule prise ✓' : 'Pas encore prise',
+      btn: S.prise ? 'Annuler' : 'Prise',
+      btnBg: S.prise ? '${C.sauge}' : '${C.fonce}',
+      btnInk: S.prise ? '${C.saugeDark}' : '#FFFFFF',
+      prendre: () => this.setState({ prise: !S.prise }),
+      heure: Math.floor(S.min / 60) + ' h ' + (m < 10 ? '0' + m : m),
+      moins: () => this.setState({ min: (S.min + 1425) % 1440 }),
+      plus: () => this.setState({ min: (S.min + 15) % 1440 }),
+      actif: sw('actif'), relance: sw('relance'), discret: sw('discret')
+    };
+  }`
+);
+
+// 4. RÉGLAGES
+const valRow = (t, v) =>
+  `<div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid ${C.border}"><span style="font-size: 13.5px; font-weight: 600; color: ${C.brun}">${t}</span><span style="font-size: 13.5px; font-weight: 700; color: ${C.fonce}">${v}</span></div>`;
+
+L.doc(
+  'Reglages',
+  'Réglages',
+  390,
+  816,
+  {
+    html: `${header('Réglages', 'Préférences et confidentialité', C.rose)}
+<div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
+  ${sectionCard(
+    'Mon cycle',
+    `${valRow('Durée moyenne du cycle', '28 jours')}
+    ${valRow('Durée moyenne des règles', '5 jours')}
+    <div style="padding-top: 4px">${toggleRow('pilule', 'Afficher le rappel pilule', 'Onglet dédié et petit rappel sur l’accueil')}</div>`,
+    C.fonce
+  )}
+  ${sectionCard(
+    'Sauvegarde en ligne',
+    `<div style="display: flex; gap: 11px; align-items: center; padding: 8px 10px; border-radius: 14px; background: ${C.bleu}; margin-bottom: 6px">
+      <span style="flex: none; width: 38px; height: 38px; border-radius: 12px; background: ${C.card}; display: grid; place-items: center; color: ${C.brun}">${L.ic('cloud', 20)}</span>
+      <p style="margin: 0; font-size: 12.5px; color: ${C.brun}; line-height: 1.35">Vos données sont chiffrées sur votre téléphone avant l’envoi.</p>
+    </div>
+    ${toggleRow('sauve', 'Sauvegarde automatique', 'Dernière copie aujourd’hui à 20 h 10')}`,
+    C.bleuMid
+  )}
+  ${sectionCard(
+    'Confidentialité',
+    `${toggleRow('verrou', 'Verrouiller l’app', 'Empreinte ou code du téléphone')}
+    <div style="display: flex; gap: 8px; margin-top: 10px">
+      <button style="flex: 1; height: 40px; border: 1.5px solid ${C.border}; border-radius: 12px; background: ${C.bg}; color: ${C.brun}; font-size: 13px; font-weight: 700">Exporter</button>
+      <button style="flex: 1; height: 40px; border: 1.5px solid #F2C4D2; border-radius: 12px; background: ${C.rose}; color: ${C.fonceDark}; font-size: 13px; font-weight: 700">Tout effacer</button>
+    </div>`,
+    C.saugeMid
+  )}
+</div>
+${L.nav('')}`
+  },
+  `  state = { pilule: true, sauve: true, verrou: true };
   renderVals() {
     const S = this.state;
     ${swit}
-    const ch = (m) => ({ on: S.mode === m, go: () => this.setState({ mode: m }), bd: S.mode === m ? '${C.fonce}' : '#EBD5D3', bg: S.mode === m ? '${C.rose}' : '#FFFBF9' });
-    return { pilule: ch('pilule'), naturel: ch('naturel'), sauve: sw('sauve'), verrou: sw('verrou') };
-  }`);
+    return { pilule: sw('pilule'), sauve: sw('sauve'), verrou: sw('verrou') };
+  }`
+);

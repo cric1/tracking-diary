@@ -8,31 +8,102 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
 body{margin:0}
-a{color:#B52E62}a:hover{color:#8C1F49}
+a{color:#C84B78}a:hover{color:#B03965}
 button{font-family:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #4B2C27;outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #C84B78;outline-offset:2px}
 </style>
 </helmet>
-<div style="position: relative; width: 390px; height: 884px; box-sizing: border-box; overflow: hidden; font-family: 'Nunito', system-ui, sans-serif; font-weight: 500; font-size: 16px; line-height: 1.35; color: #4B2C27; background: #FFF3F2">
-<div style="background: radial-gradient(circle, #FFFFFFB0 3px, transparent 3.6px) 0 0 / 20px 20px, #F9C6D0; padding: 16px 20px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px"><h1 style="margin: 0; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 27px; background: #FFFBF9; border-radius: 16px; padding: 5px 14px">Réglages</h1></div><div aria-hidden="true" style="height: 15px; background: radial-gradient(circle at 15px 0, #F9C6D0 14.5px, transparent 15px) 0 0 / 30px 15px repeat-x"></div>
-<div style="padding: 8px 16px 0; display: flex; flex-direction: column; gap: 12px">
-<section style="border-radius: 24px; padding: 6px; background: repeating-linear-gradient(90deg, #FBDDE2 0 10px, #FFEDEE 10px 20px)"><div style="border-radius: 19px; background: #FFFBF9; padding: 12px 14px 14px"><h2 style="margin: 0 0 9px; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 20px">Mon cycle</h2><div style="display: flex; flex-direction: column; gap: 8px"><button aria-pressed="{{pilule.on}}" onClick="{{pilule.go}}" style="text-align: left; padding: 11px 14px; border: 3px solid {{pilule.bd}}; border-radius: 18px; background: {{pilule.bg}}; color: #4B2C27; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 800">Je prends la pilule</span><span style="font-size: 14px">Suit la plaquette, sans ovulation prévue</span></button><button aria-pressed="{{naturel.on}}" onClick="{{naturel.go}}" style="text-align: left; padding: 11px 14px; border: 3px solid {{naturel.bd}}; border-radius: 18px; background: {{naturel.bg}}; color: #4B2C27; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 800">Cycle naturel</span><span style="font-size: 14px">Estime l’ovulation et les 4 phases</span></button></div><sc-if value="{{pilule.on}}" hint-placeholder-val="{{ true }}"><div style="margin-top: 6px"><div style="display: flex; justify-content: space-between; align-items: center; min-height: 40px"><span style="font-weight: 700">Plaquette</span><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 18px">24 + 4</span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 40px"><span style="font-weight: 700">Début de la plaquette</span><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 18px">11 décembre</span></div></div></sc-if><sc-if value="{{naturel.on}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 6px"><div style="display: flex; justify-content: space-between; align-items: center; min-height: 40px"><span style="font-weight: 700">Durée du cycle</span><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 18px">29 jours</span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 40px"><span style="font-weight: 700">Durée des règles</span><span style="font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 18px">5 jours</span></div></div></sc-if></div></section>
-<section style="border-radius: 24px; padding: 6px; background: radial-gradient(circle, #FFFFFFC0 2.2px, transparent 2.8000000000000003px) 0 0 / 14px 14px, #CFE4F2"><div style="border-radius: 19px; background: #FFFBF9; padding: 12px 14px 14px"><h2 style="margin: 0 0 9px; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 20px">Sauvegarde en ligne</h2><div style="display: flex; gap: 12px; align-items: center"><span style="flex: none; width: 52px; height: 52px; border-radius: 50%; background: #CFE4F2; display: grid; place-items: center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 18.5a4.2 4.2 0 0 1-.4-8.4 5.6 5.6 0 0 1 10.8 1.2A3.7 3.7 0 0 1 17 18.5z"></path></svg></span><p style="margin: 0; font-size: 15px">Chiffrée sur le téléphone avant l’envoi. Sans votre phrase secrète, personne ne peut la lire.</p></div><div style="margin-top: 6px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px"><span style="display: flex; flex-direction: column"><span style="font-weight: 800">Sauvegarde automatique</span><span style="font-size: 14px">Dernière copie aujourd’hui à 20 h 10</span></span><button role="switch" aria-checked="{{sauve.on}}" aria-label="Sauvegarde automatique" onClick="{{sauve.go}}" style="flex: none; width: 58px; height: 44px; padding: 5px 0; border: 0; background: transparent"><span style="display: block; position: relative; width: 58px; height: 34px; border-radius: 17px; background: {{sauve.bg}}"><span style="position: absolute; top: 4px; left: {{sauve.x}}px; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF"></span></span></button></div></div></div></section>
-<section style="border-radius: 24px; padding: 6px; background: linear-gradient(90deg, #A9C09D66 50%, transparent 50%) 0 0 / 12px 12px, linear-gradient(#A9C09D66 50%, transparent 50%) 0 0 / 12px 12px, #CDDCC4"><div style="border-radius: 19px; background: #FFFBF9; padding: 12px 14px 14px"><h2 style="margin: 0 0 9px; font-family: 'Caprasimo', Georgia, serif; font-weight: 400; font-size: 20px">Confidentialité</h2><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px"><span style="display: flex; flex-direction: column"><span style="font-weight: 800">Verrouiller l’app</span><span style="font-size: 14px">Empreinte ou code du téléphone</span></span><button role="switch" aria-checked="{{verrou.on}}" aria-label="Verrouiller l’app" onClick="{{verrou.go}}" style="flex: none; width: 58px; height: 44px; padding: 5px 0; border: 0; background: transparent"><span style="display: block; position: relative; width: 58px; height: 34px; border-radius: 17px; background: {{verrou.bg}}"><span style="position: absolute; top: 4px; left: {{verrou.x}}px; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF"></span></span></button></div><div style="display: flex; gap: 8px; margin-top: 8px"><button style="flex: 1; min-height: 46px; border: 2px solid #4B2C27; border-radius: 23px; background: transparent; color: #4B2C27; font-size: 15px; font-weight: 800">Exporter</button><button style="flex: 1; min-height: 46px; border: 2px solid #B52E62; border-radius: 23px; background: transparent; color: #B52E62; font-size: 15px; font-weight: 800">Tout effacer</button></div></div></section>
-</div><nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 78px; box-sizing: border-box; padding: 9px 12px; background: #FFFBF9; border-top: 2px dashed #EDB9C4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px"><a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"></path></svg><span>Accueil</span></a><a href="Calendrier.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="4" y="5.5" width="16" height="14.5" rx="3"></rect><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"></path></svg><span>Calendrier</span></a><a href="Journal.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 20S4 15.4 4 9.6A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.2C20 15.4 12 20 12 20z"></path></svg><span>Journal</span></a><a href="Pilule.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; text-decoration: none; font-size: 13px; font-weight: 700; color: #74504A; background: transparent"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-40 12 12)"></rect><path d="m9.4 9.2 5.2 5.8"></path></svg><span>Pilule</span></a></nav>
+<div style="position: relative; width: 390px; height: 816px; box-sizing: border-box; overflow: hidden; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.4; color: #4A332D; background: #FFFBF9">
+
+<div style="background: linear-gradient(180deg, #FCE8EC 0%, #FFFBF9 100%); padding: 18px 20px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+  <div>
+    <div style="font-size: 12px; font-weight: 600; color: #846B64">Préférences et confidentialité</div>
+    <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; font-size: 21px; color: #4A332D">Réglages</h1>
+  </div>
+  
+</div>
+<div style="padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px">
+  
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 13px 14px">
+  <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
+    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #C84B78"></span>
+    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: #4A332D">Mon cycle</h2>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #F2E5E2"><span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Durée moyenne du cycle</span><span style="font-size: 13.5px; font-weight: 700; color: #C84B78">28 jours</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #F2E5E2"><span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Durée moyenne des règles</span><span style="font-size: 13.5px; font-weight: 700; color: #C84B78">5 jours</span></div>
+    <div style="padding-top: 4px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0">
+  <div style="display: flex; flex-direction: column">
+    <span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Afficher le rappel pilule</span>
+    <span style="font-size: 12px; color: #846B64">Onglet dédié et petit rappel sur l’accueil</span>
+  </div>
+  <button role="switch" aria-checked="{{pilule.on}}" aria-label="Afficher le rappel pilule" onClick="{{pilule.go}}" style="flex: none; width: 48px; height: 34px; padding: 3px 0; border: 0; background: transparent">
+    <span style="display: block; position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{pilule.bg}}">
+      <span style="position: absolute; top: 3px; left: {{pilule.x}}px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.15)"></span>
+    </span>
+  </button>
+</div></div>
+</section>
+  
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 13px 14px">
+  <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
+    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #A6CDE8"></span>
+    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: #4A332D">Sauvegarde en ligne</h2>
+  </div>
+  <div style="display: flex; gap: 11px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #E3F0FA; margin-bottom: 6px">
+      <span style="flex: none; width: 38px; height: 38px; border-radius: 12px; background: #FFFFFF; display: grid; place-items: center; color: #4A332D"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 18.5a4.2 4.2 0 0 1-.4-8.4 5.6 5.6 0 0 1 10.8 1.2A3.7 3.7 0 0 1 17 18.5z"></path></svg></span>
+      <p style="margin: 0; font-size: 12.5px; color: #4A332D; line-height: 1.35">Vos données sont chiffrées sur votre téléphone avant l’envoi.</p>
+    </div>
+    
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0">
+  <div style="display: flex; flex-direction: column">
+    <span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Sauvegarde automatique</span>
+    <span style="font-size: 12px; color: #846B64">Dernière copie aujourd’hui à 20 h 10</span>
+  </div>
+  <button role="switch" aria-checked="{{sauve.on}}" aria-label="Sauvegarde automatique" onClick="{{sauve.go}}" style="flex: none; width: 48px; height: 34px; padding: 3px 0; border: 0; background: transparent">
+    <span style="display: block; position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{sauve.bg}}">
+      <span style="position: absolute; top: 3px; left: {{sauve.x}}px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.15)"></span>
+    </span>
+  </button>
+</div>
+</section>
+  
+<section style="background: #FFFFFF; border-radius: 20px; border: 1px solid #F2E5E2; box-shadow: 0 3px 14px rgba(74, 51, 45, 0.055); padding: 13px 14px">
+  <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 10px">
+    <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #9BC190"></span>
+    <h2 style="margin: 0; font-size: 14.5px; font-weight: 700; color: #4A332D">Confidentialité</h2>
+  </div>
+  
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0">
+  <div style="display: flex; flex-direction: column">
+    <span style="font-size: 13.5px; font-weight: 600; color: #4A332D">Verrouiller l’app</span>
+    <span style="font-size: 12px; color: #846B64">Empreinte ou code du téléphone</span>
+  </div>
+  <button role="switch" aria-checked="{{verrou.on}}" aria-label="Verrouiller l’app" onClick="{{verrou.go}}" style="flex: none; width: 48px; height: 34px; padding: 3px 0; border: 0; background: transparent">
+    <span style="display: block; position: relative; width: 48px; height: 28px; border-radius: 14px; background: {{verrou.bg}}">
+      <span style="position: absolute; top: 3px; left: {{verrou.x}}px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.15)"></span>
+    </span>
+  </button>
+</div>
+    <div style="display: flex; gap: 8px; margin-top: 10px">
+      <button style="flex: 1; height: 40px; border: 1.5px solid #F2E5E2; border-radius: 12px; background: #FFFBF9; color: #4A332D; font-size: 13px; font-weight: 700">Exporter</button>
+      <button style="flex: 1; height: 40px; border: 1.5px solid #F2C4D2; border-radius: 12px; background: #FCE8EC; color: #B03965; font-size: 13px; font-weight: 700">Tout effacer</button>
+    </div>
+</section>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 70px; box-sizing: border-box; padding: 8px 14px 10px; background: rgba(255,255,255,0.96); border-top: 1px solid #F2E5E2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11.2 12 4.5l8 6.7V19.5a1 1 0 0 1-1 1h-4.5v-5.5h-5v5.5H5a1 1 0 0 1-1-1z"></path></svg><span>Accueil</span></a><a href="Calendrier.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.5h17M8 3.5v3.5M16 3.5v3.5"></path></svg><span>Calendrier</span></a><a href="Journal.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 19.8S4.5 15.2 4.5 9.8a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.4-7.5 10-7.5 10z"></path></svg><span>Journal</span></a><a href="Pilule.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; text-decoration: none; font-size: 11px; font-weight: 600; color: #846B64; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#846B64" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="8.2" width="18" height="7.6" rx="3.8" transform="rotate(-38 12 12)"></rect><path d="m9.5 9.3 5 5.4"></path></svg><span>Pilule</span></a></nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":884}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":816}}'>
 class Component extends DCLogic {
-  state = { mode: 'pilule', sauve: true, verrou: true };
+  state = { pilule: true, sauve: true, verrou: true };
   renderVals() {
     const S = this.state;
-    const sw = (k) => ({ on: S[k], go: () => this.setState({ [k]: !S[k] }), bg: S[k] ? '#B52E62' : '#A98C86', x: S[k] ? 28 : 4 });
-    const ch = (m) => ({ on: S.mode === m, go: () => this.setState({ mode: m }), bd: S.mode === m ? '#B52E62' : '#EBD5D3', bg: S.mode === m ? '#FBDDE2' : '#FFFBF9' });
-    return { pilule: ch('pilule'), naturel: ch('naturel'), sauve: sw('sauve'), verrou: sw('verrou') };
+    const sw = (k) => ({ on: S[k], go: () => this.setState({ [k]: !S[k] }), bg: S[k] ? '#C84B78' : '#D5C5C1', x: S[k] ? 23 : 3 });
+    return { pilule: sw('pilule'), sauve: sw('sauve'), verrou: sw('verrou') };
   }
 }
 </script>
