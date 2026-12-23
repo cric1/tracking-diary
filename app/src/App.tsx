@@ -30,8 +30,9 @@ import { clearAppData, createInitialData, loadAppData, saveAppData } from './sto
 import { hashPin, saveRecoverySnapshot, verifyPin } from './storage/vault';
 import { getTheme } from './theme/themes';
 import type { AppData, FlowId, JournalEntry, PeriodRecord, PillConfig, TabId } from './types/cycle';
-import { alreadyApplied, canInstallNow, checkForUpdate, confirmBundleWorks, installNow, justUpdated } from './updater/ota';
-import { closeTopmost, isStackEmpty } from './utils/backStack';
+import { checkForUpdate, confirmBundleWorks, installNow, justUpdated } from './updater/ota';
+import { hapticTap } from './utils/haptics';
+import { closeTopmost } from './utils/backStack';
 import { applySystemBars } from './utils/systemBars';
 import { useToday } from './utils/useToday';
 
@@ -71,8 +72,6 @@ export function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [covered, setCovered] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const toastRef = useRef<ToastState | null>(null);
-  toastRef.current = toast;
   const toastTimerRef = useRef<number | null>(null);
   const backgroundAtRef = useRef<number | null>(null);
   const dataRef = useRef<AppData | null>(null);
@@ -84,8 +83,6 @@ export function App() {
   );
   const hasLockRef = useRef(hasLock);
   hasLockRef.current = hasLock;
-  const unlockedRef = useRef(unlocked);
-  unlockedRef.current = unlocked;
 
   useEffect(() => {
     void (async () => {
@@ -113,6 +110,7 @@ export function App() {
   }, [ready]);
 
   const [update, setUpdate] = useState<{ bundleId: string; version: string } | null>(null);
+  const [installing, setInstalling] = useState(false);
   const checkedAtRef = useRef(0);
   const lookForUpdate = useCallback(async () => {
     checkedAtRef.current = Date.now();
@@ -125,33 +123,6 @@ export function App() {
     if (dataRef.current) await saveAppData(dataRef.current);
     await installNow(bundleId, version);
   }, []);
-
-  // Mise à jour prête : recharger dès que l'app est au repos sur l'accueil, ou sur l'écran du code
-  useEffect(() => {
-    if (!update || alreadyApplied(update.version)) return;
-    let lastTouch = Date.now();
-    const touched = () => {
-      lastTouch = Date.now();
-    };
-    const events = ['pointerdown', 'pointermove', 'keydown', 'scroll'] as const;
-    events.forEach((e) => window.addEventListener(e, touched, { passive: true, capture: true }));
-    const timer = window.setInterval(() => {
-      const ok = canInstallNow({
-        onHome: tabRef.current === 'accueil' && Boolean(dataRef.current?.settings.onboardingDone),
-        somethingOpen: !isStackEmpty() || toastRef.current !== null,
-        visible: document.visibilityState === 'visible',
-        idleMs: Date.now() - lastTouch,
-        codeAlreadyEntered: hasLockRef.current && unlockedRef.current
-      });
-      if (!ok) return;
-      window.clearInterval(timer);
-      void installUpdate(update.bundleId, update.version);
-    }, 1000);
-    return () => {
-      window.clearInterval(timer);
-      events.forEach((e) => window.removeEventListener(e, touched, { capture: true }));
-    };
-  }, [update, installUpdate]);
 
   const flush = useCallback(() => {
     const current = dataRef.current;
@@ -545,6 +516,29 @@ export function App() {
               {toast.actionLabel}
             </button>
           )}
+        </div>
+      )}
+
+      {update && (
+        <div className="update-bar" role="status">
+          <span style={{ flex: 1 }}>Nouvelle version prête</span>
+          <button type="button" className="link-btn" onClick={() => setUpdate(null)}>
+            Plus tard
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={installing}
+            onClick={async () => {
+              hapticTap();
+              setInstalling(true);
+              await installUpdate(update.bundleId, update.version);
+              setInstalling(false);
+            }}
+            style={{ border: 0, background: theme.accent, color: '#FFFFFF' }}
+          >
+            {installing ? 'Un instant…' : 'Recharger'}
+          </button>
         </div>
       )}
 

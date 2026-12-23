@@ -16,7 +16,7 @@ import { mergeRestored, readBackup } from './storage/backup';
 import { clearAppData, createInitialData, loadAppData, saveAppData } from './storage/store';
 import { encryptVerifiedBackup, hashPin, listRecoverySnapshots, saveRecoverySnapshot, validateAndMigrateData } from './storage/vault';
 import type { AppData } from './types/cycle';
-import { alreadyApplied, APP_VERSION, canInstallNow, compareVersions, justUpdated, parseManifest } from './updater/ota';
+import { APP_VERSION, compareVersions, justUpdated, parseManifest } from './updater/ota';
 
 const TODAY = '2026-06-01';
 function data(over: Partial<AppData> = {}): AppData {
@@ -189,21 +189,10 @@ describe('OTA', () => {
   });
 });
 
-describe('rechargement automatique après une mise à jour', () => {
-  const calm = { onHome: true, somethingOpen: false, visible: true, idleMs: 5000, codeAlreadyEntered: false };
-  it('attend que rien ne soit en cours', () => {
-    expect(canInstallNow(calm)).toBe(true);
-    expect(canInstallNow({ ...calm, onHome: false })).toBe(false);
-    expect(canInstallNow({ ...calm, somethingOpen: true })).toBe(false);
-    expect(canInstallNow({ ...calm, visible: false })).toBe(false);
-    expect(canInstallNow({ ...calm, idleMs: 500 })).toBe(false);
-    expect(canInstallNow({ ...calm, codeAlreadyEntered: true })).toBe(false);
-  });
-  it('n’applique une version qu’une fois et ne l’annonce qu’une fois', () => {
-    expect(alreadyApplied(APP_VERSION)).toBe(false);
+describe('message après une mise à jour', () => {
+  it('annonce la nouvelle version une seule fois', () => {
     expect(justUpdated()).toBe(false);
     localStorage.setItem('tracking_diary_ota_appliquee', APP_VERSION);
-    expect(alreadyApplied(APP_VERSION)).toBe(true);
     expect(justUpdated()).toBe(true);
     expect(justUpdated()).toBe(false);
   });

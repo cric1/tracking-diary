@@ -203,6 +203,27 @@ a:focus-visible,
   z-index: 30;
 }
 
+/* Mise à jour prête : juste au-dessus de la navigation */
+.update-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(72px + var(--sab));
+  width: calc(100% - 24px);
+  max-width: 416px;
+  padding: 8px 8px 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 6px 22px rgba(74, 51, 45, 0.16);
+  font-size: 14px;
+  font-weight: 700;
+  z-index: 29;
+}
+
 /* === ANIMATIONS RICHES & VISIBLES === */
 
 @keyframes riseIn {

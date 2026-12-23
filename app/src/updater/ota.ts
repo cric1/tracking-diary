@@ -69,8 +69,8 @@ function readTries(version: string): number {
 let inFlight: Promise<OtaResult> | null = null;
 
 /**
- * Télécharge et vérifie une nouvelle version. L'app se recharge ensuite dès qu'elle est au repos
- * (voir `canInstallNow`) ; sinon, la version s'active au prochain passage en arrière-plan.
+ * Télécharge et vérifie une nouvelle version. Le bouton « Recharger » l'active tout de suite ;
+ * sinon, elle s'active au prochain passage en arrière-plan.
  */
 export function checkForUpdate(): Promise<OtaResult> {
   inFlight ??= runCheck().finally(() => {
@@ -119,23 +119,6 @@ async function runCheck(): Promise<OtaResult> {
 }
 
 const APPLIED_KEY = 'tracking_diary_ota_appliquee';
-/** Temps sans toucher l'écran avant de recharger l'app. */
-export const IDLE_BEFORE_INSTALL_MS = 4000;
-
-/** Vrai seulement si recharger l'app n'interrompt rien et ne redemande pas un code déjà entré. */
-export function canInstallNow(s: { onHome: boolean; somethingOpen: boolean; visible: boolean; idleMs: number; codeAlreadyEntered: boolean }): boolean {
-  return s.onHome && !s.somethingOpen && s.visible && !s.codeAlreadyEntered && s.idleMs >= IDLE_BEFORE_INSTALL_MS;
-}
-
-/** Une version n'est rechargée automatiquement qu'une fois : aucun risque de rechargements en boucle. */
-export function alreadyApplied(version: string): boolean {
-  try {
-    return localStorage.getItem(APPLIED_KEY) === version;
-  } catch {
-    return true;
-  }
-}
-
 /** Active la version prête et recharge l'app. En cas d'échec, elle reste prévue pour l'arrière-plan. */
 export async function installNow(bundleId: string, version: string): Promise<void> {
   try {
