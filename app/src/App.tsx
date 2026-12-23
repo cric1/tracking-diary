@@ -54,7 +54,7 @@ export function App() {
   const showToast = (next: ToastState) => {
     setToast(next);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
   };
 
   const todayIso = toIsoDate(new Date());
@@ -455,12 +455,15 @@ export function App() {
       )}
 
       {toast && (
-        <div className="toast-bar" role="status" aria-live="polite">
+        <div className="toast-bar" role="status" aria-live="polite" onClick={() => setToast(null)}>
           <span>{toast.message}</span>
           {toast.undoLabel && toast.onUndo && (
             <button
               type="button"
-              onClick={toast.onUndo}
+              onClick={(e) => {
+                e.stopPropagation();
+                toast.onUndo?.();
+              }}
               style={{
                 border: 0,
                 background: 'rgba(255,255,255,0.16)',

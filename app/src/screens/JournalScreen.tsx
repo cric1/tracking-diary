@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import { PastelSlider } from '../components/PastelSlider';
 import { addDays, formatDateFr, parseIsoDate, toIsoDate } from '../engine/cycleEngine';
@@ -37,14 +37,7 @@ function FaceSvg({ bg, mouth, eyes = 'M12 16.5h.1M24 16.5h.1' }: { bg: string; m
   );
 }
 
-const WEEKDAYS_MON = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-
-function getMondayOfWeek(iso: string): string {
-  const dt = parseIsoDate(iso);
-  const day = dt.getDay(); // 0 = Sun, 1 = Mon...
-  const diffToMon = day === 0 ? -6 : 1 - day;
-  return addDays(iso, diffToMon);
-}
+const WEEKDAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
 export function JournalScreen({
   dateIso,
@@ -67,6 +60,14 @@ export function JournalScreen({
 }) {
   const todayIso = toIsoDate(new Date());
   const [newTagInput, setNewTagInput] = useState('');
+  const selectedPillRef = useRef<HTMLButtonElement | null>(null);
+
+  // Frise de 29 jours glissable au doigt (scroll-snap horizontal natif, fluide à 60fps)
+  const slideDays = Array.from({ length: 29 }, (_, i) => addDays(todayIso, i - 14));
+
+  useEffect(() => {
+    selectedPillRef.current?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [dateIso]);
 
   // Source de vérité unique directement depuis existingEntry (zéro décalage ou clignotement au changement de date)
   const mood = existingEntry?.mood;
@@ -96,9 +97,7 @@ export function JournalScreen({
     );
   };
 
-  // Semaine fixe Lundi → Dimanche (ne saute jamais quand on clique un jour de la même semaine!)
-  const mondayIso = getMondayOfWeek(dateIso);
-  const weekStrip = Array.from({ length: 7 }, (_, i) => addDays(mondayIso, i));
+  // Frise glissable déjà construite ci-dessus (slideDays)
 
   const togglePain = (id: PainId) => {
     hapticTap();
@@ -241,9 +240,21 @@ export function JournalScreen({
           </div>
         </div>
 
-        {/* Bandeau fixe Lundi → Dimanche (zéro saut!) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, marginTop: 12 }}>
-          {weekStrip.map((iso, idx) => {
+        {/* Frise horizontale glissable au doigt (slide dates natif avec snap) */}
+        <div
+          className="no-scrollbar"
+          style={{
+            display: 'flex',
+            gap: 7,
+            marginTop: 12,
+            overflowX: 'auto',
+            scrollSnapType: 'x proximity',
+            WebkitOverflowScrolling: 'touch',
+            touchAction: 'pan-x',
+            padding: '2px 2px 4px'
+          }}
+        >
+          {slideDays.map((iso) => {
             const dt = parseIsoDate(iso);
             const selected = iso === dateIso;
             const isToday = iso === todayIso;
@@ -251,14 +262,18 @@ export function JournalScreen({
             return (
               <button
                 key={iso}
+                ref={selected ? selectedPillRef : null}
                 type="button"
                 onClick={() => {
                   hapticTap();
                   onChangeDate(iso);
                 }}
                 style={{
-                  padding: '7px 2px',
-                  borderRadius: 14,
+                  flex: 'none',
+                  width: 48,
+                  padding: '8px 4px',
+                  scrollSnapAlign: 'center',
+                  borderRadius: 15,
                   border: `1.5px solid ${selected ? theme.accent : isToday ? theme.accentBorder : 'transparent'}`,
                   background: selected ? COLORS.card : 'rgba(255,255,255,0.62)',
                   boxShadow: selected ? 'var(--shadow)' : 'none',
@@ -269,8 +284,10 @@ export function JournalScreen({
                   color: COLORS.brun
                 }}
               >
-                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.brun2 }}>{WEEKDAYS_MON[idx]}</span>
-                <span style={{ fontSize: 13.5, fontWeight: 700, color: selected ? theme.accent : COLORS.brun }}>
+                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.brun2 }}>
+                  {WEEKDAYS_SHORT[dt.getDay()]}
+                </span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: selected ? theme.accent : COLORS.brun }}>
                   {dt.getDate()}
                 </span>
                 <span

@@ -49,6 +49,7 @@ export function CalendarScreen({
   const [futureMonths, setFutureMonths] = useState(6);
   const [editPeriodsMode, setEditPeriodsMode] = useState(false);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const currentMonthRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -347,10 +348,31 @@ export function CalendarScreen({
         </button>
       </div>
 
-      {/* Tiroir du jour (Day Sheet) au lieu de quitter brutalement le calendrier */}
+      {/* Tiroir du jour (Day Sheet) avec geste swipe gauche/droite (jour) et swipe bas (fermer) */}
       {sheetDate && sheetKind && (
         <div className="modal-backdrop" onClick={() => setSheetDate(null)} role="dialog" aria-modal="true">
-          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-sheet"
+            style={{ touchAction: 'pan-y' }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => {
+              swipeStartRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+            }}
+            onPointerUp={(e) => {
+              const s = swipeStartRef.current;
+              swipeStartRef.current = null;
+              if (!s) return;
+              const dx = e.clientX - s.x;
+              const dy = e.clientY - s.y;
+              const dt = Math.max(1, Date.now() - s.t);
+              if (dy > 70 && Math.abs(dy) > Math.abs(dx)) {
+                setSheetDate(null);
+              } else if ((Math.abs(dx) > 48 || Math.abs(dx) / dt > 0.35) && Math.abs(dx) > Math.abs(dy)) {
+                setSheetDate(addDays(sheetDate, dx < 0 ? 1 : -1));
+              }
+            }}
+          >
+            <div className="sheet-handle" aria-hidden="true" />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button
