@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
-import { Lace } from '../components/Lace';
 import { Sheet } from '../components/Sheet';
+import { YearSheet } from '../components/YearSheet';
 import {
   addDays,
   diffDays,
@@ -70,17 +70,28 @@ export function CalendarScreen({
   const [futureMonths, setFutureMonths] = useState(6);
   const [editing, setEditing] = useState(initialEdit);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
+  const [showYear, setShowYear] = useState(false);
+  const [jump, setJump] = useState<number | null>(null);
+  const jumpRef = useRef<HTMLElement | null>(null);
   const currentMonthRef = useRef<HTMLElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   useBackClose(() => setEditing(false), editing);
 
-  const scrollToToday = (behavior: ScrollBehavior) => {
-    const month = currentMonthRef.current;
+  const scrollToMonth = (month: HTMLElement | null, behavior: ScrollBehavior) => {
     const header = headerRef.current;
     if (!month || !header) return;
-    const top = month.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 32;
+    const top = month.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 12;
     window.scrollTo({ top, behavior });
   };
+  const scrollToToday = (behavior: ScrollBehavior) => scrollToMonth(currentMonthRef.current, behavior);
+  useEffect(() => {
+    if (jump === null) return;
+    const id = requestAnimationFrame(() => {
+      scrollToMonth(jumpRef.current, 'auto');
+      setJump(null);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [jump]);
   useEffect(() => {
     // Après la remise à zéro du défilement faite par App au changement d'onglet
     const id = requestAnimationFrame(() => scrollToToday('auto'));
@@ -142,9 +153,8 @@ export function CalendarScreen({
       <div
         ref={headerRef}
         className="screen-header cal-header"
-        style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--hdr-cal)' }}
+        style={{ position: 'sticky', top: 0, zIndex: 20, background: 'var(--hdr-cal)', borderBottom: '1px solid var(--border)' }}
       >
-        <Lace />
         <div className="screen-header-row">
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="screen-sub first-cap">{nextLabel}</div>
@@ -196,19 +206,29 @@ export function CalendarScreen({
         )}
       </div>
 
-      <div style={{ padding: '32px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {loadMore('Voir 3 mois plus tôt', () => setPastMonths((n) => n + 3))}
 
         {months.map(({ offset, key, label, cells }) => (
           <section
             key={key}
-            ref={offset === 0 ? currentMonthRef : null}
+            ref={(el) => {
+              if (offset === 0) currentMonthRef.current = el;
+              if (offset === jump) jumpRef.current = el;
+            }}
             className="card"
             style={{ padding: '16px 8px 8px', borderColor: offset === 0 ? theme.accentBorder : undefined }}
           >
-            <h2 className="font-display" style={{ margin: '0 8px 8px', fontSize: 17 }}>
-              {label}
-            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 8px 8px' }}>
+              <h2 className="font-display" style={{ margin: 0, fontSize: 17 }}>
+                {label}
+              </h2>
+              {offset === 0 && !editing && (
+                <button type="button" className="link-btn" onClick={() => setShowYear(true)} style={{ margin: '-12px 0' }}>
+                  Voir l’année
+                </button>
+              )}
+            </div>
             <div
               aria-hidden="true"
               style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--brun2)', marginBottom: 2 }}
@@ -292,6 +312,23 @@ export function CalendarScreen({
           Les prévisions sont des estimations. Elles ne remplacent pas une contraception.
         </p>
       </div>
+
+      {showYear && (
+        <YearSheet
+          data={data}
+          snapshot={snapshot}
+          onClose={() => setShowYear(false)}
+          onPickMonth={(year, month) => {
+            const base = parseIsoDate(today);
+            const offset = (year - base.getFullYear()) * 12 + month - base.getMonth();
+            setPastMonths((n) => Math.max(n, -offset));
+            // De la place sous le mois choisi, pour qu’il monte jusqu’à l’en-tête
+            setFutureMonths((n) => Math.max(n, offset + 2));
+            setShowYear(false);
+            setJump(offset);
+          }}
+        />
+      )}
 
       {sheetDate && (
         <Sheet

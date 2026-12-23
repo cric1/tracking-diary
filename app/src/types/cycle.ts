@@ -16,6 +16,9 @@ export type SignId =
   | 'caillots'
   | 'bouffees';
 
+/** Ce qui a soulagé une douleur ; « rien » exclut les autres */
+export type ReliefId = 'medicament' | 'chaleur' | 'repos' | 'mouvement' | 'massage' | 'rien';
+
 export type ThemeId = 'rose' | 'sauge' | 'bleu' | 'jaune';
 export type ColorMode = 'light' | 'dark' | 'auto';
 export type TabId = 'accueil' | 'calendrier' | 'journal' | 'pilule' | 'reglages';
@@ -32,6 +35,7 @@ export interface JournalEntry {
   flow: FlowId;
   pains: PainId[];
   painIntensity: number; // 0..10
+  reliefs?: ReliefId[];
   signs: SignId[];
   customSigns?: string[];
   note: string;

@@ -1,6 +1,7 @@
 import type { AppData, CycleSnapshot, SymptomTrend } from '../types/cycle';
 import type { CycleFlag } from './cycleEngine';
 import { addDays, formatDateFr, getCycleEpisodes, diffDays, PAIN_LABELS } from './cycleEngine';
+import { summarizeReliefs } from './insights';
 import { getAdherence } from './pill';
 
 const esc = (s: string) =>
@@ -36,6 +37,7 @@ export function buildMedicalReport(data: AppData, snapshot: CycleSnapshot, trend
     })
     .filter((p) => p.n > 0)
     .sort((a, b) => b.n - a.n);
+  const reliefs = summarizeReliefs(recent);
   const adherence = data.pill.enabled ? getAdherence(data.pill, snapshot.today) : null;
   const list = (items: string[], empty: string) =>
     items.length ? `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>` : `<p>${empty}</p>`;
@@ -63,6 +65,14 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:26px 0 6px}p{margin:6px 0}
     pains.map((p) => `${esc(p.label)} : ${p.n} jour${p.n > 1 ? 's' : ''}, intensité moyenne ${p.avg}/10`),
     'Aucune douleur notée.'
   )}
+${
+    reliefs.days
+      ? `<h2>Ce qui a soulagé les douleurs, 6 derniers mois</h2>${list(
+          reliefs.items.map((r) => `${esc(r.label)} : ${r.count} jour${r.count > 1 ? 's' : ''} sur ${reliefs.days}`),
+          ''
+        )}`
+      : ''
+  }
 <h2>Symptômes les plus fréquents</h2>${list(trends.map((t) => `${esc(t.label)} : ${esc(t.detail.toLowerCase())}`), 'Aucun symptôme récurrent noté.')}
 <p class="small">Repères usuels chez l’adulte (FIGO, 2018) : cycles de 24 à 38 jours, règles de 8 jours ou moins. Ce document n’est pas un diagnostic.</p>
 </body></html>`;

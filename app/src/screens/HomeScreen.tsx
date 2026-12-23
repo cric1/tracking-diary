@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { CycleHistoryModal } from '../components/CycleHistoryModal';
 import { CycleRing } from '../components/CycleRing';
 import { Icon, type IconName } from '../components/Icons';
@@ -9,6 +9,7 @@ import { CardTitle } from '../components/ui';
 import type { CycleAnalytics } from '../engine/analytics';
 import type { CycleFlag, CycleHistoryBar } from '../engine/cycleEngine';
 import { addDays, formatDateFr, formatShortDateFr } from '../engine/cycleEngine';
+import { expectedSoon, summarizeReliefs } from '../engine/insights';
 import { getPackInfo } from '../engine/pill';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
@@ -145,6 +146,8 @@ export function HomeScreen({
         .filter(Boolean)
         .join(' · ') || 'Note enregistrée'
     : 'Humeur, flux, douleurs, note';
+
+  const soon = useMemo(() => expectedSoon(data, snapshot), [data, snapshot]);
 
   const celebrate = () => {
     setBurstKey((k) => k + 1);
@@ -370,6 +373,11 @@ export function HomeScreen({
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 15, fontWeight: 700 }}>Symptômes du jour</span>
             <span style={{ fontSize: 13, color: 'var(--brun2)' }}>{todaySummary}</span>
+            {soon.length > 0 && (
+              <span style={{ marginTop: 4, fontSize: 13, color: COLORS.bleuInk }}>
+                D’ici 3 jours, souvent chez vous : {soon.join(', ').toLowerCase()}
+              </span>
+            )}
           </span>
           <Icon name="right" size={18} color="var(--brun2)" strokeWidth={2} />
         </button>
@@ -460,7 +468,7 @@ export function HomeScreen({
         <CycleHistoryModal snapshot={snapshot} bars={historyBars} trends={trends} onClose={() => setShowHistory(false)} />
       )}
       {showInsights && (
-        <InsightsModal snapshot={snapshot} analytics={analytics} flags={flags} theme={theme} onClose={() => setShowInsights(false)} />
+        <InsightsModal snapshot={snapshot} analytics={analytics} flags={flags} reliefs={summarizeReliefs(Object.values(data.journal))} theme={theme} onClose={() => setShowInsights(false)} />
       )}
     </div>
   );

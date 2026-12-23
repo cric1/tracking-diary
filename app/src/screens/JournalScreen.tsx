@@ -4,9 +4,10 @@ import { PastelSlider } from '../components/PastelSlider';
 import { Sheet } from '../components/Sheet';
 import { CardTitle, ScreenHeader } from '../components/ui';
 import { addDays, diffDays, formatDateFr, formatMonthYearFr, formatShortDateFr, PAIN_LABELS, parseIsoDate, SIGN_LABELS } from '../engine/cycleEngine';
+import { rankSigns, RELIEF_LABELS } from '../engine/insights';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
-import type { FlowId, JournalEntry, MoodId, PainId, SignId } from '../types/cycle';
+import type { FlowId, JournalEntry, MoodId, PainId, ReliefId, SignId } from '../types/cycle';
 import { hapticTap } from '../utils/haptics';
 import { FLOW_LABELS, MOOD_LABELS, plural } from '../utils/labels';
 
@@ -52,6 +53,8 @@ const FLOWS: { id: FlowId; label: string; pct: number }[] = [
 
 const PAINS = Object.keys(PAIN_LABELS) as PainId[];
 const SIGNS = Object.keys(SIGN_LABELS) as SignId[];
+const RELIEFS = Object.keys(RELIEF_LABELS) as ReliefId[];
+const SIGNS_SHOWN = 6;
 
 function painWord(n: number): string {
   if (n === 0) return 'Aucune';
@@ -65,6 +68,7 @@ function describe(e: JournalEntry): string {
     e.mood && MOOD_LABELS[e.mood],
     e.flow !== 'aucun' && FLOW_LABELS[e.flow],
     e.pains.length > 0 && `${e.pains.map((p) => PAIN_LABELS[p]).join(', ')} (${e.painIntensity}/10)`,
+    e.reliefs?.length && `Soulagement : ${e.reliefs.map((r) => RELIEF_LABELS[r]).join(', ').toLowerCase()}`,
     ...e.signs.map((s) => SIGN_LABELS[s]),
     ...(e.customSigns ?? [])
   ]
@@ -201,6 +205,7 @@ export function JournalScreen({
 }) {
   const [newTag, setNewTag] = useState('');
   const [managingTags, setManagingTags] = useState(false);
+  const [allSigns, setAllSigns] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const stripRef = useRef<HTMLDivElement | null>(null);
 
@@ -229,7 +234,18 @@ export function JournalScreen({
   };
   const { mood, flow, pains, painIntensity, signs, note } = entry;
   const customSigns = entry.customSigns ?? [];
+  const reliefs = entry.reliefs ?? [];
   const hasEntry = Boolean(allJournal[dateIso]);
+
+  // La veille, sans la note : ce sont des mots propres à une journée
+  const previous = allJournal[addDays(dateIso, -1)];
+  const previousSummary = previous ? describe({ ...previous, reliefs: undefined }) : '';
+
+  // Le jour ouvert ne compte pas, pour que l'ordre ne bouge pas sous le doigt
+  const rankedSigns = useMemo(
+    () => rankSigns(Object.values(allJournal).filter((e) => e.date !== dateIso), SIGNS, customTags),
+    [allJournal, dateIso, customTags]
+  );
 
   const commit = (patch: Partial<JournalEntry>) => onSave({ ...entry, ...patch, updatedAt: new Date().toISOString() });
   const toggle = <T extends string>(list: T[], id: T): T[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -338,6 +354,30 @@ export function JournalScreen({
       </div>
 
       <div className="page">
+        {!hasEntry && previousSummary && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              hapticTap();
+              commit({
+                mood: previous.mood,
+                flow: previous.flow,
+                pains: previous.pains,
+                painIntensity: previous.painIntensity,
+                signs: previous.signs,
+                customSigns: previous.customSigns
+              });
+            }}
+            style={{ height: 'auto', padding: '8px 16px', background: 'var(--card)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}
+          >
+            <span>{dateIso === todayIso ? 'Comme hier' : 'Comme la veille'}</span>
+            <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13, fontWeight: 400, color: 'var(--brun2)' }}>
+              {previousSummary}
+            </span>
+          </button>
+        )}
+
         <section className="card" style={{ padding: 16 }}>
           <CardTitle icon="jour" bg={COLORS.jaune} ink={COLORS.jauneDark}>
             Comment je me sens
@@ -362,7 +402,11 @@ export function JournalScreen({
             {PAINS.map((id) =>
               chip(id, PAIN_LABELS[id], pains.includes(id), () => {
                 const next = toggle(pains, id);
-                commit({ pains: next, painIntensity: next.length === 0 ? 0 : painIntensity || 3 });
+                commit({
+                  pains: next,
+                  painIntensity: next.length === 0 ? 0 : painIntensity || 3,
+                  reliefs: next.length === 0 ? undefined : entry.reliefs
+                });
               })
             )}
           </div>
@@ -382,6 +426,16 @@ export function JournalScreen({
                 trackSoft={theme.accentSoft}
                 onChange={(v) => commit({ painIntensity: v })}
               />
+              <div id="soulage" style={{ margin: '12px 0 8px', fontSize: 14, fontWeight: 600 }}>
+                Ce qui a soulagé
+              </div>
+              <div role="group" aria-labelledby="soulage" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {RELIEFS.map((id) =>
+                  chip(id, RELIEF_LABELS[id], reliefs.includes(id), () =>
+                    commit({ reliefs: id === 'rien' ? (reliefs.includes('rien') ? [] : ['rien']) : toggle(reliefs.filter((r) => r !== 'rien'), id) })
+                  )
+                )}
+              </div>
             </div>
           )}
         </section>
@@ -427,14 +481,21 @@ export function JournalScreen({
           ) : (
             <>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {SIGNS.map((id) => chip(id, SIGN_LABELS[id], signs.includes(id), () => commit({ signs: toggle(signs, id) })))}
-                {/* Inclut les signes retirés de la liste mais présents ce jour-là */}
-                {Array.from(new Set([...customTags, ...customSigns])).map((tag) =>
-                  chip(`c-${tag}`, tag, customSigns.includes(tag), () => commit({ customSigns: toggle(customSigns, tag) }))
-                )}
+                {rankedSigns.map(({ key, id, label }, i) => {
+                  const on = id ? signs.includes(id) : customSigns.includes(label);
+                  if (!allSigns && !on && i >= SIGNS_SHOWN) return null;
+                  return chip(key, label, on, () => commit(id ? { signs: toggle(signs, id) } : { customSigns: toggle(customSigns, label) }));
+                })}
+                {/* Signes retirés de la liste mais présents ce jour-là */}
+                {customSigns
+                  .filter((tag) => !customTags.includes(tag))
+                  .map((tag) => chip(`c-${tag}`, tag, true, () => commit({ customSigns: toggle(customSigns, tag) })))}
               </div>
-              <form
-                style={{ display: 'flex', gap: 8, marginTop: 12 }}
+              <button type="button" className="link-btn" aria-expanded={allSigns} onClick={() => setAllSigns((v) => !v)} style={{ marginTop: 4 }}>
+                {allSigns ? 'Voir moins' : 'Voir plus ou ajouter un signe'}
+              </button>
+              {allSigns && <form
+                style={{ display: 'flex', gap: 8, marginTop: 4 }}
                 onSubmit={(e) => {
                   e.preventDefault();
                   addTag();
@@ -452,7 +513,7 @@ export function JournalScreen({
                 <button type="submit" className="btn" disabled={!newTag.trim()} style={{ border: 0, background: theme.accentSoft, color: theme.accentInk }}>
                   Ajouter
                 </button>
-              </form>
+              </form>}
             </>
           )}
         </section>

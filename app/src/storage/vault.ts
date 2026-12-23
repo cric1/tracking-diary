@@ -7,6 +7,7 @@ import type {
   PainId,
   PeriodRecord,
   PillConfig,
+  ReliefId,
   SignId,
   ThemeId
 } from '../types/cycle';
@@ -24,6 +25,7 @@ const VALID_COLOR_MODES = new Set<ColorMode>(['light', 'dark', 'auto']);
 const VALID_MOODS = new Set<MoodId>(['joie', 'calme', 'fatigue', 'irritee', 'triste']);
 const VALID_FLOWS = new Set<FlowId>(['aucun', 'traces', 'leger', 'moyen', 'abondant']);
 const VALID_PAINS = new Set<PainId>(['crampes', 'dos', 'tete', 'seins', 'ballonnements']);
+const VALID_RELIEFS = new Set<ReliefId>(['medicament', 'chaleur', 'repos', 'mouvement', 'massage', 'rien']);
 const VALID_SIGNS = new Set<SignId>([
   'acne',
   'nausees',
@@ -222,6 +224,15 @@ function sanitizeJournal(
           )
         )
       : [];
+    const reliefs = Array.isArray(value.reliefs)
+      ? Array.from(
+          new Set(
+            value.reliefs.filter(
+              (r): r is ReliefId => typeof r === 'string' && VALID_RELIEFS.has(r as ReliefId)
+            )
+          )
+        )
+      : [];
     const customSigns = Array.isArray(value.customSigns)
       ? Array.from(
           new Set(
@@ -246,6 +257,7 @@ function sanitizeJournal(
           : new Date().toISOString()
     };
     if (mood !== undefined) entry.mood = mood;
+    if (reliefs.length > 0) entry.reliefs = reliefs;
     if (customSigns && customSigns.length > 0) entry.customSigns = customSigns;
 
     result[date] = entry;

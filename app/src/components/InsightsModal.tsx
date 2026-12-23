@@ -1,7 +1,9 @@
 import { Icon } from './Icons';
 import { Sheet } from './Sheet';
 import { Stat } from './ui';
+import { plural } from '../utils/labels';
 import type { CycleAnalytics } from '../engine/analytics';
+import type { ReliefSummary } from '../engine/insights';
 import type { CycleFlag } from '../engine/cycleEngine';
 import type { PastelTheme } from '../theme/themes';
 import type { CycleSnapshot } from '../types/cycle';
@@ -23,12 +25,14 @@ export function InsightsModal({
   snapshot,
   analytics,
   flags,
+  reliefs,
   theme,
   onClose
 }: {
   snapshot: CycleSnapshot;
   analytics: CycleAnalytics;
   flags: CycleFlag[];
+  reliefs: ReliefSummary;
   theme: PastelTheme;
   onClose: () => void;
 }) {
@@ -278,6 +282,23 @@ export function InsightsModal({
             </div>
           )}
         </div>
+
+        {reliefs.days > 0 && (
+          <div className="panel" style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--brun)' }}>Ce qui soulage</div>
+            <p style={{ margin: '4px 0 8px', fontSize: 13, color: 'var(--brun2)' }}>
+              D’après {plural(reliefs.days, 'jour')} avec douleur
+            </p>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14 }}>
+              {reliefs.items.map((r) => (
+                <li key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                  <span style={{ fontWeight: 600 }}>{r.label}</span>
+                  <span style={{ color: 'var(--brun2)' }}>{plural(r.count, 'jour')}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Symptômes par phase (sans objet sous contraception hormonale) */}
         {snapshot.showOvulation && <div>
