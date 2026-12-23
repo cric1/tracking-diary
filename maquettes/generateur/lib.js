@@ -24,7 +24,7 @@ const C = {
 
 // Motifs tout en douceur (très légers, jamais chargés)
 const softStripe = (c1, c2, w = 18) =>
-  `linear-gradient(to bottom, transparent 55%, ${C.bg} 100%), repeating-linear-gradient(90deg, ${c1} 0 ${w}px, ${c2} ${w}px ${2 * w}px)`;
+  `linear-gradient(to bottom, rgba(255,251,249,0) 25%, rgba(255,251,249,0.58) 68%, ${C.bg} 100%), repeating-linear-gradient(90deg, ${c1} 0 ${w}px, ${c2} ${w}px ${2 * w}px)`;
 const softDots = (bg, dot, s = 22, r = 1.6) =>
   `radial-gradient(circle, ${dot} ${r}px, transparent ${r + 0.5}px) 0 0 / ${s}px ${s}px, ${bg}`;
 
