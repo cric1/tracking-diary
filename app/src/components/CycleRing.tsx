@@ -98,10 +98,10 @@ export function CycleRing({
         {hasData && (
           <>
             {arcs.map((p, i) => {
-              const on = !showPhases || p.id === phase.id;
+              const on = !showPhases || (preview === null && statusLabel !== null) || p.id === phase.id;
               return (
-                <g key={p.id} className="ring-phase" style={{ animationDelay: `${i * 90}ms`, opacity: on ? 1 : 0.8 }}>
-                  <path d={arc(p.startDay - 1, p.endDay, total)} fill="none" stroke={`url(#g-${p.id})`} strokeWidth={on ? 20 : 16} strokeLinecap="round" />
+                <g key={p.id} className="ring-phase" style={{ animationDelay: `${i * 90}ms`, opacity: on ? 1 : 0.4 }}>
+                  <path d={arc(p.startDay - 1, p.endDay, total)} fill="none" stroke={`url(#g-${p.id})`} strokeWidth={on ? 22 : 14} strokeLinecap="round" />
                 </g>
               );
             })}
@@ -153,24 +153,36 @@ export function CycleRing({
       <div className="ring-center">
         {hasData ? (
           <>
-            {phaseVisible && (
+            {phaseVisible && !(preview === null && statusLabel) && (
               <svg key={phase.id} aria-hidden="true" width="40" height="40" viewBox="-9 -9 18 18">
                 <PhaseGlyph id={phase.id} color={shade} />
               </svg>
             )}
-            <span className="screen-sub">{preview === null ? (isPeriodActive ? 'Règles, jour' : 'Jour du cycle') : shownDate}</span>
-            <span className="font-display" style={{ fontSize: 48, lineHeight: 1, color: theme.accentInk }}>
-              {preview ?? (isPeriodActive ? snapshot.activePeriodDay : snapshot.cycleDay)}
-            </span>
-            {preview === null && statusLabel ? (
-              <button type="button" className="hit ring-chip" style={{ color: 'var(--jaune-ink)', background: 'var(--jaune)' }} onClick={onOpenStatus}>
-                {statusLabel}
-              </button>
-            ) : phaseVisible ? (
-              <button type="button" className="hit ring-chip" style={{ color: phase.ink, background: phase.bg }} onClick={() => onOpenPhase(phase)}>
-                {phase.nom}
-              </button>
-            ) : null}
+            {preview === null && (statusLabel || !phaseVisible) ? (
+              <>
+                <span className="screen-sub">Jour du cycle</span>
+                <span className="font-display" style={{ fontSize: 48, lineHeight: 1, color: theme.accentInk }}>
+                  {snapshot.cycleDay}
+                </span>
+                {statusLabel && (
+                  <button type="button" className="hit ring-chip" style={{ color: 'var(--jaune-ink)', background: 'var(--jaune)' }} onClick={onOpenStatus}>
+                    {statusLabel}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="screen-sub">{preview === null ? 'En ce moment' : shownDate}</span>
+                {phaseVisible && (
+                  <button type="button" className="hit font-display ring-name" style={{ color: phase.ink }} onClick={() => onOpenPhase(phase)}>
+                    {phase.nom}
+                  </button>
+                )}
+                <span style={{ fontSize: 14, fontWeight: 700 }}>
+                  {preview === null && isPeriodActive ? `Jour ${snapshot.activePeriodDay}` : `Jour ${preview ?? snapshot.cycleDay} du cycle`}
+                </span>
+              </>
+            )}
           </>
         ) : (
           <span className="font-display" style={{ fontSize: 17, lineHeight: 1.3, maxWidth: 140 }}>

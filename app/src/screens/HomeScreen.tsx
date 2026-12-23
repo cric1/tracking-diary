@@ -323,7 +323,8 @@ export function HomeScreen({
             </CardTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
               {snapshot.phases.map((p) => {
-                const active = p.id === currentPhase.id;
+                const active = !isLate && p.id === currentPhase.id;
+                const ink = p.id === 'regles' ? '#FFFFFF' : '#3F2A25';
                 return (
                   <button
                     key={p.id}
@@ -331,14 +332,14 @@ export function HomeScreen({
                     aria-current={active || undefined}
                     className="tile"
                     onClick={() => setSelectedPhase(p)}
-                    style={{ borderRadius: 12, padding: '8px 2px', color: 'var(--brun)', background: active ? p.bg : p.softBg, border: `1.5px solid ${active ? p.color : 'transparent'}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
+                    style={{ borderRadius: 12, padding: '8px 2px', color: active ? ink : 'var(--brun)', background: active ? p.color : p.softBg, border: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
                   >
                     <svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34">
-                      <circle r="16" fill={p.color} />
-                      <PhaseGlyph id={p.id} color={p.id === 'regles' ? '#FFFFFF' : '#5A3E38'} />
+                      <circle r="16" fill={active ? '#FFFFFF' : p.color} />
+                      <PhaseGlyph id={p.id} color={active ? (p.id === 'regles' ? p.color : '#5A3E38') : ink} />
                     </svg>
-                    <span style={{ fontWeight: 700, color: active ? p.ink : undefined, lineHeight: 1.2 }}>{p.nom}</span>
-                    <span style={{ color: 'var(--brun2)' }}>{p.shortRange}</span>
+                    <span style={{ fontWeight: 700, lineHeight: 1.2 }}>{p.nom}</span>
+                    <span style={{ color: active ? ink : 'var(--brun2)', fontWeight: active ? 700 : undefined }}>{p.shortRange}</span>
                   </button>
                 );
               })}
@@ -346,7 +347,10 @@ export function HomeScreen({
             <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--brun2)' }}>
               {!isLate && daysToNextPhase > 0 && (
                 <>
-                  Prochaine phase : <strong style={{ color: 'var(--brun)' }}>{nextPhase.nom.toLowerCase()}</strong>, {inDays(daysToNextPhase).toLowerCase()}.{' '}
+                  <strong style={{ color: 'var(--brun)' }}>
+                    {currentPhase.nom}, jour {phaseDay - currentPhase.startDay + 1} sur {currentPhase.endDay - currentPhase.startDay + 1}.
+                  </strong>{' '}
+                  Ensuite : {nextPhase.nom.toLowerCase()}, {inDays(daysToNextPhase).toLowerCase()}.{' '}
                 </>
               )}
               {data.pill.enabled ? 'Sous pilule, simple repère.' : 'Dates estimées.'}

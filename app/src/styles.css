@@ -368,6 +368,15 @@ a:focus-visible,
   white-space: nowrap;
 }
 
+.ring-name {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 27px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
 .ring-handle:focus-visible {
   outline: none;
 }
