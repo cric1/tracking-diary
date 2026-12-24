@@ -3,4 +3,9 @@
     <color name="colorPrimary">#C44674</color>
     <color name="colorPrimaryDark">#FFFBF9</color>
     <color name="colorAccent">#C44674</color>
+    <color name="alarm_background">#FDF0F4</color>
+    <color name="alarm_text">#4A332D</color>
+    <color name="alarm_text_soft">#7D635C</color>
+    <color name="alarm_accent">#C44674</color>
+    <color name="alarm_surface">#FFFFFF</color>
 </resources>

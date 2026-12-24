@@ -46,6 +46,10 @@ export interface PillConfig {
   enabled: boolean;
   reminderMinutes: number; // minutes from midnight, default 21*60 = 1260
   dailyActive: boolean;
+  /** Sonnerie et vibration en boucle plutôt qu’une simple notification. */
+  alarm: boolean;
+  /** Sonnerie choisie sur ce téléphone ; absente = celle des alarmes d’Android. */
+  alarmSound?: { uri: string; name: string };
   snooze30Min: boolean;
   discreetNotification: boolean;
   discreetText: string;
@@ -76,6 +80,8 @@ export interface AppSettings {
   appLockPin?: string;
   appLockHash?: string;
   appLockSalt?: string;
+  /** Empreinte acceptée à la place du code. */
+  appLockFingerprint?: boolean;
   customSignTags?: string[];
 }
 

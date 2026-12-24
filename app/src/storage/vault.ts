@@ -265,17 +265,26 @@ function sanitizeJournal(
   return result;
 }
 
+function sanitizeSound(raw: unknown): PillConfig['alarmSound'] {
+  if (!isRecord(raw) || typeof raw.uri !== 'string' || !raw.uri.startsWith('content://')) return undefined;
+  return { uri: raw.uri, name: typeof raw.name === 'string' ? raw.name.slice(0, 80) : '' };
+}
+
 function sanitizePill(rawPill: unknown, fallback: PillConfig): PillConfig {
   if (!isRecord(rawPill)) return fallback;
   const takenDates = Array.isArray(rawPill.takenDates)
     ? Array.from(new Set(rawPill.takenDates.filter(isIsoDate))).sort()
     : fallback.takenDates;
 
+  const alarmSound = sanitizeSound(rawPill.alarmSound);
+
   return {
+    ...(alarmSound ? { alarmSound } : {}),
     enabled: typeof rawPill.enabled === 'boolean' ? rawPill.enabled : fallback.enabled,
     reminderMinutes: clampInt(rawPill.reminderMinutes, 0, 23 * 60 + 59, fallback.reminderMinutes),
     dailyActive:
       typeof rawPill.dailyActive === 'boolean' ? rawPill.dailyActive : fallback.dailyActive,
+    alarm: typeof rawPill.alarm === 'boolean' ? rawPill.alarm : fallback.alarm,
     snooze30Min:
       typeof rawPill.snooze30Min === 'boolean' ? rawPill.snooze30Min : fallback.snooze30Min,
     discreetNotification:
@@ -377,6 +386,7 @@ export function validateAndMigrateData(raw: unknown, fallbackFactory: () => AppD
       // Never leave appLockEnabled=true if neither legacy PIN nor hashed PIN exists
       settings.appLockEnabled = rawSettings.appLockEnabled && (hasLegacyPin || hasHashedPin);
     }
+    if (settings.appLockEnabled && rawSettings.appLockFingerprint === true) settings.appLockFingerprint = true;
   }
 
   return {

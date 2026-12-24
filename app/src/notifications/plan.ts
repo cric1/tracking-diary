@@ -1,5 +1,5 @@
 import { addDays, parseIsoDate, toIsoDate } from '../engine/cycleEngine';
-import type { AppData, CycleSnapshot } from '../types/cycle';
+import type { AppData, CycleSnapshot, PillConfig } from '../types/cycle';
 
 export const PILL_ACTION_TYPE = 'pill-reminder';
 
@@ -23,8 +23,50 @@ function atTime(iso: string, minutes: number): Date {
   return d;
 }
 
-/** Liste pure et testable de tous les rappels à programmer à partir de maintenant. */
-export function buildReminderPlan(data: AppData, snapshot: CycleSnapshot, now: Date): PlannedReminder[] {
+function pillTexts(pill: PillConfig) {
+  const discreetText = pill.discreetText.trim() || 'Petit rappel du soir';
+  return pill.discreetNotification
+    ? { title: 'Tracking Diary', body: discreetText, relanceBody: `${discreetText} (relance)`, doneLabel: 'C’est fait' }
+    : {
+        title: 'Rappel pilule',
+        body: 'C’est l’heure de votre pilule du jour.',
+        relanceBody: 'Avez-vous pris votre pilule?',
+        doneLabel: 'Pilule prise'
+      };
+}
+
+export interface PillAlarmConfig {
+  minutes: number;
+  /** Délai de la relance ; 0 = aucune */
+  relanceMinutes: number;
+  /** Adresse Android de la sonnerie ; vide = celle du téléphone */
+  sound: string;
+  /** Jours récents déjà cochés, à ne pas faire sonner */
+  taken: string[];
+  title: string;
+  body: string;
+  relanceBody: string;
+  doneLabel: string;
+}
+
+/** Réglages transmis à l'alarme native ; nul quand elle ne doit pas sonner. */
+export function buildPillAlarm(data: AppData, today: string): PillAlarmConfig | null {
+  const { pill, settings } = data;
+  if (!settings.onboardingDone || !pill.enabled || !pill.dailyActive || !pill.alarm) return null;
+  return {
+    minutes: pill.reminderMinutes,
+    relanceMinutes: pill.snooze30Min ? 30 : 0,
+    sound: pill.alarmSound?.uri ?? '',
+    taken: pill.takenDates.filter((d) => d >= addDays(today, -2)),
+    ...pillTexts(pill)
+  };
+}
+
+/**
+ * Liste pure et testable de tous les rappels à programmer à partir de maintenant.
+ * `nativeAlarm` : l'alarme native s'occupe déjà de la pilule.
+ */
+export function buildReminderPlan(data: AppData, snapshot: CycleSnapshot, now: Date, nativeAlarm = false): PlannedReminder[] {
   const plan: PlannedReminder[] = [];
   const { pill, settings } = data;
   const today = toIsoDate(now);
@@ -34,8 +76,8 @@ export function buildReminderPlan(data: AppData, snapshot: CycleSnapshot, now: D
     if (r.at.getTime() > now.getTime()) plan.push(r);
   };
 
-  if (pill.enabled && pill.dailyActive) {
-    const discreetText = pill.discreetText.trim() || 'Petit rappel du soir';
+  if (pill.enabled && pill.dailyActive && !nativeAlarm) {
+    const texts = pillTexts(pill);
     for (let i = 0; i < HORIZON_DAYS; i++) {
       const date = addDays(today, i);
       if (taken.has(date)) continue;
@@ -45,8 +87,8 @@ export function buildReminderPlan(data: AppData, snapshot: CycleSnapshot, now: D
         kind: 'pill',
         date,
         at,
-        title: discreet ? 'Tracking Diary' : 'Rappel pilule',
-        body: discreet ? discreetText : 'C’est l’heure de votre pilule du jour.'
+        title: texts.title,
+        body: texts.body
       });
       if (pill.snooze30Min) {
         push({
@@ -54,8 +96,8 @@ export function buildReminderPlan(data: AppData, snapshot: CycleSnapshot, now: D
           kind: 'pill',
           date,
           at: new Date(at.getTime() + SNOOZE_MS),
-          title: discreet ? 'Tracking Diary' : 'Rappel pilule',
-          body: discreet ? `${discreetText} (relance)` : 'Avez-vous pris votre pilule?'
+          title: texts.title,
+          body: texts.relanceBody
         });
       }
     }

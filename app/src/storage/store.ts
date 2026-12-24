@@ -21,6 +21,7 @@ export function createInitialData(todayIso = toIsoDate(new Date())): AppData {
       enabled: false,
       reminderMinutes: 21 * 60, // 21 h 00
       dailyActive: true,
+      alarm: true,
       snooze30Min: true,
       discreetNotification: true,
       discreetText: 'Petit rappel du soir',

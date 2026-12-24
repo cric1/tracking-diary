@@ -52,7 +52,7 @@ export async function readBackup(text: string, passphrase: string): Promise<AppD
 
 /** Restaure le contenu sans toucher au verrouillage : une sauvegarde ne doit ni l'enlever ni le changer. */
 export function mergeRestored(current: AppData, restored: AppData): AppData {
-  const { appLockEnabled, appLockHash, appLockSalt } = current.settings;
+  const { appLockEnabled, appLockHash, appLockSalt, appLockFingerprint } = current.settings;
   return {
     ...restored,
     settings: {
@@ -61,7 +61,8 @@ export function mergeRestored(current: AppData, restored: AppData): AppData {
       appLockPin: undefined,
       appLockEnabled,
       appLockHash,
-      appLockSalt
+      appLockSalt,
+      appLockFingerprint
     }
   };
 }

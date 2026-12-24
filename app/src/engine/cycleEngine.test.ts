@@ -27,6 +27,7 @@ function makeData(overrides: Partial<AppData> = {}): AppData {
       enabled: true,
       reminderMinutes: 1260,
       dailyActive: true,
+      alarm: true,
       snooze30Min: true,
       discreetNotification: true,
       discreetText: 'Petit rappel du soir',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { COLORS, type PastelTheme } from '../theme/themes';
 import { Icon } from './Icons';
 import { hapticMedium, hapticSuccess, hapticTap } from '../utils/haptics';
@@ -37,6 +37,8 @@ export interface LockScreenProps {
   onVerify: (pin: string) => Promise<boolean>;
   onUnlocked: () => void;
   onCancel?: () => void;
+  /** Présent si l’empreinte est acceptée : vrai quand elle est reconnue. */
+  onFingerprint?: () => Promise<boolean>;
   mode?: 'verify' | 'setup';
   title?: string;
   subtitle?: string;
@@ -47,6 +49,7 @@ export function LockScreen({
   onVerify,
   onUnlocked,
   onCancel,
+  onFingerprint,
   mode = 'verify',
   title,
   subtitle
@@ -122,6 +125,23 @@ export function LockScreen({
     },
     [firstEntry, mode, onUnlocked, onVerify, triggerError]
   );
+
+  const askingRef = useRef(false);
+  const tryFingerprint = useCallback(async () => {
+    if (!onFingerprint || askingRef.current) return;
+    askingRef.current = true;
+    const ok = await onFingerprint();
+    askingRef.current = false;
+    if (!ok) return;
+    hapticSuccess();
+    writeTries(0, 0);
+    onUnlocked();
+  }, [onFingerprint, onUnlocked]);
+  // Demandée tout de suite ; le code reste toujours possible
+  useEffect(() => {
+    void tryFingerprint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleDigit = useCallback(
     (digit: string) => {
@@ -315,6 +335,11 @@ export function LockScreen({
         >
           {waitSeconds > 0 ? `Trop d’essais. Réessayez dans ${waitSeconds} s.` : (errorMessage ?? ' ')}
         </div>
+        {onFingerprint && (
+          <button type="button" className="link-btn" onClick={() => void tryFingerprint()}>
+            Utiliser l’empreinte
+          </button>
+        )}
       </div>
 
       {/* Clavier numérique tactile 3×4 */}

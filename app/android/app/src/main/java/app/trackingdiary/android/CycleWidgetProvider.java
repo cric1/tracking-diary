@@ -79,6 +79,16 @@ public class CycleWidgetProvider extends AppWidgetProvider {
                     int late = Math.abs(daysUntil);
                     nextText = "Retard de " + late + (late > 1 ? " jours" : " jour");
                 }
+
+                // Textes préparés par l'app pour ce jour : le widget peut changer sans nouvel APK
+                JSONObject days = json.optJSONObject("days");
+                JSONObject custom = days == null ? null : days.optJSONObject(today);
+                if (custom != null) {
+                    dayLabel = custom.optString("label", dayLabel);
+                    dayNumber = custom.optString("day", dayNumber);
+                    phaseText = custom.optString("phase", phaseText);
+                    nextText = custom.optString("next", nextText);
+                }
             } catch (Exception ignored) {
                 // Keep defaults
             }

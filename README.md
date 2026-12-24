@@ -7,10 +7,10 @@ App Android de suivi du cycle menstruel, en français, au style pastel doux et �
 - **Prédictions** : moyenne pondérée des 6 derniers cycles, cycles aberrants écartés. L'ovulation est masquée par défaut avec la pilule.
 - **Calendrier** : jours notés (plein) et prévus (pointillé), correction de n'importe quel jour passé, ajout d'anciennes règles.
 - **Journal** : humeur, flux, douleurs et intensité, signes (dont personnalisés), note, recherche.
-- **Pilule** : plaquettes 21+7, 24+4 ou 28, rappel à heure exacte avec bouton « C'est fait », relance si rien n'est coché, renouvellement, prises sur 3 mois.
+- **Pilule** : plaquettes 21+7, 24+4 ou 28, alarme qui sonne et vibre jusqu'à la réponse (ou simple notification), boutons « C'est fait » et « Dans 10 min », relance si rien n'est coché, renouvellement, prises sur 3 mois.
 - **Analyses** : durée des cycles, symptômes par phase, repères FIGO à mentionner à un professionnel, résumé à partager pour un rendez-vous.
 - **Widget Android** : jour du cycle et compte à rebours, à jour même si l'app reste fermée.
-- **Vie privée** : aucune publicité, aucun traceur, code à 4 chiffres, sauvegarde chiffrée AES-256-GCM. La seule connexion est la recherche de mise à jour sur GitHub.
+- **Vie privée** : aucune publicité, aucun traceur, code à 4 chiffres ou empreinte, sauvegarde chiffrée AES-256-GCM. La seule connexion est la recherche de mise à jour sur GitHub.
 
 Les estimations ne sont ni un avis médical ni un moyen de contraception.
 
@@ -32,6 +32,8 @@ Deux workflows séparés, déclenchés par un push sur `main` :
 | [apk.yml](.github/workflows/apk.yml) | `app/android`, config Capacitor ou dépendances modifiées, ou lancement manuel | APK publié dans les Releases |
 
 La version est `1.1.<nombre de commits>`. L'app télécharge une mise à jour à l'ouverture, vérifie sa somme et l'active en arrière-plan. Si la nouvelle version ne démarre pas, la précédente revient.
+
+Quand un nouvel APK est nécessaire, l'app le propose et l'installe elle-même depuis les Releases (`ApkInstaller.java`, `updater/apk.ts`), après vérification de la somme SHA-256. Android exige une fois « Autoriser cette source ». Pour l'éviter, tout ce qui peut l'être est décidé côté web : textes, délais, durée, vibration et sonnerie de l'alarme (`PillAlarm.configure`), et textes du widget (`widget_summary.days["AAAA-MM-JJ"]` avec `label`, `day`, `phase`, `next`).
 
 **Règle importante :** un bundle OTA arrive aussi sur les anciens APK. Tout nouveau plugin natif doit donc avoir une solution de repli quand il est absent.
 

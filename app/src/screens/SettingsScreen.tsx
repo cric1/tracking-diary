@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BackupSheet, RestoreSheet } from '../components/BackupSheets';
 import { Icon, type IconName } from '../components/Icons';
@@ -16,9 +16,11 @@ import { createInitialData } from '../storage/store';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
 import type { AppData, ColorMode, CycleSnapshot, PillConfig, SymptomTrend } from '../types/cycle';
+import { checkForApk, installApk } from '../updater/apk';
 import { APP_VERSION, checkForUpdate } from '../updater/ota';
 import { useBackClose } from '../utils/backStack';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { askFingerprint, getPhoneInfo } from '../utils/phone';
 import { plural } from '../utils/labels';
 
 type Panel = 'backup' | 'restore' | 'history' | 'pin' | 'clear' | null;
@@ -86,7 +88,8 @@ export function SettingsScreen({
   onUpdatePill,
   onRestoreData,
   onClearAll,
-  onInstallUpdate
+  onInstallUpdate,
+  onBeforeApk
 }: {
   data: AppData;
   snapshot: CycleSnapshot;
@@ -103,6 +106,8 @@ export function SettingsScreen({
   onRestoreData: (restored: AppData) => void;
   onClearAll: () => void;
   onInstallUpdate: (bundleId: string, version: string) => Promise<void>;
+  /** Enregistre tout avant qu'Android ferme l'app. */
+  onBeforeApk: () => Promise<void>;
 }) {
   const { settings } = data;
   const [panel, setPanel] = useState<Panel>(null);
@@ -112,6 +117,10 @@ export function SettingsScreen({
   const locked = settings.appLockEnabled && Boolean(settings.appLockHash);
   const snapshots = panel === 'history' ? listRecoverySnapshots() : [];
   const close = () => setPanel(null);
+  const [fingerprintReady, setFingerprintReady] = useState(false);
+  useEffect(() => {
+    void getPhoneInfo().then((info) => setFingerprintReady(Boolean(info?.fingerprint)));
+  }, []);
 
   const exportFile = async (name: string, content: string, mime: string) => {
     const outcome = await saveTextFile(name, content, mime);
@@ -326,10 +335,22 @@ export function SettingsScreen({
             sub="Demandé à l’ouverture et après 45 secondes d’absence"
             accent={theme.accent}
             onToggle={() => {
-              if (locked) onUpdateSettings({ appLockEnabled: false, appLockPin: undefined, appLockHash: undefined, appLockSalt: undefined });
+              if (locked) onUpdateSettings({ appLockEnabled: false, appLockPin: undefined, appLockHash: undefined, appLockSalt: undefined, appLockFingerprint: undefined });
               else setPanel('pin');
             }}
           />
+          {locked && fingerprintReady && (
+            <ToggleRow
+              checked={Boolean(settings.appLockFingerprint)}
+              label="Ouvrir avec l’empreinte"
+              sub="Toute empreinte enregistrée sur ce téléphone ouvrira l’app"
+              accent={theme.accent}
+              onToggle={async () => {
+                if (settings.appLockFingerprint) onUpdateSettings({ appLockFingerprint: undefined });
+                else if (await askFingerprint()) onUpdateSettings({ appLockFingerprint: true });
+              }}
+            />
+          )}
           {locked && <Row label="Changer le code" onClick={() => setPanel('pin')} />}
           <p style={{ margin: '4px 0', fontSize: 13, color: 'var(--brun2)' }}>
             Un code oublié ne peut pas être récupéré : gardez une sauvegarde à jour.
@@ -355,7 +376,12 @@ export function SettingsScreen({
                 setUpdateMsg(`Installation de la version ${result.version}…`);
                 await onInstallUpdate(result.bundleId, result.version);
               }
-              setUpdateMsg(result.message);
+              const apk = result.status === 'up_to_date' ? await checkForApk() : null;
+              if (apk) {
+                setUpdateMsg('Téléchargement de la nouvelle version Android… l’app va se fermer.');
+                await onBeforeApk();
+                setUpdateMsg(await installApk(apk));
+              } else setUpdateMsg(result.message);
               setChecking(false);
             }}
           >

@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SystemBarsPlugin.class);
+        registerPlugin(PillAlarmPlugin.class);
+        registerPlugin(PhonePlugin.class);
         super.onCreate(savedInstanceState);
         // Rien d'intime dans la liste des applications récentes ; les captures d'écran restent possibles
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

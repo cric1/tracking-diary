@@ -11,7 +11,8 @@ import {
   toggleSinglePeriodDay
 } from './engine/cycleEngine';
 import { getAdherence, getPackInfo } from './engine/pill';
-import { buildReminderPlan } from './notifications/plan';
+import { parseRelease } from './updater/apk';
+import { buildPillAlarm, buildReminderPlan } from './notifications/plan';
 import { mergeRestored, readBackup } from './storage/backup';
 import { clearAppData, createInitialData, loadAppData, saveAppData } from './storage/store';
 import { encryptVerifiedBackup, hashPin, listRecoverySnapshots, saveRecoverySnapshot, validateAndMigrateData } from './storage/vault';
@@ -167,6 +168,20 @@ describe('pilule et rappels', () => {
   it('garde la relance quand l’heure du rappel est passée', () => {
     expect(plan({}, at(21, 10)).filter((r) => r.date === TODAY).map((r) => r.id)).toEqual([2000]);
   });
+  it('laisse la pilule à l’alarme native, sans toucher aux autres rappels', () => {
+    const d = data({ pill });
+    const p = buildReminderPlan(d, getCycleSnapshot(d, TODAY), at(12), true);
+    expect(p.some((r) => r.kind === 'pill')).toBe(false);
+    expect(p.some((r) => r.kind === 'refill')).toBe(true);
+  });
+  it('ne fait sonner l’alarme que si tout est activé, et saute les jours cochés', () => {
+    const d = data({ pill: { ...pill, takenDates: ['2026-05-01', TODAY] } });
+    d.settings.onboardingDone = true;
+    expect(buildPillAlarm(d, TODAY)).toMatchObject({ minutes: 1260, relanceMinutes: 30, sound: '', taken: [TODAY], title: 'Tracking Diary', doneLabel: 'C’est fait' });
+    for (const off of [{ enabled: false }, { dailyActive: false }, { alarm: false }]) {
+      expect(buildPillAlarm({ ...d, pill: { ...d.pill, ...off } }, TODAY)).toBeNull();
+    }
+  });
   it('programme une relance chaque jour et le renouvellement des plaquettes suivantes', () => {
     const p = plan({ packStartDate: '2026-01-04' }, at(12));
     expect(p.filter((r) => r.id >= 2000 && r.id < 2100)).toHaveLength(30);
@@ -186,6 +201,19 @@ describe('OTA', () => {
     expect(parseManifest(ok)).toEqual(ok);
     expect(parseManifest({ ...ok, checksum: undefined })).toBeNull();
     expect(parseManifest({ ...ok, url: 'https://exemple.com/x.zip' })).toBeNull();
+  });
+});
+
+describe('nouvel APK', () => {
+  const asset = { name: 'tracking-diary.apk', digest: `sha256:${'a'.repeat(64)}`, browser_download_url: 'https://github.com/cric1/tracking-diary/releases/download/v1.1.60/tracking-diary.apk' };
+  it('lit la dernière version publiée', () => {
+    expect(parseRelease({ tag_name: 'v1.1.60', assets: [asset] })).toEqual({ version: '1.1.60', url: asset.browser_download_url, sha256: 'a'.repeat(64) });
+  });
+  it('refuse un APK sans somme de contrôle ou hors du dépôt officiel', () => {
+    expect(parseRelease({ tag_name: 'v1.1.60', assets: [{ ...asset, digest: null }] })).toBeNull();
+    expect(parseRelease({ tag_name: 'v1.1.60', assets: [{ ...asset, browser_download_url: 'https://exemple.com/x.apk' }] })).toBeNull();
+    expect(parseRelease({ tag_name: 'v1.1.60', assets: [] })).toBeNull();
+    expect(parseRelease(null)).toBeNull();
   });
 });
 

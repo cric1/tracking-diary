@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useState } from 'react';
 import { Icon } from '../components/Icons';
 import { PackEditor } from '../components/PackEditor';
@@ -6,6 +7,7 @@ import { ReminderStatus } from '../components/ReminderStatus';
 import { Sheet } from '../components/Sheet';
 import { CardTitle, ToggleRow, ScreenHeader } from '../components/ui';
 import { formatDateFr, formatShortDateFr } from '../engine/cycleEngine';
+import { hasNativeAlarm, pickAlarmSound, testPillAlarm } from '../notifications/reminders';
 import { getAdherence, getPackInfo } from '../engine/pill';
 import type { PastelTheme } from '../theme/themes';
 import { COLORS } from '../theme/themes';
@@ -27,6 +29,7 @@ export function PillScreen({
   const [showPack, setShowPack] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
+  const [alarmTest, setAlarmTest] = useState<'idle' | 'soon' | 'blocked'>('idle');
 
   const pack = getPackInfo(pill, todayIso);
   const adherence = getAdherence(pill, todayIso);
@@ -194,7 +197,7 @@ export function PillScreen({
           <CardTitle icon="bell" bg={COLORS.jaune} ink={COLORS.jauneDark}>
             Rappel
           </CardTitle>
-          <ReminderStatus theme={theme} />
+          <ReminderStatus theme={theme} alarm={pill.dailyActive && pill.alarm && hasNativeAlarm()} />
           <ToggleRow
             checked={pill.dailyActive}
             label="Rappel quotidien"
@@ -235,6 +238,53 @@ export function PillScreen({
                   +
                 </button>
               </div>
+              <ToggleRow
+                checked={pill.alarm}
+                label="Alarme"
+                sub={pill.alarm ? 'Sonne et vibre jusqu’à votre réponse, même en mode silencieux' : 'Simple notification, avec vibration'}
+                accent={theme.accent}
+                onToggle={() => onUpdatePill({ alarm: !pill.alarm })}
+              />
+              {pill.alarm && hasNativeAlarm() && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 20px' }}>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={async () => {
+                      hapticTap();
+                      const alarmSound = await pickAlarmSound(pill.alarmSound?.uri);
+                      if (alarmSound !== null) onUpdatePill({ alarmSound });
+                    }}
+                  >
+                    Sonnerie : {pill.alarmSound ? pill.alarmSound.name || 'personnalisée' : 'celle du téléphone'}
+                  </button>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={async () => {
+                      hapticTap();
+                      setAlarmTest((await testPillAlarm()) ? 'soon' : 'blocked');
+                      window.setTimeout(() => setAlarmTest('idle'), 6000);
+                    }}
+                  >
+                    {alarmTest === 'soon'
+                      ? 'L’alarme sonne dans 5 secondes'
+                      : alarmTest === 'blocked'
+                        ? 'Autorisez d’abord les notifications'
+                        : 'Essayer l’alarme'}
+                  </button>
+                </div>
+              )}
+              {pill.alarm && Capacitor.isNativePlatform() && !hasNativeAlarm() && (
+                <div className="notice" style={{ background: COLORS.jaune, border: `1px solid ${COLORS.jauneBorder}`, marginBottom: 8 }}>
+                  <strong>L’alarme demande la nouvelle version de l’app.</strong> D’ici là, le rappel reste une notification
+                  qui vibre. Faites une sauvegarde, puis installez l’APK par-dessus :{' '}
+                  <a href="https://cric1.github.io/tracking-diary/" target="_blank" rel="noreferrer" style={{ color: 'inherit', fontWeight: 700 }}>
+                    télécharger
+                  </a>
+                  .
+                </div>
+              )}
               <ToggleRow
                 checked={pill.snooze30Min}
                 label="Relance"

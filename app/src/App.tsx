@@ -18,7 +18,7 @@ import {
   startPeriodToday,
   toggleSinglePeriodDay
 } from './engine/cycleEngine';
-import { onReminderAction, syncAllReminders, updateAndroidWidgetSummary } from './notifications/reminders';
+import { onPillAlarmTaken, onReminderAction, syncAllReminders, updateAndroidWidgetSummary } from './notifications/reminders';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JournalScreen } from './screens/JournalScreen';
@@ -30,7 +30,9 @@ import { clearAppData, createInitialData, loadAppData, saveAppData } from './sto
 import { hashPin, saveRecoverySnapshot, verifyPin } from './storage/vault';
 import { getTheme } from './theme/themes';
 import type { AppData, FlowId, JournalEntry, PeriodRecord, PillConfig, TabId } from './types/cycle';
+import { checkForApk, installApk, type ApkRelease } from './updater/apk';
 import { checkForUpdate, confirmBundleWorks, installNow, justUpdated } from './updater/ota';
+import { askFingerprint } from './utils/phone';
 import { hapticTap } from './utils/haptics';
 import { closeTopmost } from './utils/backStack';
 import { applySystemBars } from './utils/systemBars';
@@ -111,11 +113,13 @@ export function App() {
 
   const [update, setUpdate] = useState<{ bundleId: string; version: string } | null>(null);
   const [installing, setInstalling] = useState(false);
+  const [apk, setApk] = useState<ApkRelease | null>(null);
   const checkedAtRef = useRef(0);
   const lookForUpdate = useCallback(async () => {
     checkedAtRef.current = Date.now();
     const { bundleId, version } = await checkForUpdate();
     if (bundleId && version) setUpdate({ bundleId, version });
+    else setApk(await checkForApk());
   }, []);
 
   /** Enregistre tout, puis recharge l'app sur la nouvelle version. */
@@ -222,6 +226,14 @@ export function App() {
     });
   }, [ready, markPillTaken, showToast]);
 
+  useEffect(() => {
+    if (!ready) return;
+    return onPillAlarmTaken((dates) => {
+      dates.forEach(markPillTaken);
+      showToast({ message: 'C’est noté ✓' });
+    });
+  }, [ready, markPillTaken, showToast]);
+
   const snapshot = useMemo(() => (data ? getCycleSnapshot(data, todayIso) : null), [data, todayIso]);
   const trends = useMemo(() => (data && snapshot ? computePersonalTrends(data, snapshot) : []), [data, snapshot]);
   const analytics = useMemo(() => (data && snapshot ? computeCycleAnalytics(data, snapshot) : null), [data, snapshot]);
@@ -271,6 +283,7 @@ export function App() {
         theme={theme}
         onVerify={(pin) => verifyPin(pin, appLockHash, appLockSalt)}
         onUnlocked={() => setUnlocked(true)}
+        onFingerprint={data.settings.appLockFingerprint ? askFingerprint : undefined}
       />
     );
   }
@@ -464,6 +477,9 @@ export function App() {
       {activeTab === 'reglages' && (
         <SettingsScreen
           onInstallUpdate={installUpdate}
+          onBeforeApk={async () => {
+            if (dataRef.current) await saveAppData(dataRef.current);
+          }}
           data={data}
           snapshot={snapshot}
           trends={trends}
@@ -538,6 +554,30 @@ export function App() {
             style={{ border: 0, background: theme.accent, color: '#FFFFFF' }}
           >
             {installing ? 'Un instant…' : 'Recharger'}
+          </button>
+        </div>
+      )}
+      {!update && apk && activeTab === 'accueil' && (
+        <div className="update-bar" role="status">
+          <span style={{ flex: 1 }}>{installing ? 'Téléchargement… l’app va se fermer' : 'Nouvelle version Android'}</span>
+          <button type="button" className="link-btn" disabled={installing} onClick={() => setApk(null)}>
+            Plus tard
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={installing}
+            onClick={async () => {
+              hapticTap();
+              setInstalling(true);
+              if (dataRef.current) await saveAppData(dataRef.current);
+              const error = await installApk(apk);
+              setInstalling(false);
+              if (error) showToast({ message: error });
+            }}
+            style={{ border: 0, background: theme.accent, color: '#FFFFFF' }}
+          >
+            {installing ? 'Un instant…' : 'Installer'}
           </button>
         </div>
       )}
